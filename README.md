@@ -37,7 +37,7 @@ The interface is in Romanian, with an English toggle.
 - Live auction room: viewer count, public live chat and new bids floating in real time.
 - Saved search alerts, seller statistics (views, bids, watchers), county and delivery filters.
 - Interactive map of Romania with auctions per county, the auction of the week, a monthly leaderboard with challenges.
-- Private offers with counter offers, following sellers, side-by-side comparison, price estimates from similar sales.
+- Private offers with counter offers, following sellers, side-by-side comparison, price estimates from similar sales and a forecast of the final price of running auctions (from how comparable auctions grew in their remaining time).
 - Collections: personal lists of auctions, public ones shareable with a link and shown on the profile.
 - "Piata in cifre": public market statistics (median price per category, weekly sales, most contested auctions, a heatmap of bidding hours).
 - Price history and selling tips in the sell form, drawn from the listings that sold.

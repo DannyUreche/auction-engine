@@ -49,6 +49,7 @@ public class ItemController {
     private final FeaturedService featuredService;
     private final PriceEstimateService priceEstimateService;
     private final com.DannyU.auction_engine.service.SellerAdviceService sellerAdviceService;
+    private final com.DannyU.auction_engine.service.PricePredictionService pricePredictionService;
 
     // "Cumpara acum": utilizatorul logat plateste pretul fix si castiga imediat
     @io.swagger.v3.oas.annotations.Operation(summary = "Cumpara acum (sau la pretul curent, la licitatia olandeza)")
@@ -170,6 +171,14 @@ public class ItemController {
     @GetMapping("/{id}/price-estimate")
     public org.springframework.http.ResponseEntity<PriceEstimateService.Estimate> priceEstimate(@PathVariable Integer id) {
         return priceEstimateService.estimate(id).map(org.springframework.http.ResponseEntity::ok)
+                .orElse(org.springframework.http.ResponseEntity.noContent().build());
+    }
+
+    // Forecast of the final price of a running classic auction (public); 204 without enough comparable sales
+    @io.swagger.v3.oas.annotations.Operation(summary = "Predictia pretului final pentru o licitatie in desfasurare")
+    @GetMapping("/{id}/price-prediction")
+    public org.springframework.http.ResponseEntity<com.DannyU.auction_engine.service.PricePredictionService.Prediction> pricePrediction(@PathVariable Integer id) {
+        return pricePredictionService.predict(id).map(org.springframework.http.ResponseEntity::ok)
                 .orElse(org.springframework.http.ResponseEntity.noContent().build());
     }
 
