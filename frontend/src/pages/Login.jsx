@@ -79,6 +79,7 @@ export default function Login() {
         </Button>
       </form>
       {error.startsWith('Confirma adresa de email') && <ResendVerification />}
+      {error.includes('a fost blocat') && <BlockedAppeal username={form.username} password={form.password} />}
       <PasskeyButton />
       <GoogleButton />
       <p className="mt-6 text-center text-sm text-slate-500">
@@ -88,6 +89,54 @@ export default function Login() {
         </Link>
       </p>
     </AuthShell>
+  )
+}
+
+// A blocked account can't log in, so it appeals here with the same username and password (DSA art. 20)
+function BlockedAppeal({ username, password }) {
+  const [text, setText] = useState('')
+  const [sent, setSent] = useState(false)
+  const [error, setError] = useState('')
+
+  async function send(e) {
+    e.preventDefault()
+    setError('')
+    try {
+      await api('/auth/appeal', { method: 'POST', auth: false, body: { username, password, text } })
+      setSent(true)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  if (sent) {
+    return (
+      <p className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200">
+        Contestatia a fost trimisa. Un administrator o analizeaza si primesti raspunsul pe email.
+      </p>
+    )
+  }
+  return (
+    <form onSubmit={send} className="mt-4 space-y-2 rounded-2xl bg-white/80 p-4 ring-1 ring-slate-200">
+      <p className="text-sm font-semibold text-slate-900">Contesta blocarea contului</p>
+      <p className="text-xs text-slate-500">Motivul blocarii ti-a fost trimis pe email. Spune de ce crezi ca decizia e gresita.</p>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={3}
+        maxLength={2000}
+        aria-label="Motivul contestatiei"
+        className="block w-full rounded-xl border-0 bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+      />
+      {error && <p className="text-sm text-rose-700">{error}</p>}
+      <button
+        type="submit"
+        disabled={text.trim().length < 20}
+        className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 disabled:opacity-50"
+      >
+        Trimite contestatia
+      </button>
+    </form>
   )
 }
 

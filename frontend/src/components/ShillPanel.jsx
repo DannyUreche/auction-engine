@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { api } from '../api.js'
 import { Icon } from './icons.jsx'
 import { Alert, Loading } from './ui.jsx'
+import { useModerationDialog } from './ModerationDialog.jsx'
 
 const SIGNAL_ICONS = { NEVER_WINS: 'trendDown', CONCENTRATION: 'chart', ONE_SELLER: 'pin', NEW_ACCOUNT: 'timer', REACTIVE: 'bolt', REAL_BUYER: 'trophy' }
 
@@ -11,6 +12,7 @@ const SIGNAL_ICONS = { NEVER_WINS: 'trendDown', CONCENTRATION: 'chart', ONE_SELL
 export default function ShillPanel() {
   const [suspects, setSuspects] = useState(null)
   const [error, setError] = useState('')
+  const moderation = useModerationDialog()
 
   const load = () =>
     api('/admin/shill')
@@ -19,6 +21,17 @@ export default function ShillPanel() {
   useEffect(() => {
     load()
   }, [])
+
+  async function block(s) {
+    const statement = await moderation.ask(`Blochezi contul „${s.bidder}”?`, {
+      ground: 'FRAUD',
+      explanation: `Licitare falsa (urcarea preturilor vanzatorului ${s.seller} fara intentia de a cumpara): ${s.signals
+        .filter((signal) => signal.points > 0)
+        .map((signal) => signal.text)
+        .join('; ')}.`,
+    })
+    if (statement) await act(`/admin/users/${s.bidderId}/block`, statement)
+  }
 
   async function act(path, body, question) {
     if (question && !window.confirm(question)) return
@@ -33,6 +46,7 @@ export default function ShillPanel() {
   if (!suspects) return error ? <Alert>{error}</Alert> : <Loading />
   return (
     <div className="space-y-4">
+      {moderation.dialog}
       <p className="text-sm text-slate-600">
         Conturi care par sa urce preturile unui vanzator fara sa cumpere (shill bidding), calculat din comportament: concentrare, castiguri, varsta
         contului, oferte reactive. E un indiciu pentru verificare, nu o dovada.
@@ -73,7 +87,7 @@ export default function ShillPanel() {
                 {!s.bidderBlocked && (
                   <button
                     type="button"
-                    onClick={() => act(`/admin/users/${s.bidderId}/block`, undefined, `Blochezi contul "${s.bidder}"?`)}
+                    onClick={() => block(s)}
                     className="rounded-xl bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-500"
                   >
                     Blocheaza licitatorul

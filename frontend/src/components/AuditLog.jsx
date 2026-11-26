@@ -7,6 +7,7 @@ import { Alert, EmptyState, Loading } from './ui.jsx'
 
 // Admin "Jurnal" tab: every admin action as a timeline grouped by day, with filters by kind
 const ACTIONS = {
+  RESOLVE_APPEAL: { text: 'a rezolvat o contestatie', icon: 'shield', tone: 'from-indigo-400 to-violet-500', group: 'users' },
   DISMISS_SHILL: { text: 'a verificat o suspiciune de licitare falsa', icon: 'shield', tone: 'from-amber-400 to-orange-500', group: 'users' },
   RESOLVE_DISPUTE: { text: 'a rezolvat disputa comenzii', icon: 'shield', tone: 'from-rose-400 to-pink-500', group: 'items' },
   CLOSE_AUCTION: { text: 'a inchis licitatia', icon: 'hourglass', tone: 'from-amber-400 to-orange-500', group: 'items' },

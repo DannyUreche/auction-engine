@@ -196,6 +196,10 @@ export default function Layout() {
               <Link to="/accesibilitate" className="font-medium text-indigo-600 hover:underline">
                 {t('Accesibilitate')}
               </Link>
+              {' · '}
+              <Link to="/transparenta" className="font-medium text-indigo-600 hover:underline">
+                {t('Transparenta')}
+              </Link>
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

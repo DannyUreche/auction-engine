@@ -3,6 +3,7 @@ import { api, clearToken } from '../api.js'
 import { Icon } from './icons.jsx'
 import TwoFactorCard from './TwoFactorCard.jsx'
 import PasskeysCard from './PasskeysCard.jsx'
+import ModerationCard from './ModerationCard.jsx'
 import { Alert, Button, Card, Input } from './ui.jsx'
 
 // "Account settings" tab: download all your data (JSON) or delete the account
@@ -48,6 +49,7 @@ export default function AccountSettings({ user }) {
   return (
     <div className="space-y-6">
       <Alert>{error}</Alert>
+      <ModerationCard />
       <PasskeysCard />
       <TwoFactorCard />
       <Card>

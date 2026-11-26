@@ -138,14 +138,14 @@ class AdminApiTest {
         bidService.placeBid(item.getId(), bidder.getUsername(), new BigDecimal("150.00"));
         Integer itemId = item.getId();
 
-        mockMvc.perform(delete("/api/admin/items/" + itemId).header("Authorization", bearer(admin)))
+        mockMvc.perform(delete("/api/admin/items/" + itemId).header("Authorization", bearer(admin)).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{\"ground\": \"OTHER\", \"explanation\": \"Test: incalcarea termenilor de utilizare.\"}"))
                 .andExpect(status().isNoContent());
 
         assertThat(itemRepository.findById(itemId)).isEmpty();
         assertThat(bidRepository.countByItemId(itemId)).isZero();
         assertThat(events.stream(AuctionEvent.class)).contains(AuctionEvent.deleted(itemId));
 
-        mockMvc.perform(delete("/api/admin/items/" + itemId).header("Authorization", bearer(admin)))
+        mockMvc.perform(delete("/api/admin/items/" + itemId).header("Authorization", bearer(admin)).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{\"ground\": \"OTHER\", \"explanation\": \"Test: incalcarea termenilor de utilizare.\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.eroare").value("Obiectul nu a fost gasit!"));
     }
@@ -167,7 +167,7 @@ class AdminApiTest {
 
     @Test
     void adminActionsAreInTheAuditLog() throws Exception {
-        mockMvc.perform(post("/api/admin/users/" + seller.getId() + "/block").header("Authorization", bearer(admin)))
+        mockMvc.perform(post("/api/admin/users/" + seller.getId() + "/block").header("Authorization", bearer(admin)).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{\"ground\": \"OTHER\", \"explanation\": \"Test: incalcarea termenilor de utilizare.\"}"))
                 .andExpect(status().isNoContent());
         mockMvc.perform(post("/api/admin/users/" + seller.getId() + "/unblock").header("Authorization", bearer(admin)))
                 .andExpect(status().isNoContent());

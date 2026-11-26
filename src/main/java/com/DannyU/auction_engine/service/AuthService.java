@@ -102,7 +102,7 @@ public class AuthService {
 
     private void checkCanLogIn(User user) {
         if (user.isBlocked()) {
-            throw new IllegalArgumentException("Contul tau a fost blocat de un administrator!");
+            throw new IllegalArgumentException("Contul tau a fost blocat de un administrator! Poti contesta decizia mai jos.");
         }
         if (!user.isEmailVerified()) {
             throw new IllegalArgumentException("Confirma adresa de email inainte sa intri in cont (cauta emailul de la noi, verifica si Spam)!");

@@ -23,6 +23,7 @@ const Accessibility = lazy(() => import('./pages/Legal.jsx').then((m) => ({ defa
 const Leaderboard = lazy(() => import('./pages/Leaderboard.jsx'))
 const Market = lazy(() => import('./pages/Market.jsx'))
 const Collection = lazy(() => import('./pages/Collection.jsx'))
+const Transparency = lazy(() => import('./pages/Transparency.jsx'))
 const Compare = lazy(() => import('./pages/Compare.jsx'))
 const LiveShows = lazy(() => import('./pages/LiveShows.jsx'))
 const LiveShowStage = lazy(() => import('./pages/LiveShowStage.jsx'))
@@ -58,6 +59,7 @@ export default function App() {
           <Route path="/confidentialitate" element={<Privacy />} />
           <Route path="/termeni" element={<Terms />} />
           <Route path="/accesibilitate" element={<Accessibility />} />
+          <Route path="/transparenta" element={<Transparency />} />
           <Route path="/clasament" element={<Leaderboard />} />
           <Route path="/piata" element={<Market />} />
           <Route path="/colectii/:id" element={<Collection />} />

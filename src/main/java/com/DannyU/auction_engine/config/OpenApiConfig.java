@@ -58,7 +58,7 @@ public class OpenApiConfig {
             "Licitare automata", "Oferte private", "Comenzi", "Licitatii live", "Urmarite si recomandari", "Colectii", "Intrebari",
             "Chat", "Camera live", "Recenzii", "Raportari", "Utilizatori", "Portofel", "Plati", "Notificari", "Notificari push",
             "Alerte", "Asistent AI", "Statistici", "Clasament", "Categorii", "Imagini", "Evenimente live", "Sistem",
-            "Erori", "Administrare");
+            "Moderare si transparenta", "Erori", "Administrare");
 
     @Bean
     public OpenAPI auctionOpenApi() {
@@ -110,7 +110,7 @@ public class OpenApiConfig {
             if (path.startsWith("/api/admin")) {
                 responses.putIfAbsent("403", error("Doar pentru administratori"));
             }
-            if (method == PathItem.HttpMethod.POST && path.matches("/api/auth/(login|register|forgot-password|resend-verification|google|login/2fa|passkey)")) {
+            if (method == PathItem.HttpMethod.POST && path.matches("/api/auth/(login|register|forgot-password|resend-verification|google|login/2fa|passkey|appeal)")) {
                 responses.putIfAbsent("429", error("Prea multe incercari; reincearca dupa Retry-After secunde"));
             }
             operation.setResponses(responses);

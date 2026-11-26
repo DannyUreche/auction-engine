@@ -89,10 +89,10 @@ class CommunityApiTest {
 
         // Blocked: the token stops working and login is refused
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/admin/users/" + seller.getId() + "/block")
-                .header("Authorization", bearer(admin))).andExpect(status().isNoContent());
+                .header("Authorization", bearer(admin)).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{\"ground\": \"OTHER\", \"explanation\": \"Test: incalcarea termenilor de utilizare.\"}")).andExpect(status().isNoContent());
         mockMvc.perform(get("/api/users/me").header("Authorization", bearer(seller))).andExpect(status().isUnauthorized());
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/admin/users/" + admin.getId() + "/block")
-                .header("Authorization", bearer(admin))).andExpect(status().isBadRequest())
+                .header("Authorization", bearer(admin)).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{\"ground\": \"OTHER\", \"explanation\": \"Test: incalcarea termenilor de utilizare.\"}")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.eroare").value("Un administrator nu poate fi blocat!"));
     }
 

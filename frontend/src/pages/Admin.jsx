@@ -6,6 +6,8 @@ import ErrorsPanel from '../components/ErrorsPanel.jsx'
 import AuditLog from '../components/AuditLog.jsx'
 import DisputesPanel from '../components/DisputesPanel.jsx'
 import ShillPanel from '../components/ShillPanel.jsx'
+import AppealsPanel from '../components/AppealsPanel.jsx'
+import { useModerationDialog } from '../components/ModerationDialog.jsx'
 import { Icon } from '../components/icons.jsx'
 import ItemImage from '../components/ItemImage.jsx'
 import { Alert, Badge, Button, Card, Loading } from '../components/ui.jsx'
@@ -17,6 +19,7 @@ const TABS = [
   { key: 'reports', label: 'Raportari' },
   { key: 'disputes', label: 'Dispute' },
   { key: 'risk', label: 'Risc' },
+  { key: 'appeals', label: 'Contestatii' },
   { key: 'errors', label: 'Erori' },
   { key: 'audit', label: 'Jurnal' },
 ]
@@ -27,6 +30,7 @@ export default function Admin() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const moderation = useModerationDialog()
 
   const load = useCallback(async () => {
     try {
@@ -77,9 +81,10 @@ export default function Admin() {
   }
 
   async function deleteItem(item) {
-    if (!window.confirm(`Stergi definitiv "${item.name}" impreuna cu cele ${item.bidsCount} oferte? Nu se poate anula.`)) return
+    const statement = await moderation.ask(`Stergi definitiv „${item.name}” (${item.bidsCount} oferte)?`)
+    if (!statement) return
     try {
-      await api(`/admin/items/${item.id}`, { method: 'DELETE' })
+      await api(`/admin/items/${item.id}`, { method: 'DELETE', body: statement })
       setMessage(`Obiectul "${item.name}" a fost sters.`)
       load()
     } catch (err) {
@@ -99,9 +104,10 @@ export default function Admin() {
 
   async function toggleBlock(user) {
     const action = user.blocked ? 'unblock' : 'block'
-    if (!user.blocked && !window.confirm(`Blochezi contul "${user.username}"? Nu va mai putea intra in cont.`)) return
+    const statement = user.blocked ? undefined : await moderation.ask(`Blochezi contul „${user.username}”?`)
+    if (!user.blocked && !statement) return
     try {
-      await api(`/admin/users/${user.id}/${action}`, { method: 'POST' })
+      await api(`/admin/users/${user.id}/${action}`, { method: 'POST', body: statement })
       setMessage(user.blocked ? `Contul "${user.username}" a fost deblocat.` : `Contul "${user.username}" a fost blocat.`)
       load()
     } catch (err) {
@@ -113,6 +119,7 @@ export default function Admin() {
 
   return (
     <div>
+      {moderation.dialog}
       <div className="flex items-center gap-3">
         <h1 className="text-3xl font-bold tracking-tight text-slate-900">Administrare</h1>
         <Badge tone="indigo">Admin</Badge>
@@ -161,6 +168,7 @@ export default function Admin() {
             {tab === 'audit' && <AuditLog />}
             {tab === 'disputes' && <DisputesPanel />}
             {tab === 'risk' && <ShillPanel />}
+            {tab === 'appeals' && <AppealsPanel />}
             {tab === 'reports' && (
               <ReportsTable
                 reports={data.reports}

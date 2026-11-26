@@ -21,6 +21,7 @@ import java.util.List;
 public class AdminController {
 
     private final AdminService adminService;
+    private final com.DannyU.auction_engine.service.ModerationService moderationService;
     private final com.DannyU.auction_engine.service.ShillDetectionService shillDetectionService;
     private final DemoDataService demoDataService;
     private final com.DannyU.auction_engine.service.AuditService auditService;
@@ -130,6 +131,23 @@ public class AdminController {
     public record ShillReviewRequest(Integer bidderId, Integer sellerId) {
     }
 
+    public record AppealDecision(boolean reverse, String reply) {
+    }
+
+    // Appeals against moderation decisions (DSA art. 20), oldest first
+    @io.swagger.v3.oas.annotations.Operation(summary = "Contestatiile in asteptare")
+    @GetMapping("/appeals")
+    public java.util.List<com.DannyU.auction_engine.entity.ModerationDecision> appeals() {
+        return moderationService.pendingAppeals();
+    }
+
+    @io.swagger.v3.oas.annotations.Operation(summary = "Rezolva o contestatie: admisa (reverse=true; deblocheaza contul) sau respinsa")
+    @PostMapping("/appeals/{id}")
+    public com.DannyU.auction_engine.entity.ModerationDecision resolveAppeal(@PathVariable Integer id, @RequestBody AppealDecision request,
+                                                                             Authentication authentication) {
+        return moderationService.resolveAppeal(id, authentication.getName(), request.reverse(), request.reply());
+    }
+
     // Possible shill bidding: pairs bidder -> seller with a risk score and the reasons (ShillDetectionService)
     @io.swagger.v3.oas.annotations.Operation(summary = "Licitare suspecta (shill bidding): perechi licitator - vanzator cu scor de risc")
     @GetMapping("/shill")
@@ -156,15 +174,17 @@ public class AdminController {
     public ResponseEntity<Void> dismissReport(@PathVariable Integer id, Authentication authentication) {
         String label = auditService.reportLabel(id);
         adminService.dismissReport(id);
+        moderationService.reportDismissed(id);
         auditService.record(authentication.getName(), AuditEntry.Action.DISMISS_REPORT, "REPORT", id, label, null);
         return ResponseEntity.noContent().build();
     }
 
-    @io.swagger.v3.oas.annotations.Operation(summary = "Blocheaza un utilizator")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Blocheaza un utilizator, cu motivarea trimisa lui (temei + explicatie)")
     @PostMapping("/users/{id}/block")
-    public ResponseEntity<Void> block(@PathVariable Integer id, Authentication authentication) {
-        adminService.setBlocked(id, true);
-        auditService.record(authentication.getName(), AuditEntry.Action.BLOCK_USER, "USER", id, auditService.userLabel(id), null);
+    public ResponseEntity<Void> block(@PathVariable Integer id, @RequestBody(required = false) com.DannyU.auction_engine.service.ModerationService.Statement statement,
+                                      Authentication authentication) {
+        var decision = moderationService.blockAccount(id, authentication.getName(), statement);
+        auditService.record(authentication.getName(), AuditEntry.Action.BLOCK_USER, "USER", id, auditService.userLabel(id), decision.getExplanation());
         return ResponseEntity.noContent().build();
     }
 
@@ -197,12 +217,13 @@ public class AdminController {
         return row;
     }
 
-    @io.swagger.v3.oas.annotations.Operation(summary = "Sterge un obiect (cu ofertele si pozele lui)")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Sterge un obiect (cu ofertele si pozele lui), cu motivarea trimisa vanzatorului")
     @DeleteMapping("/items/{id}")
-    public ResponseEntity<Void> deleteItem(@PathVariable Integer id, Authentication authentication) {
+    public ResponseEntity<Void> deleteItem(@PathVariable Integer id, @RequestBody(required = false) com.DannyU.auction_engine.service.ModerationService.Statement statement,
+                                           Authentication authentication) {
         String label = auditService.itemLabel(id);
-        adminService.deleteItem(id);
-        auditService.record(authentication.getName(), AuditEntry.Action.DELETE_ITEM, "ITEM", id, label, null);
+        var decision = moderationService.removeItem(id, authentication.getName(), statement);
+        auditService.record(authentication.getName(), AuditEntry.Action.DELETE_ITEM, "ITEM", id, label, decision.getExplanation());
         return ResponseEntity.noContent().build();
     }
 }

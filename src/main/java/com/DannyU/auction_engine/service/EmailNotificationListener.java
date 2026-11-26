@@ -37,6 +37,7 @@ public class EmailNotificationListener {
             case ORDER_COMPLETED -> "Ai primit banii pentru vanzare";
             case ORDER_DISPUTE -> "Cumparatorul a deschis o disputa";
             case ORDER_RESOLVED -> "Actualizare despre comanda ta";
+            case MODERATION -> "Decizie de moderare pe contul tau";
             default -> null;
         };
         if (subject == null) {

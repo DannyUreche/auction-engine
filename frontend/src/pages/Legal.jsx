@@ -135,6 +135,25 @@ export function Terms() {
         </li>
       </ul>
 
+      <h2>Moderare si contestatii</h2>
+      <ul>
+        <li>
+          Anunturile pot fi raportate de utilizatori sau semnalate de moderarea automata; decizia o ia intotdeauna un administrator. Cand un anunt
+          este eliminat sau un cont blocat, primesti motivul (temeiul si explicatia) pe site si pe email, iar cine a raportat afla rezultatul.
+        </li>
+        <li>
+          Poti contesta o decizie o data, in 6 luni: din Contul meu, la Setari cont, sau - daca ti-a fost blocat contul - din pagina de
+          autentificare. Raspunsul vine de la un administrator.
+        </li>
+        <li>
+          Cifrele despre raportari, decizii si contestatii sunt publice in{' '}
+          <Link to="/transparenta" className="font-medium text-indigo-600 hover:underline">
+            raportul de transparenta
+          </Link>
+          .
+        </li>
+      </ul>
+
       <h2>Ce nu ai voie sa publici</h2>
       <ul>
         <li>obiecte ilegale, furate, contrafacute sau periculoase;</li>

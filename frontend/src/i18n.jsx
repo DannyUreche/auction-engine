@@ -64,6 +64,7 @@ const EN = {
   'Gaseste ce cauti': 'Find what you want',
   'Sari la continut': 'Skip to content',
   'Accesibilitate': 'Accessibility',
+  'Transparenta': 'Transparency',
   'Intra cu passkey': 'Sign in with a passkey',
   'Asteptam dispozitivul...': 'Waiting for your device...',
   'Piata': 'Market',
