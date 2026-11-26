@@ -117,7 +117,7 @@ public class AccountService {
         }
         active.forEach(item -> adminService.deleteItem(item.getId()));
 
-        for (String entity : List.of("WatchedItem", "AutoBid", "Notification", "PushSubscription",
+        for (String entity : List.of("WatchedItem", "AutoBid", "Notification", "PushSubscription", "Passkey",
                 "PasswordResetToken", "EmailVerificationToken")) {
             entityManager.createQuery("DELETE FROM " + entity + " e WHERE e.user = :user")
                     .setParameter("user", user).executeUpdate();

@@ -94,6 +94,12 @@ public class AuthService {
         return new AuthResponse(jwtService.generateToken(user.getUsername()));
     }
 
+    // A login proven another way (passkey): the same account checks, then a token
+    public AuthResponse issueToken(User user) {
+        checkCanLogIn(user);
+        return new AuthResponse(jwtService.generateToken(user.getUsername()));
+    }
+
     private void checkCanLogIn(User user) {
         if (user.isBlocked()) {
             throw new IllegalArgumentException("Contul tau a fost blocat de un administrator!");

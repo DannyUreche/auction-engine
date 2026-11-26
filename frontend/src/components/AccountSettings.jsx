@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api, clearToken } from '../api.js'
 import { Icon } from './icons.jsx'
 import TwoFactorCard from './TwoFactorCard.jsx'
+import PasskeysCard from './PasskeysCard.jsx'
 import { Alert, Button, Card, Input } from './ui.jsx'
 
 // "Account settings" tab: download all your data (JSON) or delete the account
@@ -47,6 +48,7 @@ export default function AccountSettings({ user }) {
   return (
     <div className="space-y-6">
       <Alert>{error}</Alert>
+      <PasskeysCard />
       <TwoFactorCard />
       <Card>
         <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">

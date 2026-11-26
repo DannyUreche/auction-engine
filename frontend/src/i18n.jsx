@@ -62,6 +62,8 @@ const EN = {
   'Pune primul obiect la licitatie': 'Put the first item up for auction',
   'Te-ar putea interesa': 'You might like',
   'Gaseste ce cauti': 'Find what you want',
+  'Intra cu passkey': 'Sign in with a passkey',
+  'Asteptam dispozitivul...': 'Waiting for your device...',
   'Piata': 'Market',
   'Piata in cifre': 'Market in numbers',
   'Cauta cu AI': 'Search with AI',

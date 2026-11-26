@@ -63,13 +63,20 @@ export function AuthProvider({ children }) {
     setUser(await api('/users/me'))
   }, [])
 
+  // Passkey: the device signs, the server answers with a token (no password, no 2FA code)
+  const loginWithPasskey = useCallback(async () => {
+    const { signInWithPasskey } = await import('./passkeys.js')
+    setToken(await signInWithPasskey())
+    setUser(await api('/users/me'))
+  }, [])
+
   function logout() {
     clearToken()
     setUser(null)
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, loginTwoFactor, register, logout, loginWithGoogle }}>
+    <AuthContext.Provider value={{ user, loading, login, loginTwoFactor, register, logout, loginWithGoogle, loginWithPasskey }}>
       {children}
     </AuthContext.Provider>
   )

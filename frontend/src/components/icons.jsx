@@ -376,6 +376,16 @@ Object.assign(ICONS, {
       { t: 'base', rect: [13.5, 18, 3, 3, 0.6] },
     ],
   },
+  fingerprint: {
+    hue: 'violet',
+    parts: [
+      { t: 'line', hue: 'violet', d: 'M6.2 6.6A8 8 0 0 1 19.8 11.5' },
+      { t: 'line', hue: 'violet', d: 'M4.3 10.2a8 8 0 0 1 .7-2' },
+      { t: 'line', hue: 'fuchsia', d: 'M7.2 18.3A12 12 0 0 0 8 13.5v-1a4 4 0 0 1 8 0v1.5a15 15 0 0 1-.8 4.8' },
+      { t: 'line', hue: 'fuchsia', d: 'M12 12.5v1.8a12 12 0 0 1-1.6 6' },
+      { t: 'line', hue: 'violet', d: 'M19.6 14.8a18 18 0 0 1-.6 3.4' },
+    ],
+  },
   bookmark: {
     hue: 'amber',
     parts: [

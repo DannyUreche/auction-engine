@@ -39,6 +39,10 @@ export function Privacy() {
           este pastrata niciodata).
         </li>
         <li>
+          <b>Passkeys</b> (doar daca adaugi unul): cheia publica a dispozitivului, numele pe care i l-ai dat si cand a fost folosit
+          ultima data. Amprenta sau fata ta nu ajung niciodata la noi: le verifica doar dispozitivul tau.
+        </li>
+        <li>
           <b>Intrarea cu Google:</b> daca alegi „Continua cu Google”, primim de la Google adresa ta de email, confirmarea ca este
           verificata si numele afisat (numele nu il pastram). Folosim emailul ca sa iti cream contul sau sa te conectam la contul existent cu acelasi email. Nu
           primim parola Google si nu avem acces la alte date din contul tau Google.

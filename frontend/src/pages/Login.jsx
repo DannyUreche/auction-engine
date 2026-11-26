@@ -4,6 +4,7 @@ import { useAuth } from '../auth.jsx'
 import { api } from '../api.js'
 import AuthShell from '../components/AuthShell.jsx'
 import GoogleButton from '../components/GoogleButton.jsx'
+import PasskeyButton from '../components/PasskeyButton.jsx'
 import { Icon } from '../components/icons.jsx'
 import { Alert, Button, Field, Input } from '../components/ui.jsx'
 import { useT } from '../i18n.jsx'
@@ -78,6 +79,7 @@ export default function Login() {
         </Button>
       </form>
       {error.startsWith('Confirma adresa de email') && <ResendVerification />}
+      <PasskeyButton />
       <GoogleButton />
       <p className="mt-6 text-center text-sm text-slate-500">
         {t('Nu ai cont?')}{' '}
