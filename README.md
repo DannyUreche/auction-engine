@@ -46,6 +46,7 @@ The interface is in Romanian, with an English toggle.
 
 **Accounts and safety**
 - JWT login, passkeys (WebAuthn, verified without a library: fingerprint/face/PIN instead of a password), optional two-factor authentication (authenticator app), sign-in with Google, email verification, password reset, rate limiting on the auth endpoints.
+- Free in-browser AI (transformers.js on WebGPU/WebAssembly, no API key, the photo never leaves the device): studio photos with the background removed and a category guess from the photo.
 - AI listing assistant: Claude suggests the name, description, category and starting price from a photo; AI search turns a request in plain words into the search filters.
 - Built-in error monitoring: unexpected server errors and JavaScript errors from browsers are grouped in the admin panel.
 - Account data export and account deletion (GDPR), and a keep-alive health check for the free hosting.

@@ -204,6 +204,11 @@ const FEATURES = [
     text: 'Claude propune titlul, descrierea, categoria si pretul din poza obiectului, transforma o cautare scrisa liber in filtre si verifica anunturile noi pentru administratori.',
     ai: true,
   },
+  {
+    icon: 'image',
+    title: 'AI in browser, gratuit',
+    text: 'Poza de studio (fundal eliminat) si ghicirea categoriei ruleaza direct pe dispozitivul tau (WebGPU), fara cheie API si fara sa trimita poza.',
+  },
   { icon: 'eye', title: 'Camera live', text: 'Vezi cine urmareste licitatia acum, scrii in chatul public si ofertele noi apar animat.' },
   { icon: 'bell', title: 'Alerte si statistici', text: 'Salvezi o cautare si esti anuntat cand apare ceva potrivit; vanzatorii vad vizualizari si oferte.' },
   { icon: 'trophy', title: 'Licitatia saptamanii si clasament', text: 'Licitatia evidentiata pe prima pagina, podiumul lunii si provocari cu insigne.' },

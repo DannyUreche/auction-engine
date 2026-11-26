@@ -4,6 +4,11 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // transformers.js (in-browser AI, src/localAi.js) ships its own WebAssembly files: serve it as is, and don't
+  // let the dev server reload the page the first time it is imported
+  optimizeDeps: {
+    exclude: ['@huggingface/transformers'],
+  },
   server: {
     port: 5173,
     // Cererile catre /api sunt trimise mai departe la backend-ul Spring (fara probleme de CORS)

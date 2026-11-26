@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import SellerAdvice from '../components/SellerAdvice.jsx'
+import BrowserAiTools from '../components/BrowserAiTools.jsx'
 import { useNavigate } from 'react-router'
 import { api, MAX_IMAGES, uploadItemImage } from '../api.js'
 import { useCategories } from '../categories.js'
@@ -115,6 +116,12 @@ export default function NewItem() {
             </span>
             <ImagePicker files={images} onChange={setImages} onError={setError} />
           </div>
+
+          <BrowserAiTools
+            image={images[0]}
+            onReplaceImage={(file) => setImages((current) => [file, ...current.slice(1)])}
+            onCategory={(category) => setForm((current) => ({ ...current, category }))}
+          />
 
           <AiAssistant
             image={images[0]}
