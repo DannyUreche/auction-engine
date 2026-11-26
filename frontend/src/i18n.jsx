@@ -62,6 +62,8 @@ const EN = {
   'Pune primul obiect la licitatie': 'Put the first item up for auction',
   'Te-ar putea interesa': 'You might like',
   'Gaseste ce cauti': 'Find what you want',
+  'Sari la continut': 'Skip to content',
+  'Accesibilitate': 'Accessibility',
   'Intra cu passkey': 'Sign in with a passkey',
   'Asteptam dispozitivul...': 'Waiting for your device...',
   'Piata': 'Market',
@@ -260,7 +262,7 @@ export function LanguageToggle() {
       type="button"
       onClick={() => setLang(next)}
       title={next === 'en' ? 'Switch to English' : 'Schimba in romana'}
-      aria-label={next === 'en' ? 'Switch to English' : 'Schimba in romana'}
+      aria-label={`${lang.toUpperCase()} - ${next === 'en' ? 'Switch to English' : 'Schimba in romana'}`}
       className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-white/80 px-2.5 text-xs font-bold text-slate-600 ring-1 ring-slate-200 transition hover:text-indigo-600 hover:ring-indigo-300"
     >
       <span className="hidden sm:contents">

@@ -278,7 +278,13 @@ function Heatmap({ heatmap }) {
   const shown = hover ?? peak
   return (
     <div>
-      <div className="grid gap-[3px]" style={{ gridTemplateColumns: '1.75rem repeat(24, minmax(0, 1fr))' }} onMouseLeave={() => setHover(null)}>
+      <div
+        className="grid gap-[3px]"
+        style={{ gridTemplateColumns: '1.75rem repeat(24, minmax(0, 1fr))' }}
+        onMouseLeave={() => setHover(null)}
+        role="img"
+        aria-label={peak ? `Oferte pe zile si ore; cele mai multe ${DAYS[peak.day]} la ${peak.hour}:00 (${peak.count} oferte)` : 'Inca nu sunt oferte'}
+      >
         {bids.map((row, day) => (
           <div key={day} className="contents">
             <span className="self-center text-[10px] font-medium text-slate-500">{SHORT_DAYS[day]}</span>
@@ -288,7 +294,7 @@ function Heatmap({ heatmap }) {
                 onMouseEnter={() => setHover({ day, hour, count })}
                 className={`aspect-square rounded-[3px] ring-indigo-500 transition ${hover && hover.day === day && hover.hour === hour ? 'ring-2' : ''}`}
                 style={{ background: count === 0 ? 'var(--color-slate-100)' : `rgb(99 102 241 / ${0.15 + 0.85 * (count / Math.max(1, max))})` }}
-                aria-label={`${DAYS[day]} ${hour}:00 - ${count} oferte`}
+                aria-hidden="true"
               />
             ))}
           </div>

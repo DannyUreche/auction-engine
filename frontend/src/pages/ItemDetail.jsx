@@ -239,7 +239,7 @@ export default function ItemDetail() {
             <Card>
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold text-slate-900">{t('Evolutia pretului')}</h2>
-                <span className="text-sm font-medium text-emerald-600">
+                <span className="text-sm font-medium text-emerald-700">
                   +{formatPrice(Number(item.currentPrice) - Number(item.startPrice))} fata de pornire
                 </span>
               </div>
@@ -736,7 +736,7 @@ function BidPanel({ item, user, isSeller, leadingBid, onBid }) {
             type="button"
             onClick={handleBuyNow}
             disabled={submitting}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-amber-500 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-amber-400 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-amber-500 py-3 text-base font-semibold text-black shadow-sm transition hover:bg-amber-400 disabled:opacity-50"
           >
             <Icon name="bolt" size={20} mono /> Cumpara acum cu {formatPrice(item.buyNowPrice)}
           </button>
@@ -848,7 +848,7 @@ function AutoBidBox({ item, minimum, onChange }) {
           <span className="flex items-center gap-1.5 font-semibold text-indigo-700">
             <Icon name="robot" size={20} /> Licitare automata
           </span>
-          <span className="block text-xs text-indigo-900/70">
+          <span className="block text-xs text-indigo-900/80">
             Spune suma maxima si licitam noi pentru tine, cu pasul minim, doar cat e nevoie.
           </span>
         </button>
@@ -871,7 +871,7 @@ function AutoBidBox({ item, minimum, onChange }) {
               Activeaza
             </Button>
           </div>
-          <p className="text-xs text-indigo-900/70">
+          <p className="text-xs text-indigo-900/80">
             Maximul ramane secret. Daca altcineva liciteaza, raspundem automat pana la aceasta suma.
           </p>
           <button type="button" onClick={() => setOpen(false)} className="text-xs font-medium text-slate-500 hover:text-slate-700">

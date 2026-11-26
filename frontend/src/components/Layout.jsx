@@ -61,13 +61,20 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      {/* First thing for keyboard users: jump over the header */}
+      <a
+        href="#continut"
+        className="sr-only z-50 rounded-xl bg-indigo-600 px-4 py-2 font-semibold text-white shadow-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        {t('Sari la continut')}
+      </a>
       <Backdrop />
       <AuctionAmbience />
       <CompareTray />
 
       <header className="sticky top-0 z-20 border-b border-white/60 bg-white/60 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
-          <Link to="/" aria-label="Pagina principala">
+          <Link to="/" aria-label="Licitatii.live - pagina principala">
             <Logo compact />
           </Link>
 
@@ -160,7 +167,7 @@ export default function Layout() {
       </header>
 
       {/* key: la schimbarea paginii, continutul apare cu o animatie scurta */}
-      <main key={location.pathname} className="mx-auto w-full max-w-6xl flex-1 animate-fade-in px-4 py-8 sm:px-6">
+      <main id="continut" tabIndex={-1} key={location.pathname} className="mx-auto w-full max-w-6xl flex-1 animate-fade-in px-4 py-8 outline-none sm:px-6">
         <Outlet />
       </main>
 
@@ -184,6 +191,10 @@ export default function Layout() {
               {' · '}
               <Link to="/termeni" className="font-medium text-indigo-600 hover:underline">
                 {t('Termeni')}
+              </Link>
+              {' · '}
+              <Link to="/accesibilitate" className="font-medium text-indigo-600 hover:underline">
+                {t('Accesibilitate')}
               </Link>
             </p>
           </div>

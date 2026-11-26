@@ -19,6 +19,7 @@ const Admin = lazy(() => import('./pages/Admin.jsx'))
 const NewItem = lazy(() => import('./pages/NewItem.jsx'))
 const Privacy = lazy(() => import('./pages/Legal.jsx').then((m) => ({ default: m.Privacy })))
 const Terms = lazy(() => import('./pages/Legal.jsx').then((m) => ({ default: m.Terms })))
+const Accessibility = lazy(() => import('./pages/Legal.jsx').then((m) => ({ default: m.Accessibility })))
 const Leaderboard = lazy(() => import('./pages/Leaderboard.jsx'))
 const Market = lazy(() => import('./pages/Market.jsx'))
 const Collection = lazy(() => import('./pages/Collection.jsx'))
@@ -56,6 +57,7 @@ export default function App() {
           <Route path="/despre" element={<About />} />
           <Route path="/confidentialitate" element={<Privacy />} />
           <Route path="/termeni" element={<Terms />} />
+          <Route path="/accesibilitate" element={<Accessibility />} />
           <Route path="/clasament" element={<Leaderboard />} />
           <Route path="/piata" element={<Market />} />
           <Route path="/colectii/:id" element={<Collection />} />

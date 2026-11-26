@@ -337,11 +337,11 @@ export default function Home() {
         <p className="mt-5 text-xs font-semibold tracking-wide text-slate-500 uppercase">{t('Categorii')}</p>
         <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
           <CategoryChip active={!category} onClick={() => setFilter('cat', '')}>
-            {t('Toate')} <span className="opacity-70">{result?.allCategories ?? 0}</span>
+            {t('Toate')} <span className="opacity-80">{result?.allCategories ?? 0}</span>
           </CategoryChip>
           {categories.map((c) => (
             <CategoryChip key={c.code} active={category === c.code} onClick={() => setFilter('cat', c.code)}>
-              <CategoryIcon category={c} size={18} /> {t(c.label)} <span className="opacity-70">{countFor(c.code)}</span>
+              <CategoryIcon category={c} size={18} /> {t(c.label)} <span className="opacity-80">{countFor(c.code)}</span>
             </CategoryChip>
           ))}
         </div>

@@ -1,9 +1,10 @@
 import { Link } from 'react-router'
 
-// Privacy policy and terms of service (public pages, also linked on the Google sign-in consent screen).
+// Privacy policy, terms of service and the accessibility statement (public pages; the first two are also linked on the
+// Google sign-in consent screen).
 // Keep them in sync with what the app really stores and does.
 
-const UPDATED = '24 noiembrie 2026'
+const UPDATED = '26 noiembrie 2026'
 const CONTACT_URL = 'https://github.com/DannyUreche/auction-engine/issues'
 
 function LegalPage({ title, children }) {
@@ -153,6 +154,43 @@ export function Terms() {
 
       <p className="text-sm text-slate-500">
         Vezi si <Link to="/confidentialitate" className="font-medium text-indigo-600 hover:underline">Politica de confidentialitate</Link>.
+      </p>
+    </LegalPage>
+  )
+}
+
+// Accessibility statement (European Accessibility Act / WCAG 2.2 AA): what was checked, the known limits, how to report a problem
+export function Accessibility() {
+  return (
+    <LegalPage title="Declaratie de accesibilitate">
+      <p>
+        Vrem ca Licitatii.live sa poata fi folosit de oricine, inclusiv cu cititoare de ecran, doar cu tastatura sau cu marire. Tinta este nivelul
+        AA al standardului <b>WCAG 2.2</b>, cel cerut de Actul European privind Accesibilitatea pentru comertul online.
+      </p>
+
+      <h2>Cum verificam</h2>
+      <ul>
+        <li>
+          La fiecare modificare, un test automat (axe-core, in browser) verifica paginile principale - prima pagina, un anunt, autentificarea,
+          piata, licitatiile live, clasamentul, aceasta pagina - pe regulile WCAG 2.0, 2.1 si 2.2 nivel A si AA, in modul luminos si intunecat.
+        </li>
+        <li>Contrastul textului este cel putin 4,5:1; culorile sunt alese pentru ambele moduri.</li>
+        <li>Toate actiunile se pot face cu tastatura; primul element al fiecarei pagini este linkul „Sari la continut”.</li>
+        <li>Animatiile se opresc daca sistemul cere miscare redusa (prefers-reduced-motion).</li>
+        <li>Graficele au o descriere text si cifrele importante apar si scrise langa ele.</li>
+      </ul>
+
+      <h2>Limitari cunoscute</h2>
+      <ul>
+        <li>Video-ul din licitatiile live nu are subtitrare: este transmis in direct de vanzator. Numele, pretul si ofertele lotului sunt mereu si in text.</li>
+        <li>Harta judetelor si caruselul 3D sunt si ele dublate de liste si filtre obisnuite.</li>
+        <li>Textele trimise de utilizatori (anunturi, poze fara descriere) nu pot fi verificate automat.</li>
+      </ul>
+
+      <h2>Semnaleaza o problema</h2>
+      <p>
+        Daca ceva nu poate fi folosit, scrie-ne pe {contact} si spune pagina si ce tehnologie folosesti (cititor de ecran, browser). Raspundem in cel
+        mult 14 zile.
       </p>
     </LegalPage>
   )

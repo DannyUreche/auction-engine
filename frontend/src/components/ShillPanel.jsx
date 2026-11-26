@@ -95,7 +95,7 @@ export default function ShillPanel() {
                     <Icon name={SIGNAL_ICONS[signal.code] ?? 'flag'} size={16} />
                   </span>
                   <span className="flex-1">{signal.text}</span>
-                  <span className={`shrink-0 text-xs font-bold tabular-nums ${signal.points < 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                  <span className={`shrink-0 text-xs font-bold tabular-nums ${signal.points < 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
                     {signal.points > 0 ? '+' : ''}
                     {signal.points}
                   </span>

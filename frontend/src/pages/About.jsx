@@ -210,6 +210,7 @@ const FEATURES = [
   { icon: 'coins', title: 'Oferte private', text: 'Propui vanzatorului un pret; el accepta, refuza sau face o contraoferta.' },
   { icon: 'wallet', title: 'Plata protejata (escrow)', text: 'Banii castigatorului ajung la vanzator abia dupa confirmarea primirii; expediere cu AWB, dispute rezolvate de admin, plata cu cardul prin Stripe.' },
   { icon: 'shield', title: 'Licitatii verificabile', text: 'Ofertele sunt inlantuite cu SHA-256; browserul tau verifica istoricul si iti pastreaza chitantele, deci nimic nu poate fi schimbat pe ascuns.' },
+  { icon: 'eye', title: 'Accesibilitate', text: 'Verificata automat (WCAG 2.2 AA) la fiecare modificare, in ambele moduri de culoare; se poate folosi doar cu tastatura.' },
   { icon: 'bookmark', title: 'Colectii', text: 'Liste personale de licitatii (ex: cadouri), publice cu link sau private.' },
   { icon: 'chart', title: 'Piata in cifre', text: 'Statistici publice: pret median pe categorii, evolutia vanzarilor, cele mai disputate licitatii si orele de varf.' },
   { icon: 'gavel', title: 'Licitatii live', text: 'Vanzatorul urca pe scena mai multe obiecte, unul dupa altul, si le poate arata pe camera: video in direct, de la browser la browser (WebRTC).' },

@@ -54,6 +54,7 @@ The interface is in Romanian, with an English toggle.
 
 **Interface**
 - React 19 + Tailwind CSS v4, animated dot-grid background, CSS 3D carousel, custom neon icon set, dark mode, RO/EN.
+- Accessible (WCAG 2.2 AA): axe-core checks the public pages in light and dark mode on every push; skip link, accessibility statement.
 - Installable as an app (PWA) with an offline page.
 - No chart, animation or 3D libraries: everything is plain SVG, CSS and canvas.
 

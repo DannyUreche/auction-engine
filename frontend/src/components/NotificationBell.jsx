@@ -65,7 +65,7 @@ export default function NotificationBell() {
       <button
         type="button"
         onClick={toggle}
-        aria-label={`Notificari${data.unread ? ` (${data.unread} necitite)` : ''}`}
+        aria-label={data.unread ? `${data.unread > 9 ? '9+' : data.unread} notificari necitite` : 'Notificari'}
         className="relative grid h-9 w-9 place-items-center rounded-full bg-white/80 text-slate-600 ring-1 ring-slate-200 transition hover:text-indigo-600 hover:ring-indigo-300"
       >
         <span key={ring} className={`grid place-items-center ${ring ? 'animate-bell' : ''}`}>

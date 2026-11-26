@@ -350,3 +350,14 @@ html:not(.dark) .bg-white\/95:not(.stay-dark, .stay-dark *) { --surface-alpha: 9
   0%, 100% { box-shadow: 0 0 0 0 rgb(99 102 241 / 0.45); }
   50% { box-shadow: 0 0 0 8px rgb(99 102 241 / 0); }
 }
+
+/* Accessibility (WCAG 2.2 AA, 4.5:1 for normal text): a few text shades are too light on the gray-blue cards in
+   light mode and too dark on the dark surfaces. Only the text color changes; buttons and backgrounds keep the palette.
+   Checked by e2e/accessibility.spec.js (axe-core). */
+html:not(.dark) .text-slate-400:not(.stay-dark, .stay-dark *) { color: #56616f; }
+html:not(.dark) .text-slate-500:not(.stay-dark, .stay-dark *) { color: #516076; }
+html:not(.dark) .text-indigo-500:not(.stay-dark, .stay-dark *) { color: #4e4ccc; }
+html.dark .text-slate-500,
+.stay-dark .text-slate-500 { color: #8190a5; }
+html.dark .text-indigo-600:not(.stay-dark, .stay-dark *) { color: #8d7ef9; }
+html.dark .text-indigo-500:not(.stay-dark, .stay-dark *) { color: #817fff; }

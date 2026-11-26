@@ -118,7 +118,7 @@ export default function WalletPanel({ wallet, onChange }) {
                   </p>
                   <p className="text-xs text-slate-400">{formatDate(t.createdAt)}</p>
                 </div>
-                <span className={`shrink-0 font-semibold ${Number(t.amount) >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                <span className={`shrink-0 font-semibold ${Number(t.amount) >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
                   {Number(t.amount) >= 0 ? '+' : ''}
                   {formatPrice(t.amount)}
                 </span>

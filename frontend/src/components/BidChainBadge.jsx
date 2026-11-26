@@ -45,7 +45,7 @@ export default function BidChainBadge({ itemId, bids }) {
         <Icon name="shield" size={20} />
         <span className="min-w-0 flex-1 text-sm">
           <b className="text-emerald-800">Istoric verificat</b>
-          <span className="text-emerald-900/70">
+          <span className="text-emerald-900/90">
             {' '}
             · {result.length} {result.length === 1 ? 'oferta' : 'oferte'} inlantuite, verificate de browserul tau
           </span>
