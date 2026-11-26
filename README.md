@@ -49,6 +49,7 @@ The interface is in Romanian, with an English toggle.
 - AI listing assistant: Claude suggests the name, description, category and starting price from a photo; AI search turns a request in plain words into the search filters.
 - Built-in error monitoring: unexpected server errors and JavaScript errors from browsers are grouped in the admin panel.
 - Account data export and account deletion (GDPR), and a keep-alive health check for the free hosting.
+- Shill bidding detection: accounts that push one seller's prices without ever buying get a risk score with the reasons, for the admins.
 - Reporting items, AI moderation of new listings, an admin panel with moderation, blocking accounts, an audit log, charts and demo data.
 
 **Interface**

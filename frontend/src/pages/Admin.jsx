@@ -5,6 +5,7 @@ import AdminCharts from '../components/AdminCharts.jsx'
 import ErrorsPanel from '../components/ErrorsPanel.jsx'
 import AuditLog from '../components/AuditLog.jsx'
 import DisputesPanel from '../components/DisputesPanel.jsx'
+import ShillPanel from '../components/ShillPanel.jsx'
 import { Icon } from '../components/icons.jsx'
 import ItemImage from '../components/ItemImage.jsx'
 import { Alert, Badge, Button, Card, Loading } from '../components/ui.jsx'
@@ -15,6 +16,7 @@ const TABS = [
   { key: 'users', label: 'Utilizatori' },
   { key: 'reports', label: 'Raportari' },
   { key: 'disputes', label: 'Dispute' },
+  { key: 'risk', label: 'Risc' },
   { key: 'errors', label: 'Erori' },
   { key: 'audit', label: 'Jurnal' },
 ]
@@ -158,6 +160,7 @@ export default function Admin() {
             {tab === 'errors' && <ErrorsPanel />}
             {tab === 'audit' && <AuditLog />}
             {tab === 'disputes' && <DisputesPanel />}
+            {tab === 'risk' && <ShillPanel />}
             {tab === 'reports' && (
               <ReportsTable
                 reports={data.reports}

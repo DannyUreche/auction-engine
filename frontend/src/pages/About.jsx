@@ -196,7 +196,7 @@ const FEATURES = [
   { icon: 'wallet', title: 'Portofel virtual', text: 'Licitezi doar cu banii disponibili; la final suma trece automat de la cumparator la vanzator.' },
   { icon: 'chat', title: 'Intrebari publice', text: 'Oricine intreaba vanzatorul despre obiect, iar raspunsul apare pentru toti.' },
   { icon: 'download', title: 'Aplicatie instalabila', text: 'Se instaleaza pe telefon (PWA) si trimite notificari push chiar si cu site-ul inchis.' },
-  { icon: 'flag', title: 'Moderare', text: 'Obiectele pot fi raportate; administratorii le verifica si pot bloca conturi.' },
+  { icon: 'flag', title: 'Moderare', text: 'Obiectele pot fi raportate, iar conturile care urca preturile fara sa cumpere (licitare falsa) sunt semnalate automat administratorilor.' },
   { icon: 'globe', title: 'Cont rapid, in doua limbi', text: 'Intrare cu Google, confirmarea emailului si interfata in romana sau engleza.' },
   {
     icon: 'sparkles',

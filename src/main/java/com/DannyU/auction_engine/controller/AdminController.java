@@ -21,6 +21,7 @@ import java.util.List;
 public class AdminController {
 
     private final AdminService adminService;
+    private final com.DannyU.auction_engine.service.ShillDetectionService shillDetectionService;
     private final DemoDataService demoDataService;
     private final com.DannyU.auction_engine.service.AuditService auditService;
     private final EmailService emailService;
@@ -124,6 +125,23 @@ public class AdminController {
     @GetMapping("/charts")
     public AdminDtos.Charts charts() {
         return adminService.charts();
+    }
+
+    public record ShillReviewRequest(Integer bidderId, Integer sellerId) {
+    }
+
+    // Possible shill bidding: pairs bidder -> seller with a risk score and the reasons (ShillDetectionService)
+    @io.swagger.v3.oas.annotations.Operation(summary = "Licitare suspecta (shill bidding): perechi licitator - vanzator cu scor de risc")
+    @GetMapping("/shill")
+    public java.util.List<com.DannyU.auction_engine.service.ShillDetectionService.Suspect> shill() {
+        return shillDetectionService.suspects();
+    }
+
+    @io.swagger.v3.oas.annotations.Operation(summary = "Marcheaza o pereche licitator - vanzator ca verificata (nu mai apare)")
+    @PostMapping("/shill/dismiss")
+    public org.springframework.http.ResponseEntity<Void> dismissShill(@RequestBody ShillReviewRequest request, Authentication authentication) {
+        shillDetectionService.dismiss(request.bidderId(), request.sellerId(), authentication.getName());
+        return org.springframework.http.ResponseEntity.noContent().build();
     }
 
     // Reports of suspicious items (deleting the item removes its reports too)
