@@ -16,6 +16,7 @@ import java.time.Instant;
 public class HealthController {
 
     private final DatabaseProbe probe;
+    private final com.DannyU.auction_engine.service.StatusService statusService;
 
     public record Health(String status, boolean database, Instant time) {
     }
@@ -31,5 +32,11 @@ public class HealthController {
             database = false;
         }
         return new Health(database ? "ok" : "degraded", database, Instant.now());
+    }
+
+    @io.swagger.v3.oas.annotations.Operation(summary = "Pagina de status: disponibilitate pe 24 h si 7 zile, timpi de raspuns, incidente")
+    @GetMapping("/api/status")
+    public com.DannyU.auction_engine.service.StatusService.Status status() {
+        return statusService.status();
     }
 }

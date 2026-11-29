@@ -33,7 +33,7 @@ public class SecurityConfig {
             "/api/items/*/messages", "/api/items/recommended", "/api/items/*/order", "/api/bids/my"};
     static final String PUBLIC_ANY = "/api/auth/**";
     static final String[] PUBLIC_GET = {"/api/images/**", "/api/items", "/api/items/**", "/api/bids/**", "/api/categories", "/api/stats",
-            "/api/market", "/api/transparency", "/api/health", "/api/users/*/profile", "/api/users/*/badges", "/api/leaderboard", "/api/shows",
+            "/api/market", "/api/transparency", "/api/status", "/api/health", "/api/users/*/profile", "/api/users/*/badges", "/api/leaderboard", "/api/shows",
             "/api/shows/*", "/api/shows/*/stream", "/api/shows/*/stream/inbox", "/api/collections/*", "/api/users/*/collections", "/api/push/public-key", "/api/ai/config", "/api/events"};
     static final String[] PUBLIC_POST = {"/api/shows/*/stream/join", "/api/shows/*/stream/leave", "/api/shows/*/stream/signal", "/api/stripe/webhook", "/api/client-errors", "/api/items/*/presence", "/api/items/*/presence/leave"};
 
@@ -66,6 +66,10 @@ public class SecurityConfig {
                         ).permitAll()
                         // Pagina de administrare: doar utilizatorii cu rolul ADMIN (vezi AdminAccess)
                         .requestMatchers(ADMIN).hasRole("ADMIN")
+                        // Monitoring: the health check is public, the Prometheus metrics only for admins, nothing else
+                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        .requestMatchers("/actuator/prometheus").hasRole("ADMIN")
+                        .requestMatchers("/actuator/**").denyAll()
                         // Rutele "ale mele" cer autentificare - trebuie declarate INAINTEA celor publice de mai jos,
                         // altfel /api/items/{id} s-ar potrivi si pe /api/items/my
                         .requestMatchers(AUTHENTICATED_FIRST).authenticated()

@@ -77,6 +77,7 @@ flowchart LR
 - **Backend:** Java 21, Spring Boot 4 (Web MVC, Security, Data JPA, Mail), PostgreSQL, Flyway, Lombok, springdoc OpenAPI (every endpoint documented in Swagger UI at `/swagger-ui.html`).
 - **Frontend:** React 19, React Router, Vite, Tailwind CSS v4 (plain JavaScript).
 - **Tests:** about 140 Spring Boot integration tests against a real PostgreSQL, Vitest unit tests for the frontend logic and Playwright browser tests; CI shows the line coverage (JaCoCo, Vitest) in each run summary.
+- **Monitoring:** public status page (`/status`) with uptime and response times from per-minute self-checks, Prometheus metrics for admins, and an external check every 10 minutes that opens a GitHub issue when the site is down.
 - **CI/CD:** GitHub Actions runs both test suites on every push; Render builds the Docker image and deploys `main`; the database is on Neon.
 
 ## Running locally
