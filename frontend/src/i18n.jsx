@@ -6,6 +6,7 @@ import { Icon } from './components/icons.jsx'
 // Placeholders: t('{n} rezultate', { n: 3 }). Messages that come from the server stay in Romanian.
 
 const EN = {
+  'Aplicatia': 'App',
   // Pilot feedback
   'Feedback': 'Feedback',
   'Trimite feedback': 'Send feedback',

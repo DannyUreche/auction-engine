@@ -25,7 +25,23 @@ if (typeof window !== 'undefined') {
   })
 }
 
-// [canInstall, install()] - canInstall is false when already installed or the browser can't install
+// Running as the installed app (its own window / home screen icon), not in a browser tab
+export function isStandalone() {
+  if (typeof window === 'undefined') return false
+  return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true
+}
+
+// Which install instructions fit this device: ios | android | samsung | firefox | desktop | other.
+// iPhone and iPad never offer an install prompt (only Share -> Add to Home Screen); iPadOS reports itself as a Mac.
+export function installPlatform(userAgent = navigator.userAgent, touchPoints = navigator.maxTouchPoints ?? 0) {
+  if (/iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints > 1)) return 'ios'
+  if (/SamsungBrowser/.test(userAgent)) return 'samsung'
+  if (/Android/.test(userAgent)) return /Firefox/.test(userAgent) ? 'firefox' : 'android'
+  if (/Edg\/|Chrome\//.test(userAgent) && !/Mobile/.test(userAgent)) return 'desktop'
+  return 'other'
+}
+
+// [canInstall, install()] - canInstall: the browser offers its own install prompt right now (Chrome, Edge, Android)
 export function useInstallPrompt() {
   const [canInstall, setCanInstall] = useState(() => installEvent != null)
   useEffect(() => {
@@ -33,11 +49,12 @@ export function useInstallPrompt() {
     return () => installListeners.delete(setCanInstall)
   }, [])
   async function install() {
-    if (!installEvent) return
+    if (!installEvent) return false
     installEvent.prompt()
-    await installEvent.userChoice.catch(() => {})
+    const choice = await installEvent.userChoice.catch(() => null)
     installEvent = null
     setCanInstall(false)
+    return choice?.outcome === 'accepted'
   }
   return [canInstall, install]
 }

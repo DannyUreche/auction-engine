@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { urlBase64ToUint8Array } from '../pwa.js'
+import { installPlatform, urlBase64ToUint8Array } from '../pwa.js'
 
 describe('urlBase64ToUint8Array', () => {
   it('decodes base64url without padding (VAPID public keys)', () => {
@@ -7,5 +7,33 @@ describe('urlBase64ToUint8Array', () => {
     expect(Array.from(urlBase64ToUint8Array('aGVsbG8_'))).toEqual([104, 101, 108, 108, 111, 63])
     // "hi" -> "aGk=" -> without padding "aGk"
     expect(Array.from(urlBase64ToUint8Array('aGk'))).toEqual([104, 105])
+  })
+})
+
+describe('installPlatform', () => {
+  const ua = {
+    iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+    iphoneChrome: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1',
+    ipad: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15',
+    android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36',
+    samsung: 'Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0 Mobile Safari/537.36',
+    firefox: 'Mozilla/5.0 (Android 14; Mobile; rv:132.0) Gecko/132.0 Firefox/132.0',
+    edge: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0',
+    firefoxDesktop: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0',
+  }
+
+  it('sends iPhones and iPads (which report a Mac with touch) to the Share steps', () => {
+    expect(installPlatform(ua.iphone, 5)).toBe('ios')
+    expect(installPlatform(ua.iphoneChrome, 5)).toBe('ios')
+    expect(installPlatform(ua.ipad, 5)).toBe('ios')
+    expect(installPlatform(ua.ipad, 0)).toBe('other') // a real Mac with Safari
+  })
+
+  it('tells the Android browsers and desktop browsers apart', () => {
+    expect(installPlatform(ua.android, 5)).toBe('android')
+    expect(installPlatform(ua.samsung, 5)).toBe('samsung')
+    expect(installPlatform(ua.firefox, 5)).toBe('firefox')
+    expect(installPlatform(ua.edge, 0)).toBe('desktop')
+    expect(installPlatform(ua.firefoxDesktop, 0)).toBe('other')
   })
 })

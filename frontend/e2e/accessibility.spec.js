@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 
 // Accessibility (European Accessibility Act, WCAG 2.2 AA): axe-core checks the public pages in light and dark mode.
 // Any violation fails the build, so a new component with poor contrast or a missing label is caught right away.
-const PAGES = ['/', '/login', '/register', '/piata', '/live', '/clasament', '/despre', '/accesibilitate', '/transparenta', '/status', '/termeni']
+const PAGES = ['/', '/login', '/register', '/piata', '/live', '/clasament', '/despre', '/accesibilitate', '/transparenta', '/status', '/aplicatie', '/termeni']
 
 for (const theme of ['light', 'dark']) {
   test(`pagini accesibile (WCAG 2.2 AA) - mod ${theme === 'light' ? 'luminos' : 'intunecat'}`, async ({ page, request }) => {

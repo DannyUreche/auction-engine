@@ -195,7 +195,7 @@ const FEATURES = [
   { icon: 'trendDown', title: 'Licitatii olandeze si programate', text: 'Pretul scade in fiecare minut pana cumpara cineva; licitatiile pot incepe la o ora aleasa.' },
   { icon: 'wallet', title: 'Portofel virtual', text: 'Licitezi doar cu banii disponibili; la final suma trece automat de la cumparator la vanzator.' },
   { icon: 'chat', title: 'Intrebari publice', text: 'Oricine intreaba vanzatorul despre obiect, iar raspunsul apare pentru toti.' },
-  { icon: 'download', title: 'Aplicatie instalabila', text: 'Se instaleaza pe telefon (PWA) si trimite notificari push chiar si cu site-ul inchis.' },
+  { icon: 'download', title: 'Aplicatie instalabila', text: 'Se instaleaza gratuit pe telefon si pe laptop (PWA), cu pasi pentru fiecare dispozitiv pe /aplicatie, si trimite notificari push chiar si cu site-ul inchis.' },
   { icon: 'flag', title: 'Moderare', text: 'Raportari, licitare falsa detectata automat, decizii motivate catre cel afectat, contestatii si raport public de transparenta (DSA).' },
   { icon: 'globe', title: 'Cont rapid, in doua limbi', text: 'Intrare cu Google, confirmarea emailului si interfata in romana sau engleza.' },
   {

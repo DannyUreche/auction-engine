@@ -15,6 +15,7 @@ import VerifyEmail from './pages/VerifyEmail.jsx'
 // Pages most visitors don't open are loaded on demand (smaller first download)
 const Account = lazy(() => import('./pages/Account.jsx'))
 const About = lazy(() => import('./pages/About.jsx'))
+const InstallApp = lazy(() => import('./pages/InstallApp.jsx'))
 const Admin = lazy(() => import('./pages/Admin.jsx'))
 const NewItem = lazy(() => import('./pages/NewItem.jsx'))
 const Privacy = lazy(() => import('./pages/Legal.jsx').then((m) => ({ default: m.Privacy })))
@@ -62,6 +63,7 @@ export default function App() {
           <Route path="/accesibilitate" element={<Accessibility />} />
           <Route path="/transparenta" element={<Transparency />} />
           <Route path="/status" element={<Status />} />
+          <Route path="/aplicatie" element={<InstallApp />} />
           <Route path="/clasament" element={<Leaderboard />} />
           <Route path="/piata" element={<Market />} />
           <Route path="/colectii/:id" element={<Collection />} />

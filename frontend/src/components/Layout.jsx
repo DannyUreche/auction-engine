@@ -153,7 +153,8 @@ export default function Layout() {
         </div>
 
         {/* Navigare pe telefon */}
-        <nav className="flex gap-1 overflow-x-auto border-t border-white/60 px-4 py-2 sm:hidden">
+        <nav className="flex items-center gap-1 overflow-x-auto border-t border-white/60 px-4 py-2 sm:hidden">
+          <InstallButton labeled />
           <NavItem to="/">{t('Active')}</NavItem>
           <NavItem to="/sell">{t('Vinde')}</NavItem>
           <NavItem to="/account">{t('Contul meu')}</NavItem>
@@ -162,9 +163,6 @@ export default function Layout() {
           <NavItem to="/piata">{t('Piata')}</NavItem>
           <NavItem to="/despre">{t('Despre')}</NavItem>
           {user?.admin && <NavItem to="/admin">Admin</NavItem>}
-          <span className="ml-auto">
-            <InstallButton />
-          </span>
         </nav>
       </header>
 
@@ -205,6 +203,10 @@ export default function Layout() {
               {' · '}
               <Link to="/status" className="font-medium text-indigo-600 hover:underline">
                 Status
+              </Link>
+              {' · '}
+              <Link to="/aplicatie" className="font-medium text-indigo-600 hover:underline">
+                {t('Aplicatia')}
               </Link>
             </p>
           </div>
