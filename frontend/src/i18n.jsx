@@ -6,6 +6,27 @@ import { Icon } from './components/icons.jsx'
 // Placeholders: t('{n} rezultate', { n: 3 }). Messages that come from the server stay in Romanian.
 
 const EN = {
+  // Pilot feedback
+  'Feedback': 'Feedback',
+  'Trimite feedback': 'Send feedback',
+  'Multumim!': 'Thank you!',
+  'Am primit mesajul. Il citim si il folosim ca sa imbunatatim aplicatia.': 'We got your message. We read it and use it to improve the app.',
+  'Testam aplicatia cu utilizatori reali. Orice observatie ne ajuta.': 'We are testing the app with real users. Every remark helps.',
+  'Despre ce e vorba?': 'What is it about?',
+  'Ceva nu merge': 'Something is broken',
+  'Am o idee': 'I have an idea',
+  'Imi place': 'I like it',
+  'Altceva': 'Something else',
+  'Cum ti se pare aplicatia? (optional)': 'How do you like the app? (optional)',
+  'din 5': 'of 5',
+  'Mesajul tau': 'Your message',
+  'Ce ai incercat sa faci si ce s-a intamplat?': 'What did you try to do and what happened?',
+  'Scrie aici...': 'Write here...',
+  'Trimitem si pagina': 'We also send the page',
+  'si tipul de browser, ca sa putem reproduce problema.': 'and the browser type, so we can reproduce the problem.',
+  'Trimit...': 'Sending...',
+  'Renunta': 'Cancel',
+  'Trimite': 'Send',
   // Header, footer
   'Licitatii active': 'Live auctions',
   'Vinde un obiect': 'Sell an item',

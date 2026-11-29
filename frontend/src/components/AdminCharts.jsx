@@ -54,7 +54,8 @@ function useWidth() {
 }
 
 // Coloane: cate oferte au fost in fiecare zi
-export function BidsPerDay({ days }) {
+// unit: [singular, plural]; summary: the chart's accessible name
+export function BidsPerDay({ days, unit = ['oferta', 'oferte'], summary }) {
   const [ref, width] = useWidth()
   const [hover, setHover] = useState(null)
   const height = 200
@@ -71,7 +72,7 @@ export function BidsPerDay({ days }) {
 
   return (
     <div ref={ref} className="relative">
-      <svg width={width} height={height} role="img" aria-label={`${total} oferte in ultimele 14 zile`} className="block">
+      <svg width={width} height={height} role="img" aria-label={summary ?? `${total} oferte in ultimele 14 zile`} className="block">
         {[0, 0.5, 1].map((t) => (
           <g key={t}>
             <line x1={pad.left} x2={width - pad.right} y1={y(niceMax * t)} y2={y(niceMax * t)} stroke="var(--color-slate-200)" strokeDasharray="3 4" />
@@ -105,7 +106,7 @@ export function BidsPerDay({ days }) {
           className="stay-dark pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-slate-900 px-3 py-1.5 text-xs whitespace-nowrap text-white shadow-lg"
           style={{ left: Math.min(Math.max(pad.left + hover * slot + slot / 2, 60), width - 60), top: y(days[hover].bids) - 8 }}
         >
-          <b>{days[hover].bids}</b> {days[hover].bids === 1 ? 'oferta' : 'oferte'} · {label(days[hover].day)}
+          <b>{days[hover].bids}</b> {days[hover].bids === 1 ? unit[0] : unit[1]} · {label(days[hover].day)}
         </div>
       )}
     </div>

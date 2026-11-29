@@ -58,7 +58,7 @@ public class OpenApiConfig {
             "Licitare automata", "Oferte private", "Comenzi", "Licitatii live", "Urmarite si recomandari", "Colectii", "Intrebari",
             "Chat", "Camera live", "Recenzii", "Raportari", "Utilizatori", "Portofel", "Plati", "Notificari", "Notificari push",
             "Alerte", "Asistent AI", "Statistici", "Clasament", "Categorii", "Imagini", "Evenimente live", "Sistem",
-            "Moderare si transparenta", "Erori", "Administrare");
+            "Moderare si transparenta", "Pilot si feedback", "Erori", "Administrare");
 
     @Bean
     public OpenAPI auctionOpenApi() {

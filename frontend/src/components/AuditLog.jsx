@@ -22,6 +22,8 @@ const ACTIONS = {
   RESOLVE_ERROR: { text: 'a marcat rezolvata eroarea', icon: 'tagCheck', tone: 'from-emerald-400 to-green-500', group: 'system' },
   DELETE_RESOLVED_ERRORS: { text: 'a sters erorile rezolvate', icon: 'tagCheck', tone: 'from-slate-400 to-slate-500', group: 'system' },
   TEST_EMAIL: { text: 'a trimis un email de test', icon: 'mail', tone: 'from-sky-400 to-blue-500', group: 'system' },
+  SET_PILOT_START: { text: 'a stabilit inceputul pilotului', icon: 'chart', tone: 'from-sky-400 to-blue-500', group: 'system' },
+  RESOLVE_FEEDBACK: { text: 'a rezolvat un feedback', icon: 'tagCheck', tone: 'from-emerald-400 to-green-500', group: 'system' },
 }
 
 const FILTERS = [

@@ -7,6 +7,7 @@ import AuditLog from '../components/AuditLog.jsx'
 import DisputesPanel from '../components/DisputesPanel.jsx'
 import ShillPanel from '../components/ShillPanel.jsx'
 import AppealsPanel from '../components/AppealsPanel.jsx'
+import PilotPanel from '../components/PilotPanel.jsx'
 import { useModerationDialog } from '../components/ModerationDialog.jsx'
 import { Icon } from '../components/icons.jsx'
 import ItemImage from '../components/ItemImage.jsx'
@@ -20,6 +21,7 @@ const TABS = [
   { key: 'disputes', label: 'Dispute' },
   { key: 'risk', label: 'Risc' },
   { key: 'appeals', label: 'Contestatii' },
+  { key: 'pilot', label: 'Pilot' },
   { key: 'errors', label: 'Erori' },
   { key: 'audit', label: 'Jurnal' },
 ]
@@ -169,6 +171,7 @@ export default function Admin() {
             {tab === 'disputes' && <DisputesPanel />}
             {tab === 'risk' && <ShillPanel />}
             {tab === 'appeals' && <AppealsPanel />}
+            {tab === 'pilot' && <PilotPanel />}
             {tab === 'reports' && (
               <ReportsTable
                 reports={data.reports}

@@ -275,6 +275,17 @@ Authorization: Bearer {{loginCumparator.response.body.$.token}}
 ### Colectia (publica, fara token)
 GET {{baseUrl}}/api/collections/{{colectie.response.body.$.id}}
 
+### Feedback din pilot (merge si fara token)
+POST {{baseUrl}}/api/feedback
+Content-Type: application/json
+
+{
+  "kind": "IDEA",
+  "rating": 5,
+  "message": "Ar fi util un filtru dupa marime.",
+  "path": "/"
+}
+
 ### ---------- 5. Erori de validare si autentificare ----------
 
 ### EROARE asteptata: date invalide la inregistrare (400)
