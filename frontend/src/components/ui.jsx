@@ -87,6 +87,7 @@ export function Spinner({ small }) {
       className={`inline-block animate-spin rounded-full border-2 border-current border-t-transparent ${
         small ? 'h-4 w-4' : 'h-8 w-8 text-indigo-600'
       }`}
+      role="status"
       aria-label="Se incarca"
     />
   )

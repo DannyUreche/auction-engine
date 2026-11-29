@@ -14,7 +14,9 @@ for (const theme of ['light', 'dark']) {
     await page.addInitScript((value) => localStorage.setItem('theme', value), theme)
     for (const path of pages) {
       await page.goto(path)
-      await page.waitForLoadState('networkidle').catch(() => {})
+      // Not "networkidle": the live event stream (SSE) stays open forever. Wait for the data, then for animations.
+      await page.waitForLoadState('load')
+      await page.waitForTimeout(2000)
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
       const report = violations.map((v) => `${path} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)
       expect(report, report.join('\n')).toEqual([])

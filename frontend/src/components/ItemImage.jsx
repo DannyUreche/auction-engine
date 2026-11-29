@@ -28,7 +28,7 @@ export default function ItemImage({ item, className = '', small = false, full = 
   const color = PLACEHOLDER_COLORS[item.id % PLACEHOLDER_COLORS.length]
   return (
     <div className={`grid place-items-center bg-gradient-to-br ${color} ${className}`}>
-      <span className={`font-bold opacity-60 ${small ? 'text-base' : 'text-5xl'}`}>{item.name?.[0]?.toUpperCase()}</span>
+      <span aria-hidden="true" className={`font-bold opacity-60 ${small ? 'text-base' : 'text-5xl'}`}>{item.name?.[0]?.toUpperCase()}</span>
     </div>
   )
 }

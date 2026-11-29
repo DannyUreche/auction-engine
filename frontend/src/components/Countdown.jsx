@@ -78,7 +78,7 @@ export function CountdownTiles({ endTime }) {
           <p key={value} className="animate-fade-in text-xl font-bold tabular-nums">
             {String(value).padStart(2, '0')}
           </p>
-          <p className="text-[10px] font-medium tracking-wide uppercase opacity-60">{t(label)}</p>
+          <p className="text-[10px] font-semibold tracking-wide uppercase">{t(label)}</p>
         </div>
       ))}
     </div>
