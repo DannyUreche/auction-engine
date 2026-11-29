@@ -1,0 +1,5 @@
+# OWASP ZAP baseline rules (CI job "Securitate"): accepted findings, each with its reason. Anything else fails the build.
+10049	IGNORE	(Non-Storable Content: pages and API answers are dynamic and deliberately not cached)
+10055	IGNORE	(CSP style-src unsafe-inline: React sets style attributes; scripts stay strict, no inline scripts)
+10109	IGNORE	(Modern Web Application: informational, the UI is a React single-page app)
+90004	IGNORE	(Cross-Origin-Embedder-Policy: require-corp would break Google sign-in and the Hugging Face model downloads)

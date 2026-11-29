@@ -2,6 +2,8 @@
 # 1. backend: testele JUnit/MockMvc pe un PostgreSQL adevarat
 # 2. frontend: teste unitare Vitest pentru logica interfetei (in paralel cu backend)
 # 3. e2e: aplicatia pornita complet + teste Playwright in browser (dupa ce trec testele backend)
+# 4. securitate: aplicatia ca in productie (interfata inclusa in jar) scanata cu OWASP ZAP; orice avertisment
+#    nou (in afara celor acceptate, cu motiv, in .zap/rules.tsv) opreste build-ul
 # Procentele de acoperire a codului apar in sumarul fiecarei rulari (JaCoCo si Vitest).
 name: Teste
 
@@ -129,4 +131,58 @@ jobs:
           path: |
             frontend/playwright-report/
             frontend/test-results/
+            backend.log
+
+  security:
+    name: Scanare securitate (OWASP ZAP)
+    needs: backend
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: auction_db
+          POSTGRES_USER: admin
+          POSTGRES_PASSWORD: password
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U admin -d auction_db"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # Like the Dockerfile: the built UI goes inside the jar, so the scan sees the real pages and headers
+      - name: Aplicatia ca in productie
+        run: |
+          (cd frontend && npm ci && npm run build)
+          mkdir -p src/main/resources/static && cp -r frontend/dist/* src/main/resources/static/
+          chmod +x mvnw && ./mvnw -B -q package -DskipTests
+          nohup java -jar target/*.jar > backend.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:8080/api/health && exit 0; sleep 2; done
+          cat backend.log; exit 1
+      - name: Scanare OWASP ZAP
+        run: |
+          mkdir -p zap && cp .zap/rules.tsv zap/ && chmod -R 777 zap
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable             zap-baseline.py -t http://localhost:8080 -c rules.tsv -r zap-report.html -w zap-report.md
+      - name: Rezultat in sumar
+        if: always()
+        run: |
+          echo "### Scanare de securitate (OWASP ZAP)" >> "$GITHUB_STEP_SUMMARY"
+          [ -f zap/zap-report.md ] && cat zap/zap-report.md >> "$GITHUB_STEP_SUMMARY" || echo "Raportul lipseste." >> "$GITHUB_STEP_SUMMARY"
+      - name: Raport ZAP
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: raport-zap
+          path: |
+            zap/zap-report.html
             backend.log
