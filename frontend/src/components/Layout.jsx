@@ -161,6 +161,7 @@ export default function Layout() {
           <NavItem to="/live">Live</NavItem>
           <NavItem to="/clasament">{t('Clasament')}</NavItem>
           <NavItem to="/piata">{t('Piata')}</NavItem>
+          <NavItem to="/campanii">{t('Reduceri')}</NavItem>
           <NavItem to="/despre">{t('Despre')}</NavItem>
           {user?.admin && <NavItem to="/admin">Admin</NavItem>}
         </nav>
@@ -203,6 +204,10 @@ export default function Layout() {
               {' · '}
               <Link to="/status" className="font-medium text-indigo-600 hover:underline">
                 Status
+              </Link>
+              {' · '}
+              <Link to="/campanii" className="font-medium text-indigo-600 hover:underline">
+                {t('Reduceri')}
               </Link>
               {' · '}
               <Link to="/aplicatie" className="font-medium text-indigo-600 hover:underline">

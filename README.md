@@ -48,6 +48,7 @@ The interface is in Romanian, with an English toggle.
 - JWT login, passkeys (WebAuthn, verified without a library: fingerprint/face/PIN instead of a password), optional two-factor authentication (authenticator app), sign-in with Google, email verification, password reset, rate limiting on the auth endpoints.
 - Free in-browser AI (transformers.js on WebGPU/WebAssembly, no API key, the photo never leaves the device): studio photos with the background removed and a category guess from the photo.
 - AI listing assistant: Claude suggests the name, description, category and starting price from a photo; AI search turns a request in plain words into the search filters.
+- Scheduled seasonal discounts: a yearly calendar (Black Friday, Christmas, Orthodox Easter, Valentine's/Dragobete, 8 March, 1 June, back to school) plus admin campaigns; sellers enroll items with a discount on the buy-now price, which applies and reverts by itself, with themed banners, a campaign page and notifications for watchers.
 - Pilot with real users: a feedback button on every page (bug / idea / praise, optional 1-5 rating) and an admin "Pilot" tab with the numbers since the pilot start: new and active users, the funnel new account -> bid -> won -> order completed, daily active users, and the feedback to work through.
 - Built-in error monitoring: unexpected server errors and JavaScript errors from browsers are grouped in the admin panel.
 - Account data export and account deletion (GDPR), and a keep-alive health check for the free hosting.

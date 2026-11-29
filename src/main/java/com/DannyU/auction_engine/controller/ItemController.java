@@ -50,6 +50,7 @@ public class ItemController {
     private final PriceEstimateService priceEstimateService;
     private final com.DannyU.auction_engine.service.SellerAdviceService sellerAdviceService;
     private final com.DannyU.auction_engine.service.PricePredictionService pricePredictionService;
+    private final com.DannyU.auction_engine.service.CampaignService campaignService;
 
     // "Cumpara acum": utilizatorul logat plateste pretul fix si castiga imediat
     @io.swagger.v3.oas.annotations.Operation(summary = "Cumpara acum (sau la pretul curent, la licitatia olandeza)")
@@ -325,6 +326,7 @@ public class ItemController {
         if (item.getAuctionType() == AuctionType.DUTCH) {
             throw new IllegalArgumentException("Licitatiile olandeze nu se pot modifica!");
         }
+        campaignService.checkEditable(id);
         if (request.getBuyNowPrice() != null && request.getBuyNowPrice().compareTo(request.getStartPrice()) <= 0) {
             throw new IllegalArgumentException("Pretul \"Cumpara acum\" trebuie sa fie mai mare decat pretul de pornire!");
         }

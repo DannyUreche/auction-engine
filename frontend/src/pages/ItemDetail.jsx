@@ -43,6 +43,8 @@ import { Alert, Badge, Button, Card, EmptyState, Input, Loading } from '../compo
 import { LiveBadge, useAuctionEvents } from '../events.jsx'
 import { WatchButton } from '../watchlist.jsx'
 import { useT } from '../i18n.jsx'
+import CampaignEnroll from '../components/CampaignEnroll.jsx'
+import { themeOf, useDeals } from '../campaigns.js'
 
 export default function ItemDetail() {
   const t = useT()
@@ -301,6 +303,7 @@ export default function ItemDetail() {
           </Card>
 
           {isSeller && <SellerOffers item={item} onSold={load} />}
+          {isSeller && <CampaignEnroll item={item} onChange={load} />}
           <LiveRoom item={item} user={user} />
           <Questions item={item} user={user} />
 
@@ -578,6 +581,7 @@ function SellerBadges({ username }) {
 
 function BidPanel({ item, user, isSeller, leadingBid, onBid }) {
   const t = useT()
+  const deal = useDeals().get(item.id)
   // Oferta minima vine de la server (pretul curent + pasul minim)
   const minimum = Number(item.minimumBid)
   const step = minimum - Number(item.currentPrice)
@@ -732,6 +736,19 @@ function BidPanel({ item, user, isSeller, leadingBid, onBid }) {
 
       {item.buyNowAvailable && (
         <div className="border-t border-slate-100 pt-4">
+          {deal && (
+            <Link
+              to={`/campanii/${deal.slug}`}
+              className={`mb-2 flex items-center justify-between gap-2 rounded-lg bg-gradient-to-r px-3 py-1.5 text-sm font-semibold ${themeOf(deal.theme).badge}`}
+            >
+              <span className="flex items-center gap-1.5">
+                <Icon name={themeOf(deal.theme).icon} size={16} mono /> {deal.campaign}: -{deal.discountPercent}%
+              </span>
+              <span className="font-normal">
+                era <s>{formatPrice(deal.originalBuyNow)}</s>
+              </span>
+            </Link>
+          )}
           <button
             type="button"
             onClick={handleBuyNow}

@@ -221,6 +221,7 @@ const FEATURES = [
   { icon: 'gavel', title: 'Licitatii live', text: 'Vanzatorul urca pe scena mai multe obiecte, unul dupa altul, si le poate arata pe camera: video in direct, de la browser la browser (WebRTC).' },
   { icon: 'columns', title: 'Harta, comparatie, estimari', text: 'Harta Romaniei cu licitatii pe judete, comparatie intre 3 obiecte, cat s-au vandut obiectele asemanatoare si predictia pretului final.' },
   { icon: 'fingerprint', title: 'Passkeys si doi pasi', text: 'Intrare fara parola cu amprenta sau fata (WebAuthn), cod din aplicatie cu coduri de rezerva si jurnalul actiunilor de administrare.' },
+  { icon: 'tag', title: 'Reduceri de sezon', text: 'Calendar cu Black Friday, Craciun, Paste si alte sarbatori: vanzatorii pun „Cumpara acum” la reducere, iar pretul revine singur la final.' },
   { icon: 'chat', title: 'Pilot cu utilizatori reali', text: 'Buton de feedback pe fiecare pagina, pagina publica de status si, pentru admin, cifrele pilotului: utilizatori activi, palnia de la cont nou la comanda finalizata.' },
   { icon: 'pin', title: 'Oras, livrare, insigne', text: 'Filtrezi dupa oras, vezi cum se livreaza si cat de sigur e vanzatorul (insigne de reputatie).' },
 ]

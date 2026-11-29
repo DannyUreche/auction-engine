@@ -7,6 +7,7 @@ import Countdown from './Countdown.jsx'
 import ItemImage from './ItemImage.jsx'
 import { CompareToggle } from './CompareTray.jsx'
 import { useT } from '../i18n.jsx'
+import { themeOf, useDeals } from '../campaigns.js'
 
 // Cardul unui obiect din liste (pagina principala, contul meu, profil).
 // index: pozitia in lista - cardurile apar pe rand, cu o mica intarziere intre ele
@@ -15,6 +16,7 @@ export default function ItemCard({ item, extra, index = 0 }) {
   const hasBids = Number(item.currentPrice) > Number(item.startPrice)
   const category = findCategory(useCategories(), item.category)
   const navigate = useNavigate()
+  const deal = useDeals().get(item.id)
 
   // Cardul e deja un link (catre obiect), iar link-urile nu pot fi unul in altul:
   // numele vanzatorului deschide profilul lui din cod
@@ -64,7 +66,16 @@ export default function ItemCard({ item, extra, index = 0 }) {
             <Icon name="trendDown" size={13} mono /> {t('Olandeza · pretul scade')}
           </div>
         )}
-        {item.buyNowAvailable && item.auctionType !== 'DUTCH' && (
+        {item.buyNowAvailable && item.auctionType !== 'DUTCH' && deal && (
+          <div
+            className={`absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-gradient-to-r px-2.5 py-0.5 text-xs font-semibold shadow-md ${themeOf(deal.theme).badge}`}
+            title={`${deal.campaign}: ${t('Cumpara acum')} ${formatPrice(item.buyNowPrice)} in loc de ${formatPrice(deal.originalBuyNow)}`}
+          >
+            <Icon name={themeOf(deal.theme).icon} size={13} mono /> -{deal.discountPercent}% · {formatPrice(item.buyNowPrice)}
+            <s className="font-normal opacity-80">{formatPrice(deal.originalBuyNow)}</s>
+          </div>
+        )}
+        {item.buyNowAvailable && item.auctionType !== 'DUTCH' && !deal && (
           <div className="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-0.5 text-xs font-semibold text-white shadow-md">
             <Icon name="bolt" size={13} mono /> {t('Cumpara acum')} {formatPrice(item.buyNowPrice)}
           </div>

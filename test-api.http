@@ -275,6 +275,12 @@ Authorization: Bearer {{loginCumparator.response.body.$.token}}
 ### Colectia (publica, fara token)
 GET {{baseUrl}}/api/collections/{{colectie.response.body.$.id}}
 
+### Calendarul campaniilor de reduceri (public)
+GET {{baseUrl}}/api/campaigns
+
+### Reducerile active acum
+GET {{baseUrl}}/api/campaigns/deals
+
 ### Feedback din pilot (merge si fara token)
 POST {{baseUrl}}/api/feedback
 Content-Type: application/json

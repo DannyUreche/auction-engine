@@ -7,6 +7,7 @@ import { Icon } from './components/icons.jsx'
 
 const EN = {
   'Aplicatia': 'App',
+  'Reduceri': 'Deals',
   // Pilot feedback
   'Feedback': 'Feedback',
   'Trimite feedback': 'Send feedback',

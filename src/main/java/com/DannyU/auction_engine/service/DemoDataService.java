@@ -41,6 +41,7 @@ public class DemoDataService {
     private final AdminService adminService;
     private final PasswordEncoder passwordEncoder;
     private final ReviewRepository reviewRepository;
+    private final CampaignService campaignService;
 
     private record DemoItem(String name, String description, Category category, int startPrice, Integer buyNow,
                             Color from, Color to, DemoImagePainter.Shape shape) {
@@ -170,6 +171,7 @@ public class DemoDataService {
             }
         }
         int catalog = generateCatalog(users, random, now);
+        campaignService.enrollDemo(users.stream().map(User::getId).toList(), random);
         return ITEMS.size() + catalog;
     }
 
