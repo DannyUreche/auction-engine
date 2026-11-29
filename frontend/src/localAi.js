@@ -5,6 +5,11 @@
 //                     we put it on a soft "studio" background
 //   guessCategory:    MobileNetV4 small (ImageNet, ~8 MB) names the object; its label is mapped to our categories
 
+// The WebAssembly runtime (onnxruntime-web) is served by our own server, not by a CDN: the Content-Security-Policy
+// only allows scripts from this site. Vite copies the two files into the build and gives us their URLs.
+import ortMjs from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url'
+import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url'
+
 const BACKGROUND_MODEL = 'onnx-community/ormbg-ONNX'
 const CLASSIFIER_MODEL = 'onnx-community/mobilenetv4_conv_small.e2400_r224_in1k'
 
@@ -17,6 +22,8 @@ async function getPipeline(task, model, onProgress) {
   pipelines[task] ??= (async () => {
     const { env, pipeline } = await import('@huggingface/transformers')
     env.allowLocalModels = false // models come from the Hugging Face hub, not from /models on our server
+    env.backends.onnx.wasm.wasmPaths = { mjs: ortMjs, wasm: ortWasm }
+    env.useWasmCache = false // otherwise the runtime is re-imported from a blob: URL, which the CSP forbids
     const progress_callback = (info) => {
       if (info.status === 'progress_total') onProgress?.(Math.round(info.progress))
     }
@@ -37,15 +44,16 @@ async function getPipeline(task, model, onProgress) {
 
 // ---------- Background removal ----------
 
+// The photo goes to the model as pixels read from the File (no blob: URL to fetch, which the CSP forbids)
+async function readImage(file) {
+  const { RawImage } = await import('@huggingface/transformers')
+  return RawImage.fromBlob(file)
+}
+
 export async function removeBackground(file, onProgress) {
   const segmenter = await getPipeline('background-removal', BACKGROUND_MODEL, onProgress)
-  const url = URL.createObjectURL(file)
-  try {
-    const cutout = await segmenter(url) // RawImage with the object's alpha mask
-    return await onStudioBackground(cutout.toCanvas(), file.name)
-  } finally {
-    URL.revokeObjectURL(url)
-  }
+  const cutout = await segmenter(await readImage(file)) // RawImage with the object's alpha mask
+  return onStudioBackground(cutout.toCanvas(), file.name)
 }
 
 // The cut-out object centered on a light gradient with a soft shadow under it, as a JPEG file
@@ -121,21 +129,16 @@ export function categoryOf(label) {
 // [{ code, score (0-1), seen: the model's label }], best first
 export async function guessCategory(file, onProgress) {
   const classifier = await getPipeline('image-classification', CLASSIFIER_MODEL, onProgress)
-  const url = URL.createObjectURL(file)
-  try {
-    const labels = await classifier(url, { top_k: 15 })
-    const scores = {}
-    const seen = {}
-    for (const { label, score } of labels) {
-      const code = categoryOf(label)
-      scores[code] = (scores[code] ?? 0) + score
-      seen[code] ??= label.split(',')[0]
-    }
-    const total = Object.values(scores).reduce((a, b) => a + b, 0) || 1
-    return Object.entries(scores)
-      .map(([code, score]) => ({ code, score: score / total, seen: seen[code] }))
-      .sort((a, b) => b.score - a.score)
-  } finally {
-    URL.revokeObjectURL(url)
+  const labels = await classifier(await readImage(file), { top_k: 15 })
+  const scores = {}
+  const seen = {}
+  for (const { label, score } of labels) {
+    const code = categoryOf(label)
+    scores[code] = (scores[code] ?? 0) + score
+    seen[code] ??= label.split(',')[0]
   }
+  const total = Object.values(scores).reduce((a, b) => a + b, 0) || 1
+  return Object.entries(scores)
+    .map(([code, score]) => ({ code, score: score / total, seen: seen[code] }))
+    .sort((a, b) => b.score - a.score)
 }

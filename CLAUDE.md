@@ -66,6 +66,10 @@ Spring Boot 4.2 / Java 21 REST API for auctions (PostgreSQL, Flyway, Spring Secu
 - Keep-alive: `.github/workflows/keep-alive.yml` pings the public `GET /api/health` (checks the DB with `SELECT 1` via `DatabaseProbe`) every 10 minutes so the free Render instance doesn't spin down (GitHub pauses scheduled workflows after 60 days without repo activity). It is also the external uptime alert: 3 failed pings open a GitHub issue labeled `incident` (GitHub emails the owner), the next good ping closes it.
 - Render deploys automatically on every push to `main`. Live URL: https://auction-engine.onrender.com (first deployed 2026-11-23). The production DB is separate from the local one and started empty.
 
+## Security headers
+
+- `SecurityConfig` sends a Content-Security-Policy (`CONTENT_SECURITY_POLICY`: scripts only from the site + Google sign-in + `'wasm-unsafe-eval'`, no inline scripts, models from Hugging Face in `connect-src`, `frame-ancestors 'none'`), HSTS (over HTTPS; `server.forward-headers-strategy=framework` trusts Render's X-Forwarded-Proto), Referrer-Policy, Permissions-Policy (camera/microphone only for the site) and COOP `same-origin-allow-popups` (Google popup). Checked by `SecurityHeadersTest`. The theme script is `public/theme.js` (inline scripts are blocked). transformers.js loads its WebAssembly runtime from our build (`?url` imports of `onnxruntime-web`, pinned to the version transformers.js wants; `env.useWasmCache = false`) and images via `RawImage.fromBlob`, never from a CDN or blob: URLs. Vite dev has no CSP: to check a change that loads something new, build into `target/classes/static`, restart, browse :8080 and watch the console for "Refused to", then delete that folder.
+
 ## Database
 
 - Schema is owned by Flyway (`src/main/resources/db/migration/V<n>__*.sql`); Hibernate runs with `ddl-auto=validate`. Any entity change needs a new migration with the next version number — never edit an existing migration.

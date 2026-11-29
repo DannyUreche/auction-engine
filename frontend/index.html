@@ -9,15 +9,7 @@
     <meta name="theme-color" content="#4f46e5" />
     <meta name="description" content="Licitatii online in timp real: liciteaza, vinde si urmareste obiecte live." />
     <title>Licitatii.live</title>
-    <script>
-      // Tema se aplica inainte sa apara pagina (altfel modul intunecat ar "clipi" alb la incarcare).
-      // Alegerea salvata are prioritate; altfel urmam setarea sistemului.
-      try {
-        var saved = localStorage.getItem('theme')
-        var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
-        if (dark) document.documentElement.classList.add('dark')
-      } catch (e) {}
-    </script>
+    <script src="/theme.js"></script>
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased">
     <div id="root"></div>

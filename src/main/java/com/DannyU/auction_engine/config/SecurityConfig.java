@@ -50,10 +50,41 @@ public class SecurityConfig {
         return ("GET".equalsIgnoreCase(method) && any.test(PUBLIC_GET)) || ("POST".equalsIgnoreCase(method) && any.test(PUBLIC_POST));
     }
 
+    // Content-Security-Policy: what the pages may load. Scripts only from us (no inline scripts; 'wasm-unsafe-eval'
+    // for the in-browser AI), Google sign-in, AI models from Hugging Face, photos as data:/blob: (QR codes, studio
+    // photos). Styles allow inline because React sets style attributes. Pages can't be framed (clickjacking).
+    static final String CONTENT_SECURITY_POLICY = String.join("; ",
+            "default-src 'self'",
+            "script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client",
+            "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
+            "img-src 'self' data: blob:",
+            "media-src 'self' blob:",
+            "font-src 'self' data:",
+            "connect-src 'self' https://accounts.google.com/gsi/ https://huggingface.co https://*.huggingface.co https://*.hf.co",
+            "worker-src 'self' blob:",
+            "frame-src https://accounts.google.com/gsi/",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "form-action 'self'",
+            "frame-ancestors 'none'");
+
+    // Camera and microphone only for this site (live show video); nothing else the page doesn't use
+    static final String PERMISSIONS_POLICY = "camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), "
+            + "magnetometer=(), gyroscope=(), accelerometer=()";
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY))
+                        .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31_536_000))
+                        .referrerPolicy(referrer -> referrer.policy(
+                                org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                        .addHeaderWriter(new org.springframework.security.web.header.writers.StaticHeadersWriter("Permissions-Policy", PERMISSIONS_POLICY))
+                        // The Google sign-in popup must still be able to answer the page
+                        .addHeaderWriter(new org.springframework.security.web.header.writers.StaticHeadersWriter(
+                                "Cross-Origin-Opener-Policy", "same-origin-allow-popups")))
                 .authorizeHttpRequests(auth -> auth
                         // Rutele publice (Swagger si Autentificare)
                         .requestMatchers(
