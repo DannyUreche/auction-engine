@@ -438,6 +438,13 @@ html:not(.dark) .tilt-card.tilting .tilt-holo { opacity: 0.9; }
 @keyframes toast-life { to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .room-aurora > span { animation: none; } }
 
+/* ---------- Page background (Backdrop.jsx) ---------- */
+/* A wide, very soft colour wheel turning slowly behind the floating blobs */
+.backdrop-aurora { translate: -50% -50%; border-radius: 50%; filter: blur(90px); opacity: 0.22; background: conic-gradient(from 0deg, #818cf8, #e879f9, #38bdf8, #a78bfa, #f0abfc, #818cf8); animation: backdrop-spin 90s linear infinite; }
+html.dark .backdrop-aurora { opacity: 0.16; }
+@keyframes backdrop-spin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .backdrop-aurora { animation: none; } }
+
 /* Accessibility (WCAG 2.2 AA, 4.5:1 for normal text): a few text shades are too light on the gray-blue cards in
    light mode and too dark on the dark surfaces. Only the text color changes; buttons and backgrounds keep the palette.
    Checked by e2e/accessibility.spec.js (axe-core). */

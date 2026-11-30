@@ -3,8 +3,10 @@ import { useIsDark } from '../useIsDark.js'
 import { useAuctionEvents } from '../events.jsx'
 
 // "Magnetic grid" background: a regular grid of small dots. Near the cursor the dots are pushed away
-// (like iron filings around a magnet) and light up in the site gradient. Waves run through the grid on
-// every click, on every live bid and, quietly, every few seconds - so the page always feels alive.
+// (like iron filings around a magnet), light up in the site gradient and join into a little constellation of
+// lines. Waves run through the grid on every click, on every live bid and, quietly, every few seconds; now and
+// then a shooting star crosses the screen (always on a live bid), fine dust drifts upwards, and the grid moves a
+// little slower than the page while scrolling (parallax) - so the page always feels alive.
 
 const WAVE_LIFE = 2.6 // seconds
 const WAVE_SPEED = 430 // px per second
@@ -39,15 +41,16 @@ export default function DotGridBackground() {
     let width = 0
     let height = 0
     let count = 0
-    let baseX, baseY, offX, offY, glow
+    let cols = 0
+    let baseX, baseY, offX, offY, glow, posX, posY
     const setup = () => {
       width = window.innerWidth
       height = window.innerHeight
       canvas.width = width * ratio
       canvas.height = height * ratio
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-      const cols = Math.ceil(width / spacing) + 1
-      const rows = Math.ceil(height / spacing) + 1
+      cols = Math.ceil(width / spacing) + 1
+      const rows = Math.ceil(height / spacing) + 2
       const startX = (width - (cols - 1) * spacing) / 2
       const startY = (height - (rows - 1) * spacing) / 2
       count = cols * rows
@@ -56,6 +59,8 @@ export default function DotGridBackground() {
       offX = new Float32Array(count)
       offY = new Float32Array(count)
       glow = new Float32Array(count)
+      posX = new Float32Array(count)
+      posY = new Float32Array(count)
       for (let r = 0, i = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++, i++) {
           baseX[i] = startX + c * spacing
@@ -67,11 +72,42 @@ export default function DotGridBackground() {
 
     const mouse = { x: -9999, y: -9999, sx: -9999, sy: -9999, active: false }
     const waves = []
+    const meteors = []
+    const launchMeteor = (bright = false) => {
+      if (reduceMotion) return
+      // from somewhere along the top or the right edge, falling down-left
+      const fromTop = Math.random() < 0.6
+      const angle = Math.PI * (0.72 + Math.random() * 0.12)
+      meteors.push({
+        x: fromTop ? width * (0.3 + Math.random() * 0.7) : width + 20,
+        y: fromTop ? -20 : height * Math.random() * 0.5,
+        vx: Math.cos(angle) * (bright ? 1100 : 800),
+        vy: Math.sin(angle) * (bright ? 1100 : 800),
+        start: performance.now(),
+        life: 1.3,
+        color: bright ? SKY : Math.random() < 0.5 ? INDIGO : FUCHSIA,
+      })
+      if (meteors.length > 4) meteors.shift()
+    }
     waveRef.current = (x, y, strength = 1, bid = false) => {
       waves.push({ x, y, start: performance.now(), strength, color: bid ? SKY : null })
       if (waves.length > 6) waves.shift()
+      if (bid) launchMeteor(true)
     }
     let nextAmbient = performance.now() + 2500
+    let nextMeteor = performance.now() + 4000 + Math.random() * 5000
+    // Dust: a few soft specks rising slowly and swaying
+    const dust = reduceMotion
+      ? []
+      : Array.from({ length: window.innerWidth < 640 ? 14 : 28 }, () => ({
+          x: Math.random() * window.innerWidth,
+          y: Math.random() * window.innerHeight,
+          r: 0.8 + Math.random() * 1.8,
+          speed: 6 + Math.random() * 14,
+          phase: Math.random() * Math.PI * 2,
+          hue: Math.random(),
+        }))
+    let lastTime = performance.now()
 
     const onMove = (event) => {
       mouse.x = event.clientX
@@ -97,7 +133,16 @@ export default function DotGridBackground() {
     let frame
     const draw = (now) => {
       const isDark = darkRef.current
+      const dt = Math.min(0.05, (now - lastTime) / 1000)
+      lastTime = now
       ctx.clearRect(0, 0, width, height)
+      // Parallax: the grid scrolls at 25% of the page speed (wrapped to one cell, so it never runs out)
+      const shiftY = reduceMotion ? 0 : -((window.scrollY * 0.25) % spacing)
+
+      if (!reduceMotion && now > nextMeteor) {
+        launchMeteor()
+        nextMeteor = now + 7000 + Math.random() * 9000
+      }
 
       if (!reduceMotion && now > nextAmbient) {
         waveRef.current?.(Math.random() * width, Math.random() * height, 0.55)
@@ -126,9 +171,10 @@ export default function DotGridBackground() {
         let energy = 0
         let tint = null
 
+        const by = baseY[i] + shiftY
         if (mouse.active) {
           const dx = baseX[i] - mouse.sx
-          const dy = baseY[i] - mouse.sy
+          const dy = by - mouse.sy
           const d2 = dx * dx + dy * dy
           if (d2 < LENS_RADIUS * LENS_RADIUS) {
             const d = Math.sqrt(d2) || 1
@@ -142,7 +188,7 @@ export default function DotGridBackground() {
         for (const wave of waves) {
           const age = (now - wave.start) / 1000
           const wx = baseX[i] - wave.x
-          const wy = baseY[i] - wave.y
+          const wy = by - wave.y
           const wd = Math.sqrt(wx * wx + wy * wy) || 1
           const band = Math.abs(wd - age * WAVE_SPEED)
           if (band < 46) {
@@ -160,7 +206,9 @@ export default function DotGridBackground() {
         offY[i] += (ty - offY[i]) * 0.2
         glow[i] += (Math.min(energy, 1) - glow[i]) * 0.16
         const x = baseX[i] + offX[i]
-        const y = baseY[i] + offY[i]
+        const y = by + offY[i]
+        posX[i] = x
+        posY[i] = y
         if (glow[i] < 0.03) {
           ctx.moveTo(x + 1.1, y)
           ctx.arc(x, y, 1.1, 0, Math.PI * 2)
@@ -170,6 +218,22 @@ export default function DotGridBackground() {
       }
       ctx.fillStyle = isDark ? 'rgba(165,180,252,0.2)' : 'rgba(100,116,139,0.26)'
       ctx.fill()
+
+      // Constellation: strongly lit neighbours (right and below) are joined by thin lines
+      ctx.lineWidth = 1
+      for (let k = 0; k < lit.length; k += 4) {
+        const i = lit[k]
+        if (glow[i] < 0.28) continue
+        for (const j of [i + 1, i + cols, i + cols + 1]) {
+          if (j >= count || glow[j] < 0.28 || (j === i + 1 && j % cols === 0)) continue
+          const alpha = Math.min(glow[i], glow[j]) * (isDark ? 0.55 : 0.4)
+          ctx.strokeStyle = rgba(mix(INDIGO, FUCHSIA, posX[i] / width), alpha)
+          ctx.beginPath()
+          ctx.moveTo(posX[i], posY[i])
+          ctx.lineTo(posX[j], posY[j])
+          ctx.stroke()
+        }
+      }
 
       // Lit dots: color along the site gradient (left -> right), bigger and with a halo
       for (let k = 0; k < lit.length; k += 4) {
@@ -186,6 +250,49 @@ export default function DotGridBackground() {
         ctx.fillStyle = rgba(color, 0.35 + g * 0.65)
         ctx.beginPath()
         ctx.arc(x, y, size, 0, Math.PI * 2)
+        ctx.fill()
+      }
+
+      // Dust rising
+      for (const speck of dust) {
+        speck.y -= speck.speed * dt
+        speck.phase += dt * 0.8
+        if (speck.y < -10) {
+          speck.y = height + 10
+          speck.x = Math.random() * width
+        }
+        const sx = speck.x + Math.sin(speck.phase) * 12
+        ctx.fillStyle = rgba(mix(SKY, FUCHSIA, speck.hue), isDark ? 0.35 : 0.22)
+        ctx.beginPath()
+        ctx.arc(sx, speck.y, speck.r, 0, Math.PI * 2)
+        ctx.fill()
+      }
+
+      // Shooting stars: a bright head with a fading tail
+      for (let m = meteors.length - 1; m >= 0; m--) {
+        const meteor = meteors[m]
+        const age = (now - meteor.start) / 1000
+        if (age > meteor.life) {
+          meteors.splice(m, 1)
+          continue
+        }
+        const hx = meteor.x + meteor.vx * age
+        const hy = meteor.y + meteor.vy * age
+        const tail = 0.16
+        const fade = 1 - age / meteor.life
+        const gradient = ctx.createLinearGradient(hx, hy, hx - meteor.vx * tail, hy - meteor.vy * tail)
+        gradient.addColorStop(0, rgba(meteor.color, (isDark ? 0.9 : 0.6) * fade))
+        gradient.addColorStop(1, rgba(meteor.color, 0))
+        ctx.strokeStyle = gradient
+        ctx.lineWidth = 2
+        ctx.lineCap = 'round'
+        ctx.beginPath()
+        ctx.moveTo(hx, hy)
+        ctx.lineTo(hx - meteor.vx * tail, hy - meteor.vy * tail)
+        ctx.stroke()
+        ctx.fillStyle = rgba([255, 255, 255], (isDark ? 0.9 : 0.7) * fade)
+        ctx.beginPath()
+        ctx.arc(hx, hy, 1.8, 0, Math.PI * 2)
         ctx.fill()
       }
 
