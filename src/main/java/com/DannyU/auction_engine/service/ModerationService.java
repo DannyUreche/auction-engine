@@ -52,6 +52,7 @@ public class ModerationService {
     private final AuditService auditService;
     private final AdminService adminService;
     private final PasswordEncoder passwordEncoder;
+    private final LoginGuard loginGuard;
     private final EntityManager entityManager;
 
     public record Statement(Report.Reason ground, String explanation) {
@@ -130,9 +131,15 @@ public class ModerationService {
     // A blocked account can't log in: it proves who it is with the password and appeals its latest block
     @Transactional
     public ModerationDecision appealBlocked(String username, String password, String text) {
+        // Checks the password, so it shares the login's brute-force limit (it would otherwise be a way to test passwords)
+        loginGuard.checkPassword(username);
         User user = userRepository.findByUsername(username == null ? "" : username.trim())
                 .filter(u -> password != null && passwordEncoder.matches(password, u.getPassword()))
-                .orElseThrow(() -> new IllegalArgumentException("Username sau parola gresita!"));
+                .orElse(null);
+        if (user == null) {
+            loginGuard.passwordFailed(username);
+            throw new IllegalArgumentException("Username sau parola gresita!");
+        }
         if (!user.isBlocked()) {
             throw new IllegalArgumentException("Contul tau nu este blocat.");
         }

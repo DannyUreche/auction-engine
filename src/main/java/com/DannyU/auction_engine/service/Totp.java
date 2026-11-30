@@ -24,16 +24,23 @@ public final class Totp {
 
     // Accepts the code of the current 30 s step and of the one before/after (clock drift on phones)
     public static boolean verify(String secret, String code, long epochSeconds) {
+        return matchingStep(secret, code, epochSeconds) >= 0;
+    }
+
+    // The 30-second step the code belongs to (now, one before or one after), or -1. Compared in constant time.
+    public static long matchingStep(String secret, String code, long epochSeconds) {
         if (code == null || !code.matches("\\d{6}")) {
-            return false;
+            return -1;
         }
         long step = epochSeconds / 30;
+        byte[] given = code.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
         for (long offset = -1; offset <= 1; offset++) {
-            if (code(secret, step + offset).equals(code)) {
-                return true;
+            byte[] expected = code(secret, step + offset).getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            if (java.security.MessageDigest.isEqual(expected, given)) {
+                return step + offset;
             }
         }
-        return false;
+        return -1;
     }
 
     public static String code(String secret, long step) {

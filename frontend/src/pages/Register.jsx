@@ -44,8 +44,18 @@ export default function Register() {
       )}
       <form onSubmit={handleSubmit} className="space-y-5">
         <Alert>{error}</Alert>
-        <Field label="Username" hint={t('Intre 3 si 50 de caractere')}>
-          <Input value={form.username} onChange={update('username')} autoComplete="username" autoFocus required />
+        <Field label="Username" hint={t('Intre 3 si 50 de caractere: litere, cifre, punct, minus si underscore')}>
+          <Input
+            value={form.username}
+            onChange={update('username')}
+            autoComplete="username"
+            autoFocus
+            required
+            minLength={3}
+            maxLength={50}
+            pattern="[A-Za-z0-9._\-]+"
+            title={t('Litere, cifre, punct, minus si underscore')}
+          />
         </Field>
         <Field label="Email">
           <Input type="email" value={form.email} onChange={update('email')} autoComplete="email" required />
@@ -56,6 +66,8 @@ export default function Register() {
             value={form.password}
             onChange={update('password')}
             autoComplete="new-password"
+            minLength={6}
+            maxLength={72}
             required
           />
         </Field>

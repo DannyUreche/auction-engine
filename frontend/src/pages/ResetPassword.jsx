@@ -51,10 +51,10 @@ export default function ResetPassword() {
           <Alert>{error}</Alert>
           {!token && <Alert>Link-ul de resetare este invalid sau a expirat!</Alert>}
           <Field label="Parola noua">
-            <Input type="password" value={form.password} onChange={update('password')} autoComplete="new-password" minLength={6} required />
+            <Input type="password" value={form.password} onChange={update('password')} autoComplete="new-password" minLength={6} maxLength={72} required />
           </Field>
           <Field label="Repeta parola">
-            <Input type="password" value={form.confirm} onChange={update('confirm')} autoComplete="new-password" minLength={6} required />
+            <Input type="password" value={form.confirm} onChange={update('confirm')} autoComplete="new-password" minLength={6} maxLength={72} required />
           </Field>
           <Button type="submit" loading={submitting} disabled={!token} className="w-full">
             Schimba parola

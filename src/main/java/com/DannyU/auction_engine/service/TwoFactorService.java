@@ -28,6 +28,7 @@ public class TwoFactorService {
     private final UserRepository userRepository;
     private final TwoFactorBackupCodeRepository backupCodeRepository;
     private final PasswordEncoder passwordEncoder;
+    private final LoginGuard loginGuard;
 
     public record Status(boolean enabled, long backupCodesLeft) {
     }
@@ -77,10 +78,14 @@ public class TwoFactorService {
         if (!user.isTwoFactorEnabled()) {
             throw new IllegalArgumentException("Autentificarea in doi pasi nu este activa.");
         }
+        loginGuard.checkPassword(username);
+        loginGuard.checkCode(username);
         if (password == null || !passwordEncoder.matches(password, user.getPassword())) {
+            loginGuard.passwordFailed(username);
             throw new IllegalArgumentException("Parola nu este corecta!");
         }
         if (!checkCode(user, code)) {
+            loginGuard.codeFailed(username);
             throw new IllegalArgumentException("Codul nu este corect!");
         }
         user.setTwoFactorEnabled(false);
@@ -89,12 +94,36 @@ public class TwoFactorService {
         backupCodeRepository.deleteForUser(user.getId());
     }
 
+    // Last 30-second step accepted at login, per user (see checkLoginCode)
+    private final java.util.Map<Integer, Long> lastStep = new java.util.concurrent.ConcurrentHashMap<>();
+
     // A code from the app, or an unused backup code (which is then used up)
     @Transactional
     public boolean checkCode(User user, String code) {
+        return checkCode(user, code, false);
+    }
+
+    // The login step: an app code logs in only once (someone who saw it on your screen can't log in with it too)
+    @Transactional
+    public boolean checkLoginCode(User user, String code) {
+        return checkCode(user, code, true);
+    }
+
+    private boolean checkCode(User user, String code, boolean once) {
         String value = clean(code);
         if (value.matches("\\d{6}")) {
-            return Totp.verify(user.getTwoFactorSecret(), value, now());
+            long step = Totp.matchingStep(user.getTwoFactorSecret(), value, now());
+            if (step < 0) {
+                return false;
+            }
+            if (once) {
+                Long previous = lastStep.get(user.getId());
+                if (previous != null && step <= previous) {
+                    return false;
+                }
+                lastStep.put(user.getId(), step);
+            }
+            return true;
         }
         return backupCodeRepository.findFirstByUser_IdAndCodeHashAndUsedFalse(user.getId(), PasswordResetService.hash(value))
                 .map(backup -> {

@@ -53,6 +53,7 @@ public class AuthController {
             String token,
             @NotBlank(message = "Parola este obligatorie!")
             @Size(min = 6, message = "Parola trebuie sa aiba minim 6 caractere!")
+            @Size(max = 72, message = "Parola poate avea maxim 72 de caractere!")
             String password) {
     }
 

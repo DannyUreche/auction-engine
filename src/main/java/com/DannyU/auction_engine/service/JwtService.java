@@ -35,6 +35,37 @@ public class JwtService {
                 .compact();
     }
 
+    // Login tokens carry a short fingerprint of the account's password hash ("pv"): when the password changes (reset,
+    // account deletion), every token issued before stops working - a stolen session doesn't survive a new password
+    public String generateToken(String username, String passwordHash) {
+        return Jwts.builder()
+                .subject(username)
+                .claim("pv", passwordFingerprint(passwordHash))
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + expirationMs))
+                .signWith(key)
+                .compact();
+    }
+
+    static String passwordFingerprint(String passwordHash) {
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(String.valueOf(passwordHash).getBytes(StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(digest, 0, 8);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    // As isTokenValid, and the password fingerprint (when the token has one) must match the current password
+    public boolean isTokenValid(String token, String username, String currentPasswordHash) {
+        if (!isTokenValid(token, username)) {
+            return false;
+        }
+        Object fingerprint = extractAllClaims(token).get("pv");
+        return fingerprint == null || java.security.MessageDigest.isEqual(
+                fingerprint.toString().getBytes(StandardCharsets.UTF_8), passwordFingerprint(currentPasswordHash).getBytes(StandardCharsets.UTF_8));
+    }
+
     // Short-lived ticket between the password and the 2FA code: signed like a login token but marked with a
     // purpose, so it is never accepted as a login token (isTokenValid rejects it)
     public String generateTwoFactorTicket(String username) {

@@ -220,6 +220,8 @@ const EN = {
   'Creeaza un cont': 'Create an account',
   'Dureaza mai putin de un minut.': 'It takes less than a minute.',
   'Intre 3 si 50 de caractere': 'Between 3 and 50 characters',
+  'Intre 3 si 50 de caractere: litere, cifre, punct, minus si underscore': 'Between 3 and 50 characters: letters, digits, dot, dash and underscore',
+  'Litere, cifre, punct, minus si underscore': 'Letters, digits, dot, dash and underscore',
   'Minim 6 caractere': 'At least 6 characters',
   'Creeaza contul': 'Create the account',
   'Ai deja cont?': 'Already have an account?',

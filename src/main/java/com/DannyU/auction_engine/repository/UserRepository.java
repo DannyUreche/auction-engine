@@ -11,6 +11,8 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     boolean existsByEmailEndingWith(String suffix);
 
+    boolean existsByUsernameIgnoreCase(String username);
+
 
     // Spring Data JPA va genera automat codul SQL pentru metodele astea doar pe baza numelui lor!
     Optional<User> findByUsername(String username);

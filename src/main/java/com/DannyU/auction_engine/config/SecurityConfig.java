@@ -30,7 +30,7 @@ public class SecurityConfig {
     static final String ADMIN = "/api/admin/**";
     static final String[] AUTHENTICATED_FIRST = {"/api/collections/mine", "/api/collections/containing/*", "/api/shows/eligible-items",
             "/api/items/my", "/api/items/won", "/api/items/watched", "/api/items/*/contact", "/api/items/*/auto-bid",
-            "/api/items/*/messages", "/api/items/recommended", "/api/items/*/order", "/api/bids/my"};
+            "/api/items/*/messages", "/api/items/*/offers", "/api/items/recommended", "/api/items/*/order", "/api/bids/my"};
     static final String PUBLIC_ANY = "/api/auth/**";
     static final String[] PUBLIC_GET = {"/api/campaigns", "/api/campaigns/*", "/api/images/**", "/api/items", "/api/items/**", "/api/bids/**", "/api/categories", "/api/stats",
             "/api/market", "/api/transparency", "/api/status", "/api/health", "/api/users/*/profile", "/api/users/*/badges", "/api/leaderboard", "/api/shows",

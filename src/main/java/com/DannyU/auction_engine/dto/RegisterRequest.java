@@ -10,6 +10,8 @@ public class RegisterRequest {
 
     @NotBlank(message = "Username-ul este obligatoriu!")
     @Size(min = 3, max = 50, message = "Username-ul trebuie sa aiba intre 3 si 50 de caractere!")
+    // Letters, digits, dot, dash and underscore: it appears in links (/users/<name>), mentions and notifications
+    @jakarta.validation.constraints.Pattern(regexp = "^[A-Za-z0-9._-]*$", message = "Username-ul poate contine doar litere, cifre, punct, minus si underscore!")
     @io.swagger.v3.oas.annotations.media.Schema(example = "ana_pop")
     private String username;
 
@@ -20,7 +22,9 @@ public class RegisterRequest {
     private String email;
 
     @NotBlank(message = "Parola este obligatorie!")
+    // BCrypt only uses the first 72 bytes (and Spring refuses longer passwords)
     @Size(min = 6, message = "Parola trebuie sa aiba minim 6 caractere!")
+    @Size(max = 72, message = "Parola poate avea maxim 72 de caractere!")
     @io.swagger.v3.oas.annotations.media.Schema(example = "parola123", description = "minim 6 caractere")
     private String password;
 }

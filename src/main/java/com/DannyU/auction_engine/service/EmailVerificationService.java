@@ -22,6 +22,7 @@ public class EmailVerificationService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final EmailVerificationTokenRepository tokenRepository;
+    private final LoginGuard loginGuard;
     private final UserRepository userRepository;
     private final EmailService emailService;
 
@@ -55,6 +56,9 @@ public class EmailVerificationService {
     // Same answer whether the address exists or not
     @Transactional
     public void resend(String email) {
+        if (!loginGuard.allowEmail(email)) {
+            return;
+        }
         userRepository.findByEmail(email.trim()).filter(user -> !user.isEmailVerified()).ifPresent(this::sendLink);
     }
 }

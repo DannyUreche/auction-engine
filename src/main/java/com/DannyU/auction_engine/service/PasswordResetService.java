@@ -26,6 +26,7 @@ public class PasswordResetService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final UserRepository userRepository;
+    private final LoginGuard loginGuard;
     private final PasswordResetTokenRepository tokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
@@ -34,6 +35,10 @@ public class PasswordResetService {
     // (altfel oricine ar putea afla ce adrese de email sunt inregistrate)
     @Transactional
     public void requestReset(String email) {
+        // At most 3 emails per address per hour (same answer either way), so nobody can flood someone's inbox
+        if (!loginGuard.allowEmail(email)) {
+            return;
+        }
         userRepository.findByEmail(email.trim()).ifPresent(user -> {
             byte[] bytes = new byte[32];
             RANDOM.nextBytes(bytes);
