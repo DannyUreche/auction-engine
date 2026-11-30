@@ -140,7 +140,8 @@ export default function InstallApp() {
               </button>
             ))}
           </div>
-          <ol className="mt-6 space-y-4" role="tabpanel">
+          <div role="tabpanel" aria-label={guide.label}>
+          <ol className="mt-6 space-y-4">
             {guide.steps.map((step, i) => (
               <li key={step} className="animate-fade-up flex gap-4" style={{ animationDelay: `${i * 70}ms` }}>
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-sm font-bold text-white shadow">
@@ -150,6 +151,7 @@ export default function InstallApp() {
               </li>
             ))}
           </ol>
+          </div>
           {guide.note && (
             <p className="mt-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
               <b>De stiut:</b> {guide.note}
