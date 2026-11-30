@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from './api.js'
 import { useAuctionEvents } from './events.jsx'
 
-// The virtual wallet of the logged-in user ({ balance, reserved, available, transactions }),
-// refreshed after every bid or closed auction on the site
+// The virtual wallet of the logged-in user ({ balance, reserved, available, transactions }). It changes only when this
+// user bids, or gets a notification (outbid, won, sold, order steps) - not on every bid on the site
 export function useWallet(user) {
   const [wallet, setWallet] = useState(null)
   const userId = user?.id
@@ -19,8 +19,9 @@ export function useWallet(user) {
     reload()
   }, [reload])
 
+  const username = user?.username
   useAuctionEvents((event) => {
-    if (event.type === 'bid' || event.type === 'closed') reload()
+    if (username && event.username === username && (event.type === 'bid' || event.type === 'notification')) reload()
   })
 
   return { wallet: userId ? wallet : null, reload }

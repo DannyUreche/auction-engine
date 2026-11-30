@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { api, formatPrice, timeAgo } from '../api.js'
 import { useAuth } from '../auth.jsx'
-import { useAuctionEvents } from '../events.jsx'
+import { useAuctionEvents, isItemChange } from '../events.jsx'
 import { useWallet } from '../wallet.js'
 import { useNow } from './Countdown.jsx'
 import { Icon } from './icons.jsx'
@@ -39,7 +39,7 @@ function useOffers(itemId) {
     load()
   }, [load])
   useAuctionEvents((event) => {
-    if (event.type === 'notification' || event.itemId === itemId) load()
+    if (event.type === 'notification' || (isItemChange(event) && event.itemId === itemId)) load()
   })
   return [offers, load]
 }

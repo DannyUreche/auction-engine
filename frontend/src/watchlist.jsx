@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { api, formatPrice } from './api.js'
 import { useAuth } from './auth.jsx'
 import { Icon } from './components/icons.jsx'
-import { useAuctionEvents } from './events.jsx'
+import { useAuctionEvents, isItemChange } from './events.jsx'
 import { useT } from './i18n.jsx'
 
 const WatchlistContext = createContext(null)
@@ -67,7 +67,7 @@ export function WatchlistProvider({ children }) {
 
   useAuctionEvents((event) => {
     const watched = items.find((w) => w.id === event.itemId)
-    if (!watched) return
+    if (!watched || !isItemChange(event)) return
 
     if (event.type === 'deleted') {
       setState((s) => ({ ...s, items: s.items.filter((w) => w.id !== event.itemId) }))

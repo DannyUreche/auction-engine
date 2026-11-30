@@ -40,7 +40,7 @@ import { CategoryIcon, Icon } from '../components/icons.jsx'
 import { launchConfetti } from '../confetti.js'
 import { disintegrate } from '../disintegrate.js'
 import { Alert, Badge, Button, Card, EmptyState, Input, Loading } from '../components/ui.jsx'
-import { LiveBadge, useAuctionEvents } from '../events.jsx'
+import { isItemChange, LiveBadge, useAuctionEvents } from '../events.jsx'
 import { WatchButton } from '../watchlist.jsx'
 import { useT } from '../i18n.jsx'
 import CampaignEnroll from '../components/CampaignEnroll.jsx'
@@ -112,7 +112,8 @@ export default function ItemDetail() {
 
   // Actualizari instant: serverul ne anunta cand se schimba ceva la acest obiect
   const live = useAuctionEvents((event) => {
-    if (event.itemId !== Number(id)) return
+    // comments, typing and read receipts don't change the item (and rtc/stream carry a show id)
+    if (event.itemId !== Number(id) || !isItemChange(event)) return
     if (event.type === 'deleted') {
       setItem(null)
       setError('Acest obiect a fost sters de un administrator.')

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api, formatPrice, timeAgo } from '../api.js'
 import { useAuctionEvents } from '../events.jsx'
+import { throttle } from '../throttle.js'
 
 // The empty margins of wide screens (chosen by the owner on 2026-11-30 from six demos), all from real activity:
 //   left, top     NeonSign      - a flickering "LIVE" sign, a neon gavel that strikes on every bid, an LED
@@ -14,11 +15,16 @@ export default function MarginPanels() {
   const [bids, setBids] = useState([])
   const [last, setLast] = useState(null) // the latest live event: { type, amount, username, itemId, at }
 
-  const load = useCallback(() => {
-    api('/bids/recent?limit=40', { auth: false })
-      .then(setBids)
-      .catch(() => {})
-  }, [])
+  // At most one request every 2 s, however many bids arrive (the animations still react to every bid)
+  const load = useMemo(
+    () =>
+      throttle(() => {
+        api('/bids/recent?limit=40', { auth: false })
+          .then(setBids)
+          .catch(() => {})
+      }, 2000),
+    [],
+  )
   useEffect(() => {
     load()
   }, [load])

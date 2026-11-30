@@ -44,6 +44,10 @@ function subscribe(listener, onStatus) {
 // Asculta evenimentele in timp real de la server si apeleaza onEvent pentru fiecare.
 // Evenimente: { type: 'bid' | 'closed' | 'deleted' | 'notification' | 'message', itemId, amount, username }
 // Intoarce true cat timp conexiunea este activa. EventSource se reconecteaza singur daca pica.
+// The event types that change an item (price, state). The others (comment, typing, read, message, notification,
+// rtc, stream) don't, and rtc/stream carry a live show's id in itemId - never refetch an item for those.
+export const isItemChange = (event) => event.type === 'bid' || event.type === 'closed' || event.type === 'update' || event.type === 'deleted'
+
 export function useAuctionEvents(onEvent) {
   const handlerRef = useRef(onEvent)
   const [isConnected, setIsConnected] = useState(false)

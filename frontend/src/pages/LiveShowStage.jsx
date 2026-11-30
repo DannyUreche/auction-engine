@@ -8,7 +8,7 @@ import { useNow } from '../components/Countdown.jsx'
 import { Icon } from '../components/icons.jsx'
 import ItemImage from '../components/ItemImage.jsx'
 import { Loading } from '../components/ui.jsx'
-import { useAuctionEvents } from '../events.jsx'
+import { useAuctionEvents, isItemChange } from '../events.jsx'
 import { useHostVideo, useViewerVideo } from '../liveVideo.js'
 
 // The live show "stage": the item being auctioned now in the spotlight with a countdown ring, quick bid buttons and
@@ -61,7 +61,8 @@ export default function LiveShowStage() {
   const ids = useRef(new Set())
   ids.current = new Set(items.map((item) => item.id))
   useAuctionEvents((event) => {
-    if (!ids.current.has(event.itemId)) return
+    // the video signaling (rtc/stream) carries the show id, which can equal a lot's id
+    if (!isItemChange(event) || !ids.current.has(event.itemId)) return
     load()
     if (event.itemId === currentId) loadBids()
     if (event.type === 'closed') {

@@ -1,5 +1,5 @@
 import AiSearch from '../components/AiSearch.jsx'
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api } from '../api.js'
 import { useCategories } from '../categories.js'
@@ -15,7 +15,8 @@ import { ActivityToasts, RoomBackdrop } from '../components/AuctionRoom.jsx'
 import Recommendations from '../components/Recommendations.jsx'
 import { CategoryIcon, Icon } from '../components/icons.jsx'
 import { Alert, Button, CardSkeleton, EmptyState, Input, Select } from '../components/ui.jsx'
-import { useAuctionEvents } from '../events.jsx'
+import { isItemChange, useAuctionEvents } from '../events.jsx'
+import { throttle } from '../throttle.js'
 import Hero3D from '../hero/Hero3D.jsx'
 import { useT } from '../i18n.jsx'
 import { useAuth } from '../auth.jsx'
@@ -170,10 +171,17 @@ export default function Home() {
   // Live bid on an item whose county we know: a pulse on the map
   const [pulses, setPulses] = useState([])
   const itemsRef = useRef([])
-  useAuctionEvents((event) => {
+  // Only events that change items count, and the refetch runs at most every 1.5 s however many bids arrive
+  const refreshRef = useRef(null)
+  refreshRef.current = () => {
     load()
     loadHero()
     loadStats()
+  }
+  const refresh = useMemo(() => throttle(() => refreshRef.current(), 1500), [])
+  useAuctionEvents((event) => {
+    if (!isItemChange(event)) return
+    refresh()
     if (event.type !== 'bid') return
     const item = itemsRef.current.find((candidate) => candidate.id === event.itemId)
     if (!item?.county) return
