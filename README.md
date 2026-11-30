@@ -33,7 +33,8 @@ The interface is in Romanian, with an English toggle.
 **Live and social**
 - Server-Sent Events: prices, the 3D showcase, charts and the bid ticker update without reloading.
 - Notifications in the bell, by email (SMTP) and as browser push (Web Push with VAPID), even when the site is closed.
-- Watchlist, recommendations ("You might like"), public seller profiles with ratings, reviews and reputation badges.
+- A personal "For you" feed that learns from what you open (and how long you stay), watch, bid on and buy, with time decay, gradual confidence, diversity, exploration and a reason for every pick; tested on a generated catalog of 1000+ products with a simulation script.
+- Watchlist, public seller profiles with ratings, reviews and reputation badges.
 - Live auction room: viewer count, public live chat and new bids floating in real time.
 - Saved search alerts, seller statistics (views, bids, watchers), county and delivery filters.
 - Interactive map of Romania with auctions per county, the auction of the week, a monthly leaderboard with challenges.

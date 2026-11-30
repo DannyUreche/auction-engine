@@ -86,6 +86,11 @@ public class DemoDataService {
             new DemoItem("Dacia 1300 restaurata", "An 1978, 62.000 km reali, motor refacut. Acte la zi, inmatriculata.",
                     Category.VEHICULE, 15000, 22000, new Color(0x1e293b), new Color(0x22d3ee), DemoImagePainter.Shape.CAR));
 
+    // Any demo data at all (the main set or only the large catalog): what the admin card shows
+    public boolean anyExists() {
+        return userRepository.existsByEmailEndingWith("@demo.licitatii.live");
+    }
+
     public boolean exists() {
         return userRepository.findByUsername(PREFIX + USERS[0]).isPresent();
     }
@@ -239,6 +244,99 @@ public class DemoDataService {
         return listings.size();
     }
 
+    private static final String[] BULK_SELLERS = {"andrei", "bogdan", "carmen", "dana", "eugen", "florin", "gabriela", "horia", "ilinca",
+            "ionut", "larisa", "marius", "nicoleta", "ovidiu", "paula", "radu_m", "sorina", "tudor", "valentina", "zoe"};
+
+    // Large catalog for testing search and recommendations: `count` listings from DemoBulkCatalog by 20 extra demo sellers
+    // (deleted together with the other demo data). The pictures come from a shared pool (one per shape and colour), so
+    // 1000 listings take ~100 pictures instead of 3000 - the free database stays small. About 45% get bids, 5% are sold.
+    @Transactional
+    public int generateBulk(int count, boolean photos) {
+        if (count < 1 || count > 3000) {
+            throw new IllegalArgumentException("Alege intre 1 si 3000 de produse.");
+        }
+        Random random = new Random();
+        LocalDateTime now = LocalDateTime.now();
+        List<User> sellers = new ArrayList<>();
+        for (String name : BULK_SELLERS) {
+            String username = PREFIX + name;
+            sellers.add(userRepository.findByUsername(username).orElseGet(() -> {
+                User user = new User();
+                user.setUsername(username);
+                user.setEmail(username + "@demo.licitatii.live");
+                user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
+                user.setCreatedAt(now.minusDays(20 + random.nextInt(300)));
+                return userRepository.save(user);
+            }));
+        }
+        java.util.Map<String, String> pictures = new java.util.HashMap<>();
+        List<DemoCatalog.Listing> listings = DemoBulkCatalog.generate(count, random.nextLong());
+        for (int i = 0; i < listings.size(); i++) {
+            DemoCatalog.Listing demo = listings.get(i);
+            User seller = sellers.get(random.nextInt(sellers.size()));
+            BigDecimal start = BigDecimal.valueOf(demo.startPrice());
+            Item item = new Item();
+            item.setName(demo.name());
+            item.setDescription(demo.description());
+            item.setCategory(demo.category());
+            item.setStartPrice(start);
+            item.setCurrentPrice(start);
+            item.setBuyNowPrice(demo.buyNowOrFloor() > 0 ? BigDecimal.valueOf(demo.buyNowOrFloor()) : null);
+            item.setSeller(seller);
+            item.setCounty(COUNTIES.get(random.nextInt(COUNTIES.size())));
+            item.setDelivery(com.DannyU.auction_engine.entity.Delivery.values()[random.nextInt(3)]);
+            item.setEndTime(now.plusMinutes(120 + random.nextInt(10 * 24 * 60)));
+            if (photos) {
+                String key = demo.shape() + "-" + demo.color();
+                item.getImageFilenames().add(pictures.computeIfAbsent(key, k -> saveImage(DemoImagePainter.paint(demo.shape(), demo.color(), 0, random))));
+            }
+            itemRepository.save(item);
+
+            boolean sold = random.nextInt(100) < 5;
+            if (sold || random.nextInt(100) < 45) {
+                LocalDateTime until = sold ? now.minusHours(1 + random.nextInt(72)) : now;
+                bulkBids(item, sellers, seller, random, until, sold ? 3 + random.nextInt(5) : 1 + random.nextInt(6));
+                if (sold) {
+                    item.setEndTime(until);
+                    bidRepository.findTopByItemIdOrderByAmountDesc(item.getId()).ifPresent(top -> {
+                        item.setActive(false);
+                        item.setWinner(top.getBidder());
+                    });
+                    itemRepository.save(item);
+                }
+            }
+        }
+        return listings.size();
+    }
+
+    // Like addBids, for listings that may have no "buy now" price (then the bids stay under twice the start price)
+    private void bulkBids(Item item, List<User> users, User seller, Random random, LocalDateTime until, int count) {
+        BigDecimal cap = item.getBuyNowPrice() != null ? item.getBuyNowPrice() : item.getStartPrice().multiply(BigDecimal.valueOf(2));
+        LocalDateTime time = until.minusHours(60);
+        BigDecimal price = item.getStartPrice();
+        User last = null;
+        for (int b = 0; b < count; b++) {
+            User bidder;
+            do {
+                bidder = users.get(random.nextInt(users.size()));
+            } while (bidder.getId().equals(seller.getId()) || (last != null && bidder.getId().equals(last.getId())));
+            price = price.add(BidRules.increment(price).multiply(BigDecimal.valueOf(1 + random.nextInt(3))));
+            time = time.plusMinutes(15 + random.nextInt(500));
+            if (price.compareTo(cap) >= 0 || time.isAfter(until)) {
+                break;
+            }
+            Bid bid = new Bid();
+            bid.setItem(item);
+            bid.setBidder(bidder);
+            bid.setAmount(price);
+            bid.setCreatedAt(time);
+            bidRepository.save(bid);
+            item.setCurrentPrice(price);
+            last = bidder;
+        }
+        itemRepository.save(item);
+    }
+
     // Bids from other demo users spread over the last two days, below the "buy now" price
     private void addBids(Item item, List<User> users, User seller, Random random, LocalDateTime now, int count) {
         LocalDateTime time = now.minusHours(48);
@@ -283,12 +381,13 @@ public class DemoDataService {
         List<User> demoUsers = userRepository.findAll().stream()
                 .filter(u -> u.getUsername().startsWith(PREFIX) && u.getEmail().endsWith("@demo.licitatii.live"))
                 .toList();
+        java.util.Set<Integer> demoIds = demoUsers.stream().map(User::getId).collect(java.util.stream.Collectors.toSet());
         List<Integer> items = itemRepository.findAll().stream()
-                .filter(item -> demoUsers.contains(item.getSeller()))
+                .filter(item -> demoIds.contains(item.getSeller().getId()))
                 .map(Item::getId)
                 .toList();
         items.forEach(adminService::deleteItem);
-        bidRepository.deleteAll(bidRepository.findAll().stream().filter(b -> demoUsers.contains(b.getBidder())).toList());
+        bidRepository.deleteAll(bidRepository.findAll().stream().filter(b -> demoIds.contains(b.getBidder().getId())).toList());
         userRepository.deleteAll(demoUsers);
         return items.size();
     }

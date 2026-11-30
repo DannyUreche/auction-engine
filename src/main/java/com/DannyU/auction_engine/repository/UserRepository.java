@@ -9,6 +9,9 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<User, Integer> {
 
+    boolean existsByEmailEndingWith(String suffix);
+
+
     // Spring Data JPA va genera automat codul SQL pentru metodele astea doar pe baza numelui lor!
     Optional<User> findByUsername(String username);
 

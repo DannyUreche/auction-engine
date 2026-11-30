@@ -64,6 +64,11 @@ export function Privacy() {
           browserele isi schimba adresele de retea (IP) prin server; acestea ajung doar la organizator si la privitorul respectiv.
         </li>
         <li>
+          <b>Istoricul de vizualizari</b> (doar cand esti conectat): ce anunturi ai deschis, de cate ori si cat timp ai stat pe pagina. Il
+          folosim doar ca sa iti alegem recomandarile „Pentru tine”; il poti sterge oricand din pagina „Pentru tine”, apare in exportul
+          datelor tale si se sterge odata cu contul.
+        </li>
+        <li>
           <b>Feedback-ul</b> trimis cu butonul „Feedback”: mesajul, tipul si nota, pagina de pe care l-ai trimis, familia browserului si
           a sistemului (de exemplu „Chrome / Android”, nu adresa IP) si contul, daca esti conectat. Il citesc doar administratorii.
         </li>

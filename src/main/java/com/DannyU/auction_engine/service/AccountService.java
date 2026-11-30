@@ -61,6 +61,22 @@ public class AccountService {
         data.put("obiecte_urmarite", rows("""
                 SELECT w.item.id, w.item.name, w.createdAt FROM WatchedItem w WHERE w.user = :user""", user,
                 "obiect_id", "obiect", "data"));
+        // Native table without an entity: what the user looked at (used by the recommendations)
+        @SuppressWarnings("unchecked")
+        List<Object[]> views = entityManager.createNativeQuery("""
+                        SELECT v.item_id, i.name, v.visits, v.seconds, v.first_seen, v.last_seen FROM item_views v
+                        JOIN items i ON i.id = v.item_id WHERE v.user_id = :id ORDER BY v.last_seen DESC""")
+                .setParameter("id", user.getId()).getResultList();
+        data.put("istoric_vizualizari", views.stream().map(r -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("obiect_id", r[0]);
+            row.put("obiect", r[1]);
+            row.put("vizite", r[2]);
+            row.put("secunde", r[3]);
+            row.put("prima_data", r[4]);
+            row.put("ultima_data", r[5]);
+            return row;
+        }).toList());
         data.put("comenzi", rows("""
                 SELECT o.item.id, o.item.name, o.amount, o.status, o.courier, o.awb, o.createdAt FROM PurchaseOrder o
                 WHERE o.buyer = :user OR o.seller = :user ORDER BY o.createdAt""", user,
@@ -122,6 +138,8 @@ public class AccountService {
             entityManager.createQuery("DELETE FROM " + entity + " e WHERE e.user = :user")
                     .setParameter("user", user).executeUpdate();
         }
+
+        entityManager.createNativeQuery("DELETE FROM item_views WHERE user_id = :id").setParameter("id", user.getId()).executeUpdate();
 
         // Personal lists go too (their items are deleted by the cascade in the database)
         entityManager.createQuery("DELETE FROM CollectionItem ci WHERE ci.collection.owner = :user")

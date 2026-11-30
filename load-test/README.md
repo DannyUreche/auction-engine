@@ -57,3 +57,29 @@ The test machine was a laptop (Intel i5-1035G1, 4 cores / 8 threads, 8 GB RAM, W
   - turn off `spring.jpa.open-in-view`, so a connection is held only during the transaction and not while JSON is written;
   - send the SSE fan-out from a separate thread pool;
   - cache `GET /api/items/{id}` for anonymous visitors for a second.
+
+## Recommendation simulation (`recommendations.mjs`)
+
+Checks that the "Pentru tine" feed learns. A new account (`reco_*`) opens listings about one interest, a few per round,
+and after each round the script measures how much of the top 12 of its feed matches that interest.
+
+1. Start the backend locally and add the big catalog: Admin -> Date demo -> "Catalog mare: +1000 produse"
+   (or `POST /api/admin/demo-data/bulk?count=1000`).
+2. `node load-test/recommendations.mjs` (sport clothing, 6 rounds x 4 listings). Options: `--interest "chitara,pian,vinil"`,
+   `--rounds 8`, `--per 4`, `--dwell 30` (really stays 30 s per page with presence heartbeats).
+
+Result on 2026-11-30 (1000 generated products, visits only, no time spent on the pages):
+
+```
+inainte      #####.........................  17%  explorare: 0
+runda 1      ####################..........  67%  explorare: 2
+runda 2      ############################..  92%  explorare: 2
+runda 3      ############################..  92%  explorare: 2
+runda 4      #########################.....  83%  explorare: 2
+```
+
+(`RecommendationEngineTest` does the same with 2 minutes per page: 17% -> 75% -> 83%.) Rounds above 83% happen when an
+exploration place also matches a word (e.g. "Ceas sport smartwatch" from Ceasuri).
+
+The share grows gradually (confidence = 1 - e^-(views weight / 15 + actions weight / 4): looking counts slowly, bidding or watching fast) and two of the twelve places stay reserved for
+something new from other categories, so the feed never becomes only one thing.

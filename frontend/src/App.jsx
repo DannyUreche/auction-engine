@@ -16,6 +16,7 @@ import VerifyEmail from './pages/VerifyEmail.jsx'
 const Account = lazy(() => import('./pages/Account.jsx'))
 const About = lazy(() => import('./pages/About.jsx'))
 const InstallApp = lazy(() => import('./pages/InstallApp.jsx'))
+const ForYou = lazy(() => import('./pages/ForYou.jsx'))
 const Campaigns = lazy(() => import('./pages/Campaigns.jsx'))
 const CampaignPage = lazy(() => import('./pages/Campaigns.jsx').then((m) => ({ default: m.CampaignPage })))
 const Admin = lazy(() => import('./pages/Admin.jsx'))
@@ -67,6 +68,7 @@ export default function App() {
           <Route path="/status" element={<Status />} />
           <Route path="/aplicatie" element={<InstallApp />} />
           <Route path="/campanii" element={<Campaigns />} />
+          <Route path="/pentru-tine" element={<RequireAuth><ForYou /></RequireAuth>} />
           <Route path="/campanii/:slug" element={<CampaignPage />} />
           <Route path="/clasament" element={<Leaderboard />} />
           <Route path="/piata" element={<Market />} />

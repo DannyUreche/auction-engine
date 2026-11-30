@@ -462,15 +462,21 @@ function DemoDataPanel({ onChange }) {
       .catch(() => setExists(null))
   }, [])
 
-  async function run(method) {
-    if (method === 'DELETE' && !window.confirm('Stergi toate obiectele si utilizatorii demo?')) return
+  async function run(method, bulk = false) {
+    if (method === 'DELETE' && !window.confirm('Stergi toate obiectele si utilizatorii demo (inclusiv catalogul mare)?')) return
     setBusy(true)
     setFailure('')
     setResult('')
     try {
-      const data = await api('/admin/demo-data', { method })
+      const data = await api(bulk ? '/admin/demo-data/bulk?count=1000' : '/admin/demo-data', { method })
       setExists(data.exists)
-      setResult(data.exists ? `Gata: ${data.items} obiecte demo create.` : `Gata: ${data.items} obiecte demo sterse.`)
+      setResult(
+        bulk
+          ? `Gata: ${data.items} produse adaugate in catalogul mare.`
+          : data.exists
+            ? `Gata: ${data.items} obiecte demo create.`
+            : `Gata: ${data.items} obiecte demo sterse.`,
+      )
       onChange()
     } catch (err) {
       setFailure(err.message)
@@ -489,20 +495,26 @@ function DemoDataPanel({ onChange }) {
         <p className="mt-0.5 text-sm text-slate-600">
           Peste 100 de obiecte (cate 10+ in fiecare categorie), cu poze, descrieri, oferte de-a lungul a 2 zile, licitatii
           olandeze si programate si cateva vanzari. Utilizatorii au numele
-          „demo_...” si nu se poate intra in contul lor.
+          „demo_...” si nu se poate intra in contul lor. „Catalog mare” adauga 1000 de produse (pentru cautare si recomandari), cu
+          poze comune ca sa nu umple baza de date.
         </p>
         {result && <p className="mt-1 text-sm font-medium text-emerald-700">{result}</p>}
         {failure && <p className="mt-1 text-sm font-medium text-red-600">{failure}</p>}
       </div>
-      {exists ? (
-        <Button variant="secondary" loading={busy} onClick={() => run('DELETE')} className="shrink-0">
-          Sterge datele demo
+      <div className="flex shrink-0 flex-wrap gap-2">
+        <Button variant="secondary" loading={busy} onClick={() => run('POST', true)}>
+          Catalog mare: +1000 produse
         </Button>
-      ) : (
-        <Button loading={busy} onClick={() => run('POST')} className="shrink-0">
-          Genereaza date demo
-        </Button>
-      )}
+        {exists ? (
+          <Button variant="secondary" loading={busy} onClick={() => run('DELETE')}>
+            Sterge datele demo
+          </Button>
+        ) : (
+          <Button loading={busy} onClick={() => run('POST')}>
+            Genereaza date demo
+          </Button>
+        )}
+      </div>
     </div>
   )
 }

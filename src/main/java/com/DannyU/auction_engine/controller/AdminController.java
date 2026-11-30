@@ -73,7 +73,7 @@ public class AdminController {
     @io.swagger.v3.oas.annotations.Operation(summary = "Cate date demo exista")
     @GetMapping("/demo-data")
     public DemoStatus demoStatus() {
-        return new DemoStatus(demoDataService.exists(), 0);
+        return new DemoStatus(demoDataService.anyExists(), 0);
     }
 
     @io.swagger.v3.oas.annotations.Operation(summary = "Genereaza datele demo")
@@ -81,6 +81,14 @@ public class AdminController {
     public DemoStatus generateDemoData(Authentication authentication) {
         int items = demoDataService.generate();
         auditService.record(authentication.getName(), AuditEntry.Action.DEMO_GENERATE, null, null, null, items + " obiecte");
+        return new DemoStatus(true, items);
+    }
+
+    @io.swagger.v3.oas.annotations.Operation(summary = "Adauga un catalog mare de produse demo (pentru cautare si recomandari)")
+    @PostMapping("/demo-data/bulk")
+    public DemoStatus generateBulk(@RequestParam(defaultValue = "1000") int count, Authentication authentication) {
+        int items = demoDataService.generateBulk(count, true);
+        auditService.record(authentication.getName(), AuditEntry.Action.DEMO_GENERATE, null, null, null, items + " produse (catalog mare)");
         return new DemoStatus(true, items);
     }
 

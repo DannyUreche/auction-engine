@@ -8,6 +8,10 @@ import { Icon } from './components/icons.jsx'
 const EN = {
   'Aplicatia': 'App',
   'Reduceri': 'Deals',
+  'Pentru tine': 'For you',
+  'Vezi tot': 'See all',
+  'Invata din ce deschizi, urmaresti si licitezi: cu cat te uiti mai mult la ceva, cu atat apare mai des.': 'Learns from what you open, watch and bid on: the more you look at something, the more often it shows up.',
+  'Licitatiile populare acum. Deschide cateva obiecte si lista se potriveste gusturilor tale.': 'Popular auctions right now. Open a few items and the list adapts to your taste.',
   // Pilot feedback
   'Feedback': 'Feedback',
   'Trimite feedback': 'Send feedback',

@@ -275,6 +275,10 @@ Authorization: Bearer {{loginCumparator.response.body.$.token}}
 ### Colectia (publica, fara token)
 GET {{baseUrl}}/api/collections/{{colectie.response.body.$.id}}
 
+### Feed-ul personal "Pentru tine" (cu motivul fiecarei recomandari)
+GET {{baseUrl}}/api/feed?page=0&size=12
+Authorization: Bearer {{loginCumparator.response.body.$.token}}
+
 ### Calendarul campaniilor de reduceri (public)
 GET {{baseUrl}}/api/campaigns
 

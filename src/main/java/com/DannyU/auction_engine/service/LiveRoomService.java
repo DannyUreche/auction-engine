@@ -33,6 +33,7 @@ public class LiveRoomService {
     private final EntityManager entityManager;
 
     // itemId -> (tab id -> last heartbeat)
+    private final InterestService interestService;
     private final Map<Integer, Map<String, Long>> viewers = new ConcurrentHashMap<>();
     private final Map<String, Long> lastComment = new ConcurrentHashMap<>();
 
@@ -52,6 +53,9 @@ public class LiveRoomService {
         if (newVisit && !item.getSeller().getUsername().equals(username)) {
             entityManager.createQuery("UPDATE Item i SET i.viewCount = i.viewCount + 1 WHERE i.id = :id")
                     .setParameter("id", itemId).executeUpdate();
+        }
+        if (username != null && !item.getSeller().getUsername().equals(username)) {
+            interestService.recordView(username, itemId, newVisit);
         }
         return tabs.size();
     }

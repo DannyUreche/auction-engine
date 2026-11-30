@@ -17,6 +17,7 @@ import java.util.UUID;
 public class ImageStorageService {
 
     private final ItemImageRepository itemImageRepository;
+    private final jakarta.persistence.EntityManager entityManager;
 
     // Tipurile de imagini acceptate, recunoscute dupa primii octeti din fisier (nu dupa extensie)
     private enum ImageType {
@@ -67,7 +68,13 @@ public class ImageStorageService {
     }
 
     public void delete(String filename) {
-        if (filename != null) {
+        if (filename == null) {
+            return;
+        }
+        // The large demo catalog shares a pool of pictures between listings: keep a picture another item still shows
+        Number users = (Number) entityManager.createNativeQuery("SELECT COUNT(*) FROM item_photos WHERE image_filename = :f")
+                .setParameter("f", filename).getSingleResult();
+        if (users.longValue() == 0) {
             itemImageRepository.deleteById(filename);
         }
     }
