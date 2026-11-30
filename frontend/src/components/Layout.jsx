@@ -6,7 +6,7 @@ import { useAuctionEvents } from '../events.jsx'
 import { formatPrice } from '../api.js'
 import { useWallet } from '../wallet.js'
 import { Icon } from './icons.jsx'
-import AuctionAmbience from './AuctionAmbience.jsx'
+import MarginPanels from './MarginPanels.jsx'
 import CompareTray from './CompareTray.jsx'
 import FeedbackButton from './FeedbackButton.jsx'
 import Backdrop from './Backdrop.jsx'
@@ -77,7 +77,7 @@ export default function Layout() {
       </a>
       <ScrollProgress />
       <Backdrop />
-      <AuctionAmbience />
+      <MarginPanels />
       <CompareTray />
       <FeedbackButton />
 

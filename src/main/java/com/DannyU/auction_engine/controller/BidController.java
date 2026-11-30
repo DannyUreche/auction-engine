@@ -46,11 +46,12 @@ public class BidController {
     }
 
     // Ofertele utilizatorului logat
-    // Ultimele 8 oferte de pe tot site-ul (publice, ca istoricul ofertelor)
-    @io.swagger.v3.oas.annotations.Operation(summary = "Ultimele 8 oferte de pe site")
+    // The latest bids on the whole site (public, like the bid history); limit 1-40, default 8
+    @io.swagger.v3.oas.annotations.Operation(summary = "Ultimele oferte de pe site (implicit 8, maxim 40)")
     @GetMapping("/recent")
-    public List<Bid> getRecentBids() {
-        return bidRepository.findTop8ByOrderByCreatedAtDesc();
+    public List<Bid> getRecentBids(@RequestParam(defaultValue = "8") int limit) {
+        List<Bid> bids = limit <= 8 ? bidRepository.findTop8ByOrderByCreatedAtDesc() : bidRepository.findTop40ByOrderByCreatedAtDesc();
+        return bids.stream().limit(Math.max(1, Math.min(40, limit))).toList();
     }
 
     // Public: anyone can check that the bid history of an item was not changed

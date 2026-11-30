@@ -28,6 +28,8 @@ public interface BidRepository extends JpaRepository<Bid, Integer> {
     // Ultimele oferte de pe tot site-ul (fluxul "Activitate live" de pe pagina principala)
     List<Bid> findTop8ByOrderByCreatedAtDesc();
 
+    List<Bid> findTop40ByOrderByCreatedAtDesc();
+
     // Pentru pagina de administrare
 
     // Numarul de oferte pe zi, incepand cu o data (graficul "Oferte pe zi")
