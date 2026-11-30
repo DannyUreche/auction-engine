@@ -84,7 +84,7 @@ export default function Leaderboard() {
                   <li key={row.username} className="animate-fade-up" style={{ animationDelay: `${400 + index * 60}ms` }}>
                     <Link
                       to={`/users/${encodeURIComponent(row.username)}`}
-                      className={`flex items-center gap-4 rounded-2xl bg-white/85 px-4 py-3 shadow-sm ring-1 transition hover:-translate-y-0.5 hover:shadow-md ${
+                      className={`flex items-center gap-3 rounded-2xl bg-white/85 px-3 py-3 sm:gap-4 sm:px-4 shadow-sm ring-1 transition hover:-translate-y-0.5 hover:shadow-md ${
                         row.username === user?.username ? 'ring-2 ring-indigo-400' : 'ring-slate-200/80'
                       }`}
                     >
@@ -97,7 +97,7 @@ export default function Leaderboard() {
                       <span className="hidden h-1.5 w-28 overflow-hidden rounded-full bg-slate-200 sm:block">
                         <span className="block h-full rounded-full bg-indigo-500" style={{ width: `${(row.value / max) * 100}%` }} />
                       </span>
-                      <span className="w-24 text-right font-bold text-slate-900 tabular-nums">{row.main}</span>
+                      <span className="shrink-0 text-right font-bold text-slate-900 tabular-nums sm:w-24">{row.main}</span>
                     </Link>
                   </li>
                 ))}
@@ -158,7 +158,7 @@ function Podium({ rows }) {
         const row = rows[index]
         const medal = MEDALS[index]
         return (
-          <Link key={row.username} to={`/users/${encodeURIComponent(row.username)}`} className="group flex flex-col items-center text-center">
+          <Link key={row.username} to={`/users/${encodeURIComponent(row.username)}`} className="group flex min-w-0 flex-col items-center text-center">
             <div className="relative animate-fade-up" style={{ animationDelay: `${index === 0 ? 650 : index === 1 ? 350 : 500}ms` }}>
               {index === 0 && (
                 <span className="podium-crown absolute -top-7 left-1/2 -translate-x-1/2">
@@ -166,7 +166,7 @@ function Podium({ rows }) {
                 </span>
               )}
               <span className={`block rounded-full bg-gradient-to-br p-1 shadow-lg ${medal.ring} ${index === 0 ? 'shadow-amber-400/50' : ''}`}>
-                <Avatar name={row.username} className={index === 0 ? 'h-20 w-20 text-2xl' : 'h-16 w-16 text-xl'} />
+                <Avatar name={row.username} className={index === 0 ? 'h-14 w-14 text-xl sm:h-20 sm:w-20 sm:text-2xl' : 'h-12 w-12 text-lg sm:h-16 sm:w-16 sm:text-xl'} />
               </span>
             </div>
             <p className="mt-3 w-full truncate font-bold text-slate-900 group-hover:text-indigo-600">{row.username}</p>
@@ -176,7 +176,7 @@ function Podium({ rows }) {
               className={`podium-rise stay-dark mt-3 w-full origin-bottom rounded-t-2xl bg-gradient-to-b shadow-inner ${medal.block} ${medal.height}`}
               style={{ animationDelay: `${index === 0 ? 300 : index === 1 ? 0 : 150}ms` }}
             >
-              <span className={`block pt-3 text-4xl font-black ${medal.text}`}>{index + 1}</span>
+              <span className={`block pt-3 text-3xl font-black sm:text-4xl ${medal.text}`}>{index + 1}</span>
             </div>
           </Link>
         )

@@ -15,7 +15,7 @@ export default function AuctionScene({ className = '' }) {
   }, [])
 
   return (
-    <svg viewBox="0 0 240 150" className={`mx-auto h-44 w-72 overflow-visible ${className}`} aria-hidden="true">
+    <svg viewBox="0 0 240 150" className={`mx-auto h-44 w-72 max-w-full overflow-visible ${className}`} aria-hidden="true">
       <defs>
         <linearGradient id="scene-wood" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#b45309" />

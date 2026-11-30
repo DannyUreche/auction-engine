@@ -24,7 +24,7 @@ function NavItem({ to, children }) {
       end
       onClick={transitionClick(navigate, to)}
       className={({ isActive }) =>
-        `relative rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition ${
+        `relative rounded-lg px-2 py-2 text-sm font-medium whitespace-nowrap transition xl:px-2.5 ${
           isActive
             ? 'bg-white text-indigo-700 shadow-sm ring-1 ring-slate-200'
             : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
@@ -82,12 +82,12 @@ export default function Layout() {
       <FeedbackButton />
 
       <header style={{ viewTransitionName: 'site-header' }} className="sticky top-0 z-20 border-b border-white/60 bg-white/60 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 max-[359px]:gap-2 max-[359px]:px-3 sm:gap-5 sm:px-6">
           <Link to="/" aria-label="Licitatii.live - pagina principala">
             <Logo compact />
           </Link>
 
-          <nav className="hidden items-center gap-1 sm:flex">
+          <nav className="hidden items-center gap-1 xl:flex">
             <NavItem to="/">{t('Licitatii active')}</NavItem>
             <NavItem to="/sell">{t('Vinde un obiect')}</NavItem>
             <NavItem to="/account">{t('Contul meu')}</NavItem>
@@ -100,7 +100,7 @@ export default function Layout() {
             {user?.admin && <NavItem to="/admin">Admin</NavItem>}
           </nav>
 
-          <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
+          <div className="ml-auto flex items-center gap-1.5 max-[359px]:gap-1 sm:gap-3">
             <LanguageToggle />
             <InstallButton />
             <ThemeToggle />
@@ -160,7 +160,7 @@ export default function Layout() {
         </div>
 
         {/* Navigare pe telefon */}
-        <nav className="flex gap-1 overflow-x-auto border-t border-white/60 px-4 py-2 sm:hidden">
+        <nav className="flex gap-1 overflow-x-auto border-t border-white/60 px-4 py-2 xl:hidden">
           <NavItem to="/">{t('Active')}</NavItem>
           <NavItem to="/sell">{t('Vinde')}</NavItem>
           <NavItem to="/account">{t('Contul meu')}</NavItem>
@@ -243,7 +243,7 @@ function WalletChip({ user }) {
     <Link
       to="/account?tab=wallet"
       title={t('Portofelul tau (disponibil pentru oferte)')}
-      className="hidden items-center gap-1.5 rounded-full bg-white/80 py-1 pr-3 pl-1.5 text-sm font-semibold text-slate-800 ring-1 ring-slate-200 transition hover:ring-indigo-300 lg:flex"
+      className="hidden items-center gap-1.5 rounded-full bg-white/80 py-1 pr-3 pl-1.5 text-sm font-semibold text-slate-800 ring-1 ring-slate-200 transition hover:ring-indigo-300 xl:flex"
     >
       <Icon name="wallet" size={20} />
       {formatPrice(wallet.available)}

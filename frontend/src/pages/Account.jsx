@@ -57,7 +57,7 @@ export default function Account() {
         </div>
       </div>
 
-      <div className="mt-8 flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 sm:inline-flex">
+      <div className="mt-8 flex max-w-full gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 sm:inline-flex">
         {TABS.map((t) => (
           <button
             key={t.key}

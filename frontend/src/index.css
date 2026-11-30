@@ -451,6 +451,17 @@ html.dark .backdrop-aurora { opacity: 0.16; }
 .neon-spark { position: absolute; left: 60%; top: 80%; width: 3px; height: 12px; border-radius: 2px; background: #fbbf24; box-shadow: 0 0 8px #fbbf24; pointer-events: none; }
 .neon-led { font-family: Consolas, "Courier New", monospace; font-size: 1.25rem; color: #22d3ee; text-shadow: 0 0 10px #22d3ee; letter-spacing: 0.06em; background: rgb(0 0 0 / 0.35); padding: 0.35rem 0.7rem; border-radius: 0.6rem; box-shadow: inset 0 0 0 1px rgb(34 211 238 / 0.3); white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .neon-sign { animation: none; } }
+/* The LIVE dock on smaller screens (MarginPanels.jsx): a neon pill and its drawer / bottom sheet */
+.live-dock { background: rgb(15 12 41 / 0.92); box-shadow: 0 10px 30px rgb(15 12 41 / 0.45), 0 0 0 1px rgb(217 70 239 / 0.35), 0 0 22px rgb(217 70 239 / 0.25); backdrop-filter: blur(12px); transition: transform 0.2s; }
+.live-dock:hover { transform: translateY(-2px); }
+.live-dock-sign { text-shadow: 0 0 6px #fff, 0 0 14px #d946ef; animation: neon-flicker 7s infinite; }
+.live-dock-led { color: #22d3ee; text-shadow: 0 0 8px #22d3ee; font-family: Consolas, "Courier New", monospace; animation: fade-in 0.4s ease-out; }
+.live-sheet { background: rgb(15 12 41 / 0.97); box-shadow: 0 -20px 60px rgb(0 0 0 / 0.5); animation: sheet-up 0.35s cubic-bezier(0.2, 0.9, 0.2, 1); }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@media (min-width: 640px) { .live-sheet { animation-name: sheet-left; } }
+@keyframes sheet-left { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .live-dock-sign { animation: none; } }
+
 /* Narrower margins (e.g. a 1920 px screen at 125% Windows scaling = 1536 px): a more compact sign and tape */
 @media (max-width: 1679px) {
   .neon-sign { font-size: 2rem; }
