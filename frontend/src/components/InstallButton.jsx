@@ -4,9 +4,9 @@ import { Icon } from './icons.jsx'
 import { useT } from '../i18n.jsx'
 
 // "Install app": the browser's own prompt when it offers one (Chrome, Edge, Android), otherwise the /aplicatie page with
-// the steps for this device (iPhone has no prompt, only Share -> Add to Home Screen). Hidden inside the installed app.
-// labeled: a pill with text (phone navigation row) instead of the round icon (header)
-export default function InstallButton({ labeled = false }) {
+// the steps for this device (iPhone has no prompt, only Share -> Add to Home Screen). Round, next to the theme toggle,
+// on every screen size; hidden inside the installed app.
+export default function InstallButton() {
   const t = useT()
   const navigate = useNavigate()
   const [canInstall, install] = useInstallPrompt()
@@ -15,17 +15,6 @@ export default function InstallButton({ labeled = false }) {
   const onClick = async () => {
     if (canInstall) await install()
     else navigate('/aplicatie')
-  }
-  if (labeled) {
-    return (
-      <button
-        type="button"
-        onClick={onClick}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-white shadow-sm transition hover:bg-indigo-500"
-      >
-        <Icon name="download" size={16} mono /> {t('Aplicatia')}
-      </button>
-    )
   }
   return (
     <button

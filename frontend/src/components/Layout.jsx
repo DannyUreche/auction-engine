@@ -93,11 +93,9 @@ export default function Layout() {
             {user?.admin && <NavItem to="/admin">Admin</NavItem>}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
             <LanguageToggle />
-            <span className="hidden sm:contents">
-              <InstallButton />
-            </span>
+            <InstallButton />
             <ThemeToggle />
             <NotificationBell />
             <span
@@ -138,13 +136,15 @@ export default function Layout() {
                     state={{ from: location.pathname }}
                     className="rounded-lg px-2 py-2 text-sm font-medium whitespace-nowrap text-slate-600 hover:bg-white/70 hover:text-slate-900 sm:px-3"
                   >
-                    {t('Intra in cont')}
+                    <span className="sm:hidden">{t('Intra')}</span>
+                    <span className="hidden sm:inline">{t('Intra in cont')}</span>
                   </Link>
                   <Link
                     to="/register"
                     className="rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-3 py-2 text-sm whitespace-nowrap font-semibold text-white shadow-md shadow-indigo-500/25 transition hover:shadow-lg hover:shadow-indigo-500/40"
                   >
-                    {t('Creeaza cont')}
+                    <span className="sm:hidden">{t('Cont nou')}</span>
+                    <span className="hidden sm:inline">{t('Creeaza cont')}</span>
                   </Link>
                 </>
               )
@@ -153,8 +153,7 @@ export default function Layout() {
         </div>
 
         {/* Navigare pe telefon */}
-        <nav className="flex items-center gap-1 overflow-x-auto border-t border-white/60 px-4 py-2 sm:hidden">
-          <InstallButton labeled />
+        <nav className="flex gap-1 overflow-x-auto border-t border-white/60 px-4 py-2 sm:hidden">
           <NavItem to="/">{t('Active')}</NavItem>
           <NavItem to="/sell">{t('Vinde')}</NavItem>
           <NavItem to="/account">{t('Contul meu')}</NavItem>
