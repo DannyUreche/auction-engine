@@ -49,13 +49,13 @@ jobs:
             printf "### Acoperire backend (JaCoCo)\n\n%.1f%% din linii (%d din %d)\n", 100 * covered / (missed + covered), covered, missed + covered
           }' target/site/jacoco/jacoco.csv >> "$GITHUB_STEP_SUMMARY"
       - name: Raport acoperire backend
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: acoperire-backend
           path: target/site/jacoco/
       - name: Rapoarte teste (la esec)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rapoarte-junit
           path: target/surefire-reports/
@@ -127,7 +127,7 @@ jobs:
         run: npm run test:e2e
       - name: Raport Playwright (la esec)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: raport-playwright
           path: |
@@ -182,7 +182,7 @@ jobs:
           [ -f zap/zap-report.md ] && cat zap/zap-report.md >> "$GITHUB_STEP_SUMMARY" || echo "Raportul lipseste." >> "$GITHUB_STEP_SUMMARY"
       - name: Raport ZAP
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: raport-zap
           path: |
@@ -244,7 +244,7 @@ jobs:
           PY
       - name: Rapoarte Lighthouse
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: raport-lighthouse
           path: |
