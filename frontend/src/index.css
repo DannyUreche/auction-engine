@@ -391,6 +391,17 @@ html:not(.dark) .tilt-card.tilting .tilt-holo { opacity: 0.9; }
 @keyframes vt-out { to { opacity: 0; transform: scale(0.985); } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
 
+/* ---------- Market pulse (MarketPulse.jsx) ---------- */
+.market-strip { mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.market-track { animation: market-scroll 40s linear infinite; }
+.market-strip:hover .market-track, .market-strip:focus-within .market-track { animation-play-state: paused; }
+@keyframes market-scroll { to { transform: translateX(-50%); } }
+.market-flash { animation: market-flash 1.2s ease-out forwards; background: radial-gradient(circle at 50% 100%, rgb(16 185 129 / 0.35), transparent 70%); }
+@keyframes market-flash { from { opacity: 1; } to { opacity: 0; } }
+.sparkline-draw { stroke-dasharray: 400; stroke-dashoffset: 400; animation: sparkline-draw 1.4s 0.2s cubic-bezier(0.2, 0.9, 0.2, 1) forwards; }
+@keyframes sparkline-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .market-track { animation: none; } .market-strip { overflow-x: auto; } .sparkline-draw { stroke-dashoffset: 0; } }
+
 /* Accessibility (WCAG 2.2 AA, 4.5:1 for normal text): a few text shades are too light on the gray-blue cards in
    light mode and too dark on the dark surfaces. Only the text color changes; buttons and backgrounds keep the palette.
    Checked by e2e/accessibility.spec.js (axe-core). */
