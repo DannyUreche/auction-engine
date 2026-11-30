@@ -36,7 +36,7 @@ export default function MarginPanels() {
 
   if (bids.length === 0) return null
   return (
-    <div aria-hidden="true" className="margin-panels hidden min-[1560px]:block">
+    <div aria-hidden="true" className="margin-panels hidden min-[1500px]:block">
       <div className="margin-panel stay-dark left-4 top-24 bottom-[calc(50%+0.5rem)]">
         <NeonSign bids={bids} last={last} />
       </div>

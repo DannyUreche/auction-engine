@@ -451,6 +451,13 @@ html.dark .backdrop-aurora { opacity: 0.16; }
 .neon-spark { position: absolute; left: 60%; top: 80%; width: 3px; height: 12px; border-radius: 2px; background: #fbbf24; box-shadow: 0 0 8px #fbbf24; pointer-events: none; }
 .neon-led { font-family: Consolas, "Courier New", monospace; font-size: 1.25rem; color: #22d3ee; text-shadow: 0 0 10px #22d3ee; letter-spacing: 0.06em; background: rgb(0 0 0 / 0.35); padding: 0.35rem 0.7rem; border-radius: 0.6rem; box-shadow: inset 0 0 0 1px rgb(34 211 238 / 0.3); white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .neon-sign { animation: none; } }
+/* Narrower margins (e.g. a 1920 px screen at 125% Windows scaling = 1536 px): a more compact sign and tape */
+@media (max-width: 1679px) {
+  .neon-sign { font-size: 2rem; }
+  .neon-sign.neon-sold { font-size: 1.4rem; }
+  .margin-panel .neon-gavel { width: 3.5rem; height: 3.5rem; }
+  .neon-led { font-size: 0.95rem; padding: 0.3rem 0.5rem; }
+}
 
 /* Accessibility (WCAG 2.2 AA, 4.5:1 for normal text): a few text shades are too light on the gray-blue cards in
    light mode and too dark on the dark surfaces. Only the text color changes; buttons and backgrounds keep the palette.
