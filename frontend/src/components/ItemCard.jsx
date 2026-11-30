@@ -10,6 +10,9 @@ import { useT } from '../i18n.jsx'
 import RollingPrice from './RollingPrice.jsx'
 import { themeOf, useDeals } from '../campaigns.js'
 
+const tiltAllowed = () =>
+  typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
 // Cardul unui obiect din liste (pagina principala, contul meu, profil).
 // index: pozitia in lista - cardurile apar pe rand, cu o mica intarziere intre ele
 export default function ItemCard({ item, extra, index = 0 }) {
@@ -27,19 +30,29 @@ export default function ItemCard({ item, extra, index = 0 }) {
     navigate(`/users/${encodeURIComponent(item.seller.username)}`)
   }
 
-  // Lumina de pe card urmareste mouse-ul (pozitia se da prin variabilele CSS --x si --y)
+  // Holographic 3D tilt (mouse only, off with reduced motion): the card leans towards the cursor (max ~9 degrees),
+  // the photo shifts the other way (depth), and the spotlight, glare and rainbow sheen follow the cursor (CSS vars)
   function handleMouseMove(event) {
-    const rect = event.currentTarget.getBoundingClientRect()
-    event.currentTarget.style.setProperty('--x', `${event.clientX - rect.left}px`)
-    event.currentTarget.style.setProperty('--y', `${event.clientY - rect.top}px`)
-    // Inclinare 3D usoara dupa pozitia mouse-ului (maxim ~6 grade)
-    const rotateY = ((event.clientX - rect.left) / rect.width - 0.5) * 12
-    const rotateX = -((event.clientY - rect.top) / rect.height - 0.5) * 12
-    event.currentTarget.style.transform = `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`
+    if (!tiltAllowed()) return
+    const card = event.currentTarget
+    const rect = card.getBoundingClientRect()
+    const x = (event.clientX - rect.left) / rect.width
+    const y = (event.clientY - rect.top) / rect.height
+    card.classList.add('tilting')
+    card.style.setProperty('--x', `${event.clientX - rect.left}px`)
+    card.style.setProperty('--y', `${event.clientY - rect.top}px`)
+    card.style.setProperty('--hx', `${x * 100}%`)
+    card.style.setProperty('--hy', `${y * 100}%`)
+    card.style.setProperty('--ry', `${(x - 0.5) * 18}deg`)
+    card.style.setProperty('--rx', `${(0.5 - y) * 14}deg`)
+    card.style.setProperty('--tx', `${(0.5 - x) * 14}px`)
+    card.style.setProperty('--ty', `${(0.5 - y) * 10}px`)
   }
 
   function handleMouseLeave(event) {
-    event.currentTarget.style.transform = ''
+    const card = event.currentTarget
+    card.classList.remove('tilting')
+    for (const name of ['--rx', '--ry', '--tx', '--ty']) card.style.removeProperty(name)
   }
 
   return (
@@ -48,12 +61,14 @@ export default function ItemCard({ item, extra, index = 0 }) {
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{ animationDelay: `${Math.min(index, 11) * 60}ms` }}
-      className="neon-card group relative flex animate-fade-up flex-col overflow-hidden rounded-2xl bg-white/90 shadow-sm ring-1 ring-slate-200/80 backdrop-blur transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-500/10 hover:ring-indigo-300"
+      className="neon-card tilt-card group relative flex animate-fade-up flex-col overflow-hidden rounded-2xl bg-white/90 shadow-sm ring-1 ring-slate-200/80 backdrop-blur transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-500/10 hover:ring-indigo-300"
     >
       <div className="spotlight pointer-events-none absolute inset-0 z-10 opacity-0 transition duration-300 group-hover:opacity-100" />
+      <div aria-hidden="true" className="tilt-holo pointer-events-none absolute inset-0 z-10" />
+      <div aria-hidden="true" className="tilt-glare pointer-events-none absolute inset-0 z-10" />
 
       <div className="relative overflow-hidden">
-        <ItemImage item={item} className="aspect-[4/3] w-full transition duration-500 group-hover:scale-105" />
+        <ItemImage item={item} className="tilt-photo aspect-[4/3] w-full" />
         <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent" />
         <div className="absolute top-3 left-3 z-20 flex gap-2">
           <WatchButton item={item} />

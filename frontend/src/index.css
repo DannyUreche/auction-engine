@@ -368,6 +368,19 @@ html:not(.dark) .bg-white\/95:not(.stay-dark, .stay-dark *) { --surface-alpha: 9
 @keyframes extend { 0% { opacity: 0; transform: translate(-50%, 8px) scale(0.6); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.08); } 25%, 80% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -10px); } }
 @media (prefers-reduced-motion: reduce) { .rolling-digit > span { transition: none; } }
 
+/* ---------- Holographic tilt cards (ItemCard) ---------- */
+.tilt-card { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.6s cubic-bezier(0.2, 0.9, 0.2, 1), box-shadow 0.3s, translate 0.3s; }
+.tilt-card.tilting { transition: transform 0.08s linear, box-shadow 0.3s, translate 0.3s; }
+.tilt-photo { transform: translate(var(--tx, 0px), var(--ty, 0px)) scale(1); transition: transform 0.6s cubic-bezier(0.2, 0.9, 0.2, 1); }
+.tilt-card:hover .tilt-photo { transform: translate(var(--tx, 0px), var(--ty, 0px)) scale(1.08); }
+.tilt-card.tilting .tilt-photo { transition: transform 0.08s linear; }
+.tilt-holo { opacity: 0; transition: opacity 0.35s; mix-blend-mode: color-dodge; background: linear-gradient(115deg, transparent 22%, rgb(34 211 238 / 0.32) 36%, rgb(217 70 239 / 0.32) 50%, rgb(251 191 36 / 0.28) 64%, transparent 78%); background-size: 260% 260%; background-position: var(--hx, 50%) var(--hy, 50%); }
+.tilt-glare { opacity: 0; transition: opacity 0.35s; background: radial-gradient(circle at var(--hx, 50%) var(--hy, 50%), rgb(255 255 255 / 0.28), transparent 45%); mix-blend-mode: overlay; }
+.tilt-card.tilting .tilt-holo { opacity: 0.6; }
+.tilt-card.tilting .tilt-glare { opacity: 1; }
+html:not(.dark) .tilt-holo { mix-blend-mode: soft-light; }
+html:not(.dark) .tilt-card.tilting .tilt-holo { opacity: 0.9; }
+
 /* Accessibility (WCAG 2.2 AA, 4.5:1 for normal text): a few text shades are too light on the gray-blue cards in
    light mode and too dark on the dark surfaces. Only the text color changes; buttons and backgrounds keep the palette.
    Checked by e2e/accessibility.spec.js (axe-core). */
