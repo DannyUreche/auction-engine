@@ -132,7 +132,7 @@ the winner and open the order; buyers and sellers hear about everything in the a
   every admin action.
 - Digital Services Act: statements of reasons for every removal or block, appeals (even from a blocked account) and
   a public transparency report.
-- GDPR: export all your data as JSON and delete your account; privacy policy, terms and an accessibility statement.
+- GDPR: export all your data as JSON and delete your account; privacy policy, terms, an accessibility statement and a searchable FAQ.
 - Accessible (WCAG 2.2 AA): axe-core checks the public pages in light and dark mode on every push.
 
 </details>

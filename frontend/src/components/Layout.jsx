@@ -200,6 +200,10 @@ export default function Layout() {
                 {t('Termeni')}
               </Link>
               {' · '}
+              <Link to="/intrebari" className="font-medium text-indigo-600 hover:underline">
+                {t('Intrebari frecvente')}
+              </Link>
+              {' · '}
               <Link to="/accesibilitate" className="font-medium text-indigo-600 hover:underline">
                 {t('Accesibilitate')}
               </Link>

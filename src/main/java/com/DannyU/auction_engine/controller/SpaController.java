@@ -33,7 +33,7 @@ public class SpaController {
     }
 
     @GetMapping({"/login", "/register", "/forgot-password", "/reset-password", "/verify-email", "/sell", "/account", "/admin",
-            "/users/{username}", "/despre", "/confidentialitate", "/termeni", "/accesibilitate", "/transparenta", "/status", "/aplicatie", "/campanii", "/pentru-tine", "/campanii/{slug}", "/clasament", "/piata", "/colectii/{id}", "/compara", "/live", "/live/nou", "/live/{id}"})
+            "/users/{username}", "/despre", "/confidentialitate", "/termeni", "/accesibilitate", "/transparenta", "/status", "/aplicatie", "/intrebari", "/campanii", "/pentru-tine", "/campanii/{slug}", "/clasament", "/piata", "/colectii/{id}", "/compara", "/live", "/live/nou", "/live/{id}"})
     public String forwardToReact() {
         return "forward:/index.html";
     }

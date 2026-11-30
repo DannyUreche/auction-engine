@@ -10,6 +10,7 @@ const EN = {
   'Intra': 'Log in',
   'Cont nou': 'Sign up',
   'Reduceri': 'Deals',
+  'Intrebari frecvente': 'FAQ',
   '{n} oameni pe site': '{n} people on the site',
   'Pentru tine': 'For you',
   'Vezi tot': 'See all',
