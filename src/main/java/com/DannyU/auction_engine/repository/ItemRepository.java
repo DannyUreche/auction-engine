@@ -19,6 +19,8 @@ public interface ItemRepository extends JpaRepository<Item, Integer> {
     // Licitatiile deschise, cele care se termina mai repede primele
     List<Item> findByActiveTrueOrderByEndTimeAsc();
 
+    org.springframework.data.domain.Page<Item> findByActiveTrue(org.springframework.data.domain.Pageable pageable);
+
     // Obiectele puse la licitatie de un utilizator, cele mai noi primele
     List<Item> findBySellerUsernameOrderByIdDesc(String username);
 

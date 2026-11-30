@@ -112,4 +112,9 @@ public class AiSearchService {
             times.addLast(now);
         }
     }
+
+    @org.springframework.scheduling.annotation.Scheduled(fixedRate = 900_000)
+    public void forgetQuietUsers() {
+        RateWindows.forgetIdle(requests, 3_600_000);
+    }
 }

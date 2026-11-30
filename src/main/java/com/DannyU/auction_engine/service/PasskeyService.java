@@ -34,6 +34,7 @@ public class PasskeyService {
     private final AuthService authService;
     private final String rpId;
     private final Set<String> origins;
+    static final int MAX_OPEN_CHALLENGES = 5000;
     private final Map<String, Challenge> challenges = new ConcurrentHashMap<>();
 
     private record Challenge(byte[] value, String username, long expiresAt) {
@@ -170,6 +171,10 @@ public class PasskeyService {
     private String newChallenge(String username) {
         long now = System.currentTimeMillis();
         challenges.values().removeIf(challenge -> challenge.expiresAt() < now);
+        // Login options are public: cap the open challenges so nobody can fill the memory with them
+        if (challenges.size() >= MAX_OPEN_CHALLENGES) {
+            throw new IllegalArgumentException("Prea multe cereri de autentificare chiar acum. Incearca din nou peste un minut.");
+        }
         byte[] value = new byte[32];
         RANDOM.nextBytes(value);
         String id = UUID.randomUUID().toString();

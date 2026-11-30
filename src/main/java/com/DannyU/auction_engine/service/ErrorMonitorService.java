@@ -131,4 +131,10 @@ public class ErrorMonitorService {
             throw new IllegalStateException(e);
         }
     }
+
+    // Forget the per-IP report counters of clients that went quiet (see RateWindows)
+    @org.springframework.scheduling.annotation.Scheduled(fixedRate = 300_000)
+    public void forgetQuietClients() {
+        RateWindows.forgetIdle(clientReports, 60_000);
+    }
 }

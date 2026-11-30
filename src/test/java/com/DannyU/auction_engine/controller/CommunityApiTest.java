@@ -117,8 +117,14 @@ class CommunityApiTest {
         mockMvc.perform(get("/api/push/public-key"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.publicKey").value(org.hamcrest.Matchers.matchesPattern("[A-Za-z0-9_-]{87}")));
-        String subscription = "{\"endpoint\": \"https://push.example/" + UUID.randomUUID() + "\", \"keys\": {\"p256dh\": \"cheie\", \"auth\": \"secret\"}}";
+        String subscription = "{\"endpoint\": \"https://fcm.googleapis.com/fcm/send/" + UUID.randomUUID() + "\", \"keys\": {\"p256dh\": \"cheie\", \"auth\": \"secret\"}}";
         post("/api/push/subscribe", user, subscription).andExpect(status().isNoContent());
+        // The server posts to the endpoint: only real browser push services, never internal addresses (SSRF)
+        for (String endpoint : new String[]{"http://localhost:8080/actuator", "https://169.254.169.254/latest", "https://fcm.googleapis.com.evil.ro/x",
+                "https://push.example/abc"}) {
+            post("/api/push/subscribe", user, "{\"endpoint\": \"" + endpoint + "\", \"keys\": {\"p256dh\": \"cheie\", \"auth\": \"secret\"}}")
+                    .andExpect(status().isBadRequest());
+        }
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/push/subscribe")
                 .contentType(MediaType.APPLICATION_JSON).content(subscription)).andExpect(status().isUnauthorized());
     }

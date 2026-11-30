@@ -55,6 +55,9 @@ public class ImageStorageService {
 
         ImageType type = detectType(data)
                 .orElseThrow(() -> new IllegalArgumentException("Fisierul trebuie sa fie o imagine JPG, PNG, WebP sau GIF!"));
+        if (!ImageDimensions.acceptable(data)) {
+            throw new IllegalArgumentException("Imaginea este prea mare (maxim 10000 x 10000 pixeli, 40 de megapixeli) sau nu poate fi citita!");
+        }
 
         ItemImage image = new ItemImage();
         image.setFilename(UUID.randomUUID() + "." + type.extension);

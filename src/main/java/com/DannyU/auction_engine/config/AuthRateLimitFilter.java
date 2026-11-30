@@ -42,6 +42,10 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         long now = System.currentTimeMillis();
+        // Many different addresses in a short time (X-Forwarded-For can be made up): clean up now, not in 5 minutes
+        if (requests.size() > 50_000) {
+            forgetOldClients();
+        }
         Deque<Long> times = requests.computeIfAbsent(clientIp(request), ip -> new ArrayDeque<>());
         long retryAfterSeconds;
         synchronized (times) {

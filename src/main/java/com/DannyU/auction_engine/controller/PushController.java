@@ -50,8 +50,8 @@ public class PushController {
 
     @io.swagger.v3.oas.annotations.Operation(summary = "Dezaboneaza browserul")
     @PostMapping("/unsubscribe")
-    public ResponseEntity<Void> unsubscribe(@Valid @RequestBody EndpointRequest request) {
-        pushNotificationService.unsubscribe(request.endpoint());
+    public ResponseEntity<Void> unsubscribe(@Valid @RequestBody EndpointRequest request, Authentication authentication) {
+        pushNotificationService.unsubscribe(request.endpoint(), authentication.getName());
         return ResponseEntity.noContent().build();
     }
 }

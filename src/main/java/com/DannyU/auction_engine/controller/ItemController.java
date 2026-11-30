@@ -114,10 +114,12 @@ public class ItemController {
         return item;
     }
 
-    @io.swagger.v3.oas.annotations.Operation(summary = "Toate obiectele")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Toate obiectele, pe pagini (cele mai noi primele, maxim 100)")
+    // Paged (it used to return every item ever listed: close to 1 MB with the demo data, and unbounded)
     @GetMapping
-    public List<Item> getAllItems() {
-        return itemRepository.findAll();
+    public List<Item> getAllItems(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
+        return itemRepository.findAll(org.springframework.data.domain.PageRequest.of(Math.max(0, page), Math.max(1, Math.min(100, size)),
+                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "id"))).getContent();
     }
 
     // Dupa vanzare, vanzatorul si castigatorul isi vad unul altuia datele de contact (si nimeni altcineva)
@@ -213,10 +215,12 @@ public class ItemController {
     }
 
     // Doar licitatiile inca deschise
-    @io.swagger.v3.oas.annotations.Operation(summary = "Licitatiile active (fara pagini)")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Licitatiile active, pe pagini (cele care se termina primele, maxim 200)")
+    // Paged, ending soonest first (the home page uses /search; this stays for API clients)
     @GetMapping("/active")
-    public List<Item> getActiveItems() {
-        return itemRepository.findByActiveTrueOrderByEndTimeAsc();
+    public List<Item> getActiveItems(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "100") int size) {
+        return itemRepository.findByActiveTrue(org.springframework.data.domain.PageRequest.of(Math.max(0, page), Math.max(1, Math.min(200, size)),
+                org.springframework.data.domain.Sort.by("endTime"))).getContent();
     }
 
     // Obiectele puse la licitatie de utilizatorul logat

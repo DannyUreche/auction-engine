@@ -73,8 +73,28 @@ public class PushNotificationService {
         return publicKey;
     }
 
+    // The server sends a request to every saved endpoint, so it must be a real browser push service - otherwise anyone
+    // could make the server call internal addresses (SSRF). Chrome/Edge/Opera/Samsung use FCM, Firefox Mozilla's
+    // service, Safari Apple's, old Edge Windows' WNS.
+    static final java.util.List<String> PUSH_HOSTS = java.util.List.of("fcm.googleapis.com", "android.googleapis.com",
+            ".push.services.mozilla.com", ".push.apple.com", ".notify.windows.com");
+
+    static boolean isPushServiceUrl(String endpoint) {
+        try {
+            java.net.URI uri = new java.net.URI(endpoint);
+            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(java.util.Locale.ROOT);
+            return "https".equals(uri.getScheme()) && uri.getPort() == -1 && uri.getUserInfo() == null
+                    && PUSH_HOSTS.stream().anyMatch(allowed -> allowed.startsWith(".") ? host.endsWith(allowed) : host.equals(allowed));
+        } catch (java.net.URISyntaxException e) {
+            return false;
+        }
+    }
+
     @Transactional
     public void subscribe(User user, String endpoint, String p256dh, String auth) {
+        if (endpoint == null || endpoint.length() > 1000 || !isPushServiceUrl(endpoint)) {
+            throw new IllegalArgumentException("Adresa de notificari a browserului nu este valida.");
+        }
         PushSubscription subscription = subscriptionRepository.findByEndpoint(endpoint).orElseGet(PushSubscription::new);
         subscription.setUser(user);
         subscription.setEndpoint(endpoint);
@@ -83,9 +103,12 @@ public class PushNotificationService {
         subscriptionRepository.save(subscription);
     }
 
+    // Only your own subscription (anyone could otherwise switch off someone else's notifications)
     @Transactional
-    public void unsubscribe(String endpoint) {
-        subscriptionRepository.findByEndpoint(endpoint).ifPresent(subscriptionRepository::delete);
+    public void unsubscribe(String endpoint, String username) {
+        subscriptionRepository.findByEndpoint(endpoint)
+                .filter(subscription -> subscription.getUser().getUsername().equals(username))
+                .ifPresent(subscriptionRepository::delete);
     }
 
     @Async

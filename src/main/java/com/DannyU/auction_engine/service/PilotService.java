@@ -73,7 +73,7 @@ public class PilotService {
                 .setParameter("kind", cleanKind)
                 .setParameter("rating", rating)
                 .setParameter("message", text)
-                .setParameter("path", trim(path == null || path.isBlank() ? "/" : path, 200))
+                .setParameter("path", sitePath(path))
                 .setParameter("browser", browser(userAgent))
                 .executeUpdate();
     }
@@ -195,6 +195,13 @@ public class PilotService {
         return browser + " / " + system;
     }
 
+    // Only a path on this site: the admin page shows it as a link, so it must not lead to another site
+    static String sitePath(String path) {
+        String value = path == null ? "" : path.trim();
+        boolean internal = value.startsWith("/") && !value.startsWith("//") && !value.contains("\\") && !value.contains("://");
+        return internal ? trim(value, 200) : "/";
+    }
+
     private static String trim(String text, int max) {
         String value = text.trim();
         return value.length() > max ? value.substring(0, max) : value;
@@ -202,5 +209,11 @@ public class PilotService {
 
     private static LocalDateTime toTime(Object value) {
         return value instanceof java.sql.Timestamp ts ? ts.toLocalDateTime() : (LocalDateTime) value;
+    }
+
+    // The feedback limiter is keyed by user or IP (public endpoint): drop the quiet keys
+    @org.springframework.scheduling.annotation.Scheduled(fixedRate = 300_000)
+    public void forgetQuietSenders() {
+        RateWindows.forgetIdle(recent, 60_000);
     }
 }

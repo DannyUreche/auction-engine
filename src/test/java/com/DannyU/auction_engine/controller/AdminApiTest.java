@@ -203,14 +203,14 @@ class AdminApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items").value(106));
         // The catalog fills every category with 10 listings (one of them already sold), each with photos and a description
+        // (checked in the database: the public list endpoints are paged)
+        java.util.List<Item> demoActive = itemRepository.findByActiveTrueOrderByEndTimeAsc().stream()
+                .filter(item -> item.getSeller().getUsername().startsWith("demo_")).toList();
         for (Category category : Category.values()) {
-            mockMvc.perform(get("/api/items/active"))
-                    .andExpect(jsonPath("$[?(@.category == '" + category.name() + "' && @.seller.username =~ /demo_.*/)]",
-                            hasSize(greaterThanOrEqualTo(9))));
+            assertThat(demoActive.stream().filter(item -> item.getCategory() == category).count()).isGreaterThanOrEqualTo(9);
         }
-        mockMvc.perform(get("/api/items/active"))
-                .andExpect(jsonPath("$[?(@.seller.username =~ /demo_.*/ && @.imageUrl == null)]", hasSize(0)))
-                .andExpect(jsonPath("$[?(@.auctionType == 'DUTCH' && @.seller.username =~ /demo_.*/)]", hasSize(9)));
+        assertThat(demoActive).noneMatch(item -> item.getImageUrl() == null);
+        assertThat(demoActive.stream().filter(item -> item.getAuctionType() == com.DannyU.auction_engine.entity.AuctionType.DUTCH)).hasSize(9);
         mockMvc.perform(get("/api/users/demo_ana/profile"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").doesNotExist());

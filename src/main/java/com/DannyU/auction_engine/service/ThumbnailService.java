@@ -58,6 +58,10 @@ public class ThumbnailService {
     }
 
     static byte[] resize(byte[] original) {
+        // Pictures stored before the upload check could still be oversized: never decode those (the original is served)
+        if (!ImageDimensions.acceptable(original)) {
+            return null;
+        }
         try {
             BufferedImage source = ImageIO.read(new ByteArrayInputStream(original));
             if (source == null) {

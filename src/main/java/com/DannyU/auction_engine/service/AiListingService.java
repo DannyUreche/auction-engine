@@ -168,4 +168,9 @@ public class AiListingService {
     static String categoryCodes() {
         return Arrays.stream(Category.values()).map(Enum::name).collect(Collectors.joining(", "));
     }
+
+    @org.springframework.scheduling.annotation.Scheduled(fixedRate = 900_000)
+    public void forgetQuietUsers() {
+        RateWindows.forgetIdle(requests, 3_600_000);
+    }
 }
