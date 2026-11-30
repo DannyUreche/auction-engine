@@ -30,7 +30,7 @@ the winner and open the order; buyers and sellers hear about everything in the a
 |---|---|
 | **176** REST endpoints, all documented in Swagger | **48** Flyway database migrations |
 | **171** backend integration tests on a real PostgreSQL | **44** frontend unit tests + **9** browser tests (Playwright) |
-| **0** chart, animation or 3D libraries: plain SVG, CSS and canvas | Security scan (OWASP ZAP) + CodeQL on every push |
+| **0** chart, animation or 3D libraries: plain SVG, CSS and canvas | Security scan (OWASP ZAP), CodeQL and Lighthouse on every push |
 
 ## Screenshots
 
@@ -66,8 +66,8 @@ the winner and open the order; buyers and sellers hear about everything in the a
   seller is paid on delivery confirmation. Disputes, automatic deadlines and Stripe test top-ups are included.
 - **Built to be run.** A public status page with uptime from per-minute self-checks and an external monitor that
   opens a GitHub issue on downtime. Errors from the server and from browsers are grouped for the admins.
-  Prometheus metrics, strict security headers (CSP without inline scripts) and an OWASP ZAP baseline scan in CI
-  complete it.
+  Prometheus metrics, strict security headers (CSP without inline scripts), an OWASP ZAP baseline scan and a
+  Lighthouse audit in CI (accessibility, best practices and SEO at 100, layout shift 0) complete it.
 
 ## Features
 
@@ -188,7 +188,7 @@ flowchart LR
 | Frontend | React 19, React Router, Vite, Tailwind CSS v4, plain JavaScript |
 | Real time | Server-Sent Events, WebRTC (peer-to-peer video), Web Push (VAPID) |
 | Tests | JUnit + MockMvc on a real database, Vitest, Playwright, axe-core, JaCoCo coverage |
-| Delivery | GitHub Actions (tests, ZAP, CodeQL, Dependabot), Docker, Render |
+| Delivery | GitHub Actions (tests, ZAP, CodeQL, Lighthouse, Dependabot), Docker, Render |
 
 <details>
 <summary><b>Project structure</b></summary>

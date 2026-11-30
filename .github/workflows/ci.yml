@@ -4,6 +4,8 @@
 # 3. e2e: aplicatia pornita complet + teste Playwright in browser (dupa ce trec testele backend)
 # 4. securitate: aplicatia ca in productie (interfata inclusa in jar) scanata cu OWASP ZAP; orice avertisment
 #    nou (in afara celor acceptate, cu motiv, in .zap/rules.tsv) opreste build-ul
+# 5. lighthouse: aceeasi aplicatie masurata cu Lighthouse pe mobil (performanta, accesibilitate, bune practici, SEO);
+#    pragurile sunt in .lighthouserc.json, scorurile apar in sumarul rularii
 # Procentele de acoperire a codului apar in sumarul fiecarei rulari (JaCoCo si Vitest).
 name: Teste
 
@@ -185,4 +187,66 @@ jobs:
           name: raport-zap
           path: |
             zap/zap-report.html
+            backend.log
+
+  lighthouse:
+    name: Lighthouse (performanta, accesibilitate, SEO)
+    needs: backend
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: auction_db
+          POSTGRES_USER: admin
+          POSTGRES_PASSWORD: password
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U admin -d auction_db"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Aplicatia ca in productie
+        run: |
+          (cd frontend && npm ci && npm run build)
+          mkdir -p src/main/resources/static && cp -r frontend/dist/* src/main/resources/static/
+          chmod +x mvnw && ./mvnw -B -q package -DskipTests
+          nohup java -jar target/*.jar > backend.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:8080/api/health && exit 0; sleep 2; done
+          cat backend.log; exit 1
+      - name: Lighthouse
+        run: npx -y @lhci/cli@0.15 autorun
+      - name: Scoruri in sumar
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, json
+          print("### Lighthouse (mobil)")
+          print()
+          print("| Pagina | Performanta | Accesibilitate | Bune practici | SEO | CLS |")
+          print("|---|---|---|---|---|---|")
+          for f in sorted(glob.glob(".lighthouseci/lhr-*.json")):
+              r = json.load(open(f))
+              c = {k: round(v["score"] * 100) for k, v in r["categories"].items()}
+              path = r["finalDisplayedUrl"].replace("http://localhost:8080", "") or "/"
+              cls = r["audits"]["cumulative-layout-shift"]["displayValue"]
+              print(f"| `{path}` | {c['performance']} | {c['accessibility']} | {c['best-practices']} | {c['seo']} | {cls} |")
+          PY
+      - name: Rapoarte Lighthouse
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: raport-lighthouse
+          path: |
+            lighthouse/
             backend.log

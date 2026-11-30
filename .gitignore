@@ -54,3 +54,7 @@ load-test/reports/
 
 ### Local OWASP ZAP runs (CI writes its report to zap/) ###
 zap/
+
+### Lighthouse CI output ###
+.lighthouseci/
+lighthouse/
