@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { transitionClick } from '../viewTransition.js'
+import { ScrollProgress, useRevealObserver } from '../reveal.jsx'
 import { useAuth } from '../auth.jsx'
 import { useAuctionEvents } from '../events.jsx'
 import { formatPrice } from '../api.js'
@@ -51,6 +52,7 @@ export function Logo({ dark = false, compact = false }) {
 
 // Bara de sus + continutul paginii curente, peste fundalul animat
 export default function Layout() {
+  useRevealObserver()
   const { user, loading, logout } = useAuth()
   const location = useLocation()
   // Conexiunea live e una singura pe pagina (vezi events.jsx); aici doar ii afisam starea
@@ -73,6 +75,7 @@ export default function Layout() {
       >
         {t('Sari la continut')}
       </a>
+      <ScrollProgress />
       <Backdrop />
       <AuctionAmbience />
       <CompareTray />

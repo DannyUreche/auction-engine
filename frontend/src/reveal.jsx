@@ -1,0 +1,109 @@
+import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
+
+// Scroll storytelling. Any element with the attribute data-reveal fades and slides in the first time it scrolls into
+// view (class "revealed"); an optional style --reveal-delay staggers groups. One IntersectionObserver for the whole
+// app (useRevealObserver in Layout), which also picks up elements added later. With reduced motion, or without
+// IntersectionObserver, everything is simply visible.
+export function useRevealObserver() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const showAll = () => document.querySelectorAll('[data-reveal]:not(.revealed)').forEach((el) => el.classList.add('revealed'))
+    if (reduced || !('IntersectionObserver' in window)) {
+      showAll()
+      const mutations = new MutationObserver(showAll)
+      mutations.observe(document.body, { childList: true, subtree: true })
+      return () => mutations.disconnect()
+    }
+    const io = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return
+          entry.target.classList.add('revealed')
+          io.unobserve(entry.target)
+        }),
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
+    )
+    const watch = () => document.querySelectorAll('[data-reveal]:not(.revealed)').forEach((el) => io.observe(el))
+    watch()
+    const mutations = new MutationObserver(watch)
+    mutations.observe(document.body, { childList: true, subtree: true })
+    return () => {
+      io.disconnect()
+      mutations.disconnect()
+    }
+  }, [pathname])
+}
+
+// Has this element been seen yet? (for things that should start then, like a count-up). Returns a callback ref, so
+// it also works for elements that appear later (e.g. after data loads).
+export function useSeen(threshold = 0.3) {
+  const [element, setElement] = useState(null)
+  const [seen, setSeen] = useState(false)
+  useEffect(() => {
+    if (!element || seen) return
+    if (!('IntersectionObserver' in window)) {
+      setSeen(true)
+      return
+    }
+    const io = new IntersectionObserver(([entry]) => entry.isIntersecting && setSeen(true), { threshold })
+    io.observe(element)
+    return () => io.disconnect()
+  }, [element, seen, threshold])
+  return [setElement, seen]
+}
+
+// A heading whose letters rise one after another when its data-reveal parent (or itself) is revealed
+export function SplitText({ text, as: Tag = 'span', className = '', step = 28 }) {
+  let index = 0
+  return (
+    <Tag className={className} aria-label={text}>
+      {text.split(' ').map((word, w) => (
+        <span key={w} aria-hidden="true" className="inline-block whitespace-nowrap">
+          {[...word].map((char) => (
+            <span key={index} className="split-char" style={{ '--char-delay': `${index++ * step}ms` }}>
+              {char}
+            </span>
+          ))}
+          {w < text.split(' ').length - 1 && ' '}
+        </span>
+      ))}
+    </Tag>
+  )
+}
+
+// Thin gradient bar at the very top showing how far down the page you are
+export function ScrollProgress() {
+  const bar = useRef(null)
+  useEffect(() => {
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      if (bar.current) {
+        bar.current.style.transform = `scaleX(${max > 0 ? Math.min(1, window.scrollY / max) : 0})`
+        bar.current.style.opacity = max > 200 ? '1' : '0'
+      }
+    }
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      cancelAnimationFrame(frame)
+    }
+  }, [])
+  return (
+    <div
+      ref={bar}
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[3px] origin-left bg-gradient-to-r from-sky-400 via-indigo-500 to-fuchsia-500 transition-opacity"
+      style={{ transform: 'scaleX(0)' }}
+    />
+  )
+}

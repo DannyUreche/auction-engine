@@ -9,6 +9,7 @@ import FeaturedAuction from '../components/FeaturedAuction.jsx'
 import LiveNowBanner from '../components/LiveNowBanner.jsx'
 import CampaignBanner from '../components/CampaignBanner.jsx'
 import MarketPulse from '../components/MarketPulse.jsx'
+import HowItWorks from '../components/HowItWorks.jsx'
 import Recommendations from '../components/Recommendations.jsx'
 import { CategoryIcon, Icon } from '../components/icons.jsx'
 import { Alert, Button, CardSkeleton, EmptyState, Input, Select } from '../components/ui.jsx'
@@ -451,6 +452,8 @@ export default function Home() {
           </div>
         )}
       </div>
+
+      <HowItWorks />
     </div>
   )
 }

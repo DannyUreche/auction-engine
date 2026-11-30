@@ -47,8 +47,9 @@ export default function About() {
           {FEATURES.map((f, i) => (
             <div
               key={f.title}
-              style={{ animationDelay: `${i * 50}ms` }}
-              className="animate-fade-up rounded-2xl bg-white/85 p-5 ring-1 ring-slate-200/80 backdrop-blur transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-500/10"
+              data-reveal
+              style={{ '--reveal-delay': `${(i % 3) * 80}ms` }}
+              className="rounded-2xl bg-white/85 p-5 ring-1 ring-slate-200/80 backdrop-blur transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-500/10"
             >
               <div className="flex items-start justify-between gap-2">
                 <Icon name={f.icon} size={34} />
