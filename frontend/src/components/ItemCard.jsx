@@ -7,6 +7,7 @@ import Countdown from './Countdown.jsx'
 import ItemImage from './ItemImage.jsx'
 import { CompareToggle } from './CompareTray.jsx'
 import { useT } from '../i18n.jsx'
+import RollingPrice from './RollingPrice.jsx'
 import { themeOf, useDeals } from '../campaigns.js'
 
 // Cardul unui obiect din liste (pagina principala, contul meu, profil).
@@ -105,8 +106,8 @@ export default function ItemCard({ item, extra, index = 0 }) {
               {t(item.active ? (hasBids ? 'Oferta curenta' : 'Pret de pornire') : 'Pret final')}
             </p>
             {/* key = pretul: la o oferta noua elementul se recreeaza si animatia porneste din nou */}
-            <p key={item.currentPrice} className="origin-left animate-price-flash text-xl font-bold text-slate-900">
-              {formatPrice(item.currentPrice)}
+            <p className="text-xl font-bold text-slate-900">
+              <RollingPrice value={item.currentPrice} />
             </p>
           </div>
           <p className="min-w-0 truncate text-xs text-slate-500">

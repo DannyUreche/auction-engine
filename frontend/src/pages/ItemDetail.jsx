@@ -44,6 +44,8 @@ import { LiveBadge, useAuctionEvents } from '../events.jsx'
 import { WatchButton } from '../watchlist.jsx'
 import { useT } from '../i18n.jsx'
 import CampaignEnroll from '../components/CampaignEnroll.jsx'
+import RollingPrice from '../components/RollingPrice.jsx'
+import { BidChip, HeatGlow, UrgencyRing } from '../components/LiveBidPulse.jsx'
 import { themeOf, useDeals } from '../campaigns.js'
 
 export default function ItemDetail() {
@@ -89,10 +91,14 @@ export default function ItemDetail() {
 
   // Anti-sniping: daca finalul s-a mutat mai tarziu, anuntam prelungirea
   const previousEnd = useRef(null)
+  const [extendedAt, setExtendedAt] = useState(null)
+  const [lastBid, setLastBid] = useState(null)
+  const [priceBefore, setPriceBefore] = useState(null)
   useEffect(() => {
     if (!item) return
     if (previousEnd.current && item.active && parseDate(item.endTime) > parseDate(previousEnd.current)) {
       setNotice('Oferta de ultim moment: licitatia a fost prelungita cu 2 minute!')
+      setExtendedAt(Date.now())
     }
     previousEnd.current = item.endTime
   }, [item])
@@ -106,6 +112,10 @@ export default function ItemDetail() {
       return
     }
     load()
+    if (event.type === 'bid') {
+      setPriceBefore(item?.currentPrice ?? null)
+      setLastBid({ amount: event.amount, username: event.username, at: Date.now() })
+    }
     if (event.type === 'bid' && event.username !== user?.username) {
       setNotice(`Oferta noua: ${formatPrice(event.amount)} de la ${event.username}`)
     }
@@ -326,7 +336,9 @@ export default function ItemDetail() {
 
         {/* Pretul curent si formularul de licitare */}
         <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-          <Card>
+          <Card className="relative">
+            {item.active && item.auctionType !== 'DUTCH' && <HeatGlow endTime={item.endTime} />}
+            <BidChip bid={lastBid} previous={priceBefore} />
             <p className="text-xs font-medium tracking-wide text-slate-400 uppercase">
               {!item.active ? 'Pret final' : item.auctionType === 'DUTCH' ? 'Pret curent (scade)' : leadingBid ? 'Oferta curenta' : 'Pret de pornire'}
             </p>
@@ -334,9 +346,12 @@ export default function ItemDetail() {
               <LiveDutchPrice item={item} />
             ) : (
               /* key = pretul: la o oferta noua animatia porneste din nou */
-              <p key={item.currentPrice} className="mt-1 origin-left animate-price-flash text-4xl font-bold tracking-tight text-slate-900">
-                {formatPrice(item.currentPrice)}
-              </p>
+              <div className="mt-1 flex items-center justify-between gap-3">
+                <p className="text-4xl font-bold tracking-tight text-slate-900">
+                  <RollingPrice value={item.currentPrice} />
+                </p>
+                {item.started && <UrgencyRing endTime={item.endTime} active={item.active} />}
+              </div>
             )}
             {leadingBid && (
               <p className="mt-1 text-sm text-slate-500">
@@ -345,7 +360,15 @@ export default function ItemDetail() {
               </p>
             )}
             {item.active && (
-              <div className="mt-5">
+              <div className="relative mt-5">
+                {extendedAt && (
+                  <span
+                    key={extendedAt}
+                    className="stay-dark pointer-events-none absolute -top-4 left-1/2 z-10 -translate-x-1/2 animate-extend rounded-full bg-amber-500 px-3 py-1 text-xs font-black whitespace-nowrap text-slate-950 shadow-lg"
+                  >
+                    +2 min · prelungita
+                  </span>
+                )}
                 {!item.started && <p className="mb-2 text-xs font-medium text-indigo-600">{t('Licitatia incepe in')}</p>}
                 <CountdownTiles endTime={item.started ? item.endTime : item.startTime} />
               </div>

@@ -351,6 +351,23 @@ html:not(.dark) .bg-white\/95:not(.stay-dark, .stay-dark *) { --surface-alpha: 9
   50% { box-shadow: 0 0 0 8px rgb(99 102 241 / 0); }
 }
 
+/* ---------- Live auction (RollingPrice, LiveBidPulse) ---------- */
+/* Odometer digits: a 0-9 strip in a one-digit window, moved with a springy transform */
+.rolling-digit { display: inline-block; height: 1em; line-height: 1; overflow: hidden; vertical-align: top; font-variant-numeric: tabular-nums; }
+.rolling-digit > span { display: flex; flex-direction: column; transition: transform 0.9s cubic-bezier(0.2, 1.35, 0.3, 1); }
+.rolling-digit > span > span { height: 1em; }
+.animate-price-up, .animate-price-up-again { animation: price-up 1.1s ease-out; }
+.animate-price-up-again { animation-name: price-up-again; }
+@keyframes price-up { 0% { color: var(--color-emerald-500); text-shadow: 0 0 16px rgb(16 185 129 / 0.6); } 100% { color: inherit; text-shadow: none; } }
+@keyframes price-up-again { 0% { color: var(--color-emerald-500); text-shadow: 0 0 16px rgb(16 185 129 / 0.6); } 100% { color: inherit; text-shadow: none; } }
+.animate-heat { animation: heat 1.1s ease-in-out infinite; }
+@keyframes heat { 0%, 100% { box-shadow: 0 0 0 1px rgb(244 63 94 / 0.25); } 50% { box-shadow: 0 0 0 2px rgb(244 63 94 / 0.55), 0 0 36px rgb(244 63 94 / 0.35); } }
+.animate-bid-chip { animation: bid-chip 2.3s cubic-bezier(0.2, 1.2, 0.3, 1) forwards; }
+@keyframes bid-chip { 0% { opacity: 0; transform: translateY(14px) scale(0.85); } 14% { opacity: 1; transform: none; } 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14px); } }
+.animate-extend { animation: extend 2.6s cubic-bezier(0.2, 1.4, 0.3, 1) forwards; }
+@keyframes extend { 0% { opacity: 0; transform: translate(-50%, 8px) scale(0.6); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.08); } 25%, 80% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -10px); } }
+@media (prefers-reduced-motion: reduce) { .rolling-digit > span { transition: none; } }
+
 /* Accessibility (WCAG 2.2 AA, 4.5:1 for normal text): a few text shades are too light on the gray-blue cards in
    light mode and too dark on the dark surfaces. Only the text color changes; buttons and backgrounds keep the palette.
    Checked by e2e/accessibility.spec.js (axe-core). */
