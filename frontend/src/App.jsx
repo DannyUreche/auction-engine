@@ -5,14 +5,14 @@ import Layout from './components/Layout.jsx'
 import { Loading } from './components/ui.jsx'
 import Home from './pages/Home.jsx'
 import ItemDetail from './pages/ItemDetail.jsx'
-import ForgotPassword from './pages/ForgotPassword.jsx'
-import Login from './pages/Login.jsx'
-import Profile from './pages/Profile.jsx'
-import Register from './pages/Register.jsx'
-import ResetPassword from './pages/ResetPassword.jsx'
-import VerifyEmail from './pages/VerifyEmail.jsx'
 
 // Pages most visitors don't open are loaded on demand (smaller first download)
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword.jsx'))
+const Login = lazy(() => import('./pages/Login.jsx'))
+const Profile = lazy(() => import('./pages/Profile.jsx'))
+const Register = lazy(() => import('./pages/Register.jsx'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword.jsx'))
+const VerifyEmail = lazy(() => import('./pages/VerifyEmail.jsx'))
 const Account = lazy(() => import('./pages/Account.jsx'))
 const About = lazy(() => import('./pages/About.jsx'))
 const InstallApp = lazy(() => import('./pages/InstallApp.jsx'))

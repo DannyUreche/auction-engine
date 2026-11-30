@@ -35,7 +35,11 @@ export default function DotGridBackground() {
     containerRef.current.appendChild(canvas)
     const ctx = canvas.getContext('2d')
     const ratio = Math.min(window.devicePixelRatio || 1, 2)
-    const spacing = window.innerWidth < 640 ? 24 : 28
+    // Touch screens have no cursor to play with the grid and are often slower: fewer dots, fewer frames
+    const touch = !window.matchMedia('(hover: hover) and (pointer: fine)').matches
+    const spacing = touch ? 34 : window.innerWidth < 640 ? 24 : 28
+    const frameMs = 1000 / (touch ? 24 : 40)
+    let lastDraw = 0
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     let width = 0
@@ -99,7 +103,7 @@ export default function DotGridBackground() {
     // Dust: a few soft specks rising slowly and swaying
     const dust = reduceMotion
       ? []
-      : Array.from({ length: window.innerWidth < 640 ? 14 : 28 }, () => ({
+      : Array.from({ length: touch ? 10 : 28 }, () => ({
           x: Math.random() * window.innerWidth,
           y: Math.random() * window.innerHeight,
           r: 0.8 + Math.random() * 1.8,
@@ -132,6 +136,12 @@ export default function DotGridBackground() {
 
     let frame
     const draw = (now) => {
+      // A background doesn't need 60 frames per second: skip frames to leave the main thread to the page
+      if (now - lastDraw < frameMs) {
+        frame = requestAnimationFrame(draw)
+        return
+      }
+      lastDraw = now
       const isDark = darkRef.current
       const dt = Math.min(0.05, (now - lastTime) / 1000)
       lastTime = now

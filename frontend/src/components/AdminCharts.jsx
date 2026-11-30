@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useLayoutEffect } from 'react'
 import { api, formatPrice } from '../api.js'
 import { CategoryIcon } from './icons.jsx'
 import { Card } from './ui.jsx'
@@ -44,8 +44,10 @@ function ChartTitle({ title, subtitle }) {
 
 function useWidth() {
   const ref = useRef(null)
-  const [width, setWidth] = useState(500)
-  useEffect(() => {
+  const [width, setWidth] = useState(0)
+  // Measured before the first paint: a default width wider than a phone made the page jump sideways on mobile
+  useLayoutEffect(() => {
+    setWidth(ref.current.getBoundingClientRect().width)
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
     observer.observe(ref.current)
     return () => observer.disconnect()

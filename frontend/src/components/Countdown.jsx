@@ -3,13 +3,30 @@ import { parseDate, isEnglish } from '../api.js'
 import { Badge } from './ui.jsx'
 import { useT } from '../i18n.jsx'
 
-// Ora curenta, actualizata la fiecare secunda
+// The current time, updated every second. One shared clock for the whole page: dozens of countdowns (one per card)
+// used to run dozens of timers, each causing its own re-render; now they all tick together.
+const clockListeners = new Set()
+let clockTimer = null
+function subscribeClock(listener) {
+  clockListeners.add(listener)
+  if (!clockTimer) {
+    clockTimer = setInterval(() => {
+      const now = Date.now()
+      clockListeners.forEach((fn) => fn(now))
+    }, 1000)
+  }
+  return () => {
+    clockListeners.delete(listener)
+    if (clockListeners.size === 0) {
+      clearInterval(clockTimer)
+      clockTimer = null
+    }
+  }
+}
+
 export function useNow() {
   const [now, setNow] = useState(Date.now())
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(id)
-  }, [])
+  useEffect(() => subscribeClock(setNow), [])
   return now
 }
 

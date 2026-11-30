@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react'
 import { Link } from 'react-router'
 import { api, formatPrice } from '../api.js'
 import CountUp from '../components/CountUp.jsx'
@@ -166,8 +166,10 @@ function Chip({ active, onClick, children }) {
 
 function useWidth() {
   const ref = useRef(null)
-  const [width, setWidth] = useState(600)
-  useEffect(() => {
+  const [width, setWidth] = useState(0)
+  // Measured before the first paint: a default width wider than a phone made the page jump sideways on mobile
+  useLayoutEffect(() => {
+    setWidth(ref.current.getBoundingClientRect().width)
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
     observer.observe(ref.current)
     return () => observer.disconnect()

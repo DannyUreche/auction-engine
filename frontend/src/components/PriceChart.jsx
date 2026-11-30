@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useLayoutEffect } from 'react'
 import { formatDate, formatPrice } from '../api.js'
 
 const HEIGHT = 190
@@ -9,11 +9,13 @@ const PAD = { left: 64, right: 16, top: 16, bottom: 16 }
 // Lista "Istoricul ofertelor" de sub grafic contine aceleasi date sub forma de tabel.
 export default function PriceChart({ startPrice, bids }) {
   const boxRef = useRef(null)
-  const [width, setWidth] = useState(640)
+  const [width, setWidth] = useState(0)
   const [hover, setHover] = useState(null)
 
-  // Graficul se deseneaza la latimea reala a containerului (textul nu se deformeaza)
-  useEffect(() => {
+  // Graficul se deseneaza la latimea reala a containerului (textul nu se deformeaza). Measured before the first
+  // paint (layout effect): a default wider than a phone made the whole page jump sideways on mobile.
+  useLayoutEffect(() => {
+    setWidth(boxRef.current.getBoundingClientRect().width)
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
     observer.observe(boxRef.current)
     return () => observer.disconnect()

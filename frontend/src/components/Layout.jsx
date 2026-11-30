@@ -174,7 +174,7 @@ export default function Layout() {
       </header>
 
       {/* key: la schimbarea paginii, continutul apare cu o animatie scurta */}
-      <main id="continut" tabIndex={-1} key={location.pathname} className="mx-auto w-full max-w-6xl flex-1 animate-fade-in px-4 py-8 outline-none sm:px-6">
+      <main id="continut" tabIndex={-1} key={location.pathname} className="mx-auto min-h-svh w-full max-w-6xl flex-1 animate-fade-in px-4 py-8 outline-none sm:px-6">
         <Outlet />
       </main>
 

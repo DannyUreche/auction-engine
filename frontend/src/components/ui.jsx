@@ -95,7 +95,8 @@ export function Spinner({ small }) {
 
 export function Loading() {
   return (
-    <div className="flex justify-center py-20">
+    // Tall enough for a page, so the footer doesn't jump when the content arrives (layout shift)
+    <div className="flex min-h-[60vh] justify-center py-20">
       <Spinner />
     </div>
   )

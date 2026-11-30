@@ -410,7 +410,7 @@ html:not(.dark) .tilt-card.tilting .tilt-holo { opacity: 0.9; }
 
 /* ---------- Auction room (AuctionRoom.jsx) ---------- */
 .room-aurora { position: absolute; inset: -20%; filter: blur(70px); opacity: 0.85; }
-.room-aurora > span { position: absolute; width: 48%; height: 52%; border-radius: 50%; mix-blend-mode: screen; }
+.room-aurora > span { will-change: transform; position: absolute; width: 48%; height: 52%; border-radius: 50%; mix-blend-mode: screen; }
 .room-aurora > span:nth-child(1) { left: 2%; top: 8%; background: #4f46e5; animation: aurora-a 16s ease-in-out infinite alternate; }
 .room-aurora > span:nth-child(2) { right: 0; top: 18%; background: #c026d3; opacity: 0.7; animation: aurora-b 19s ease-in-out infinite alternate; }
 .room-aurora > span:nth-child(3) { left: 28%; bottom: -4%; background: #0891b2; opacity: 0.6; animation: aurora-c 13s ease-in-out infinite alternate; }
@@ -429,8 +429,12 @@ html:not(.dark) .tilt-card.tilting .tilt-holo { opacity: 0.9; }
 @media (prefers-reduced-motion: reduce) { .room-aurora > span { animation: none; } }
 
 /* ---------- Page background (Backdrop.jsx) ---------- */
+/* Animated decorative layers get their own GPU layer: a blurred element that moves is then rasterized once, not
+   repainted every frame */
+.animate-float, .animate-float-slow { will-change: transform; }
 /* A wide, very soft colour wheel turning slowly behind the floating blobs */
-.backdrop-aurora { translate: -50% -50%; border-radius: 50%; filter: blur(90px); opacity: 0.22; background: conic-gradient(from 0deg, #818cf8, #e879f9, #38bdf8, #a78bfa, #f0abfc, #818cf8); animation: backdrop-spin 90s linear infinite; }
+/* Sized and placed in viewport units (not % of the fixed container), so a scrollbar appearing never moves it */
+.backdrop-aurora { will-change: rotate; width: 140vmax; height: 140vmax; left: calc(50vw - 70vmax); top: calc(50vh - 70vmax); border-radius: 50%; filter: blur(90px); opacity: 0.22; background: conic-gradient(from 0deg, #818cf8, #e879f9, #38bdf8, #a78bfa, #f0abfc, #818cf8); animation: backdrop-spin 90s linear infinite; }
 html.dark .backdrop-aurora { opacity: 0.16; }
 @keyframes backdrop-spin { to { rotate: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .backdrop-aurora { animation: none; } }
