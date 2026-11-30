@@ -40,3 +40,17 @@ uploads/
 
 ### Load test reports (load-test/bid-storm.mjs) ###
 load-test/reports/
+
+### Secrets: environment files (Vite reads frontend/.env*), local overrides, keys and certificates ###
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+*.p12
+*.jks
+.claude/settings.local.json
+
+### Local OWASP ZAP runs (CI writes its report to zap/) ###
+zap/
