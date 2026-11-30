@@ -3,3 +3,6 @@
 10055	IGNORE	(CSP style-src unsafe-inline: React sets style attributes; scripts stay strict, no inline scripts)
 10109	IGNORE	(Modern Web Application: informational, the UI is a React single-page app)
 90004	IGNORE	(Cross-Origin-Embedder-Policy: require-corp would break Google sign-in and the Hugging Face model downloads)
+# Suspicious Comments on the minified bundles only: their one-line code holds URLs like "//github.com/..." inside
+# strings, so ZAP reads the rest of the line (any word such as BUG) as a comment. HTML, SVG and other files stay checked.
+10027	OUTOFSCOPE	.*/assets/.*\.js$
