@@ -8,6 +8,7 @@ import ItemImage from './ItemImage.jsx'
 import { CompareToggle } from './CompareTray.jsx'
 import { useT } from '../i18n.jsx'
 import RollingPrice from './RollingPrice.jsx'
+import { transitionClick } from '../viewTransition.js'
 import { themeOf, useDeals } from '../campaigns.js'
 
 const tiltAllowed = () =>
@@ -58,6 +59,12 @@ export default function ItemCard({ item, extra, index = 0 }) {
   return (
     <Link
       to={`/items/${item.id}`}
+      // The photo and the name fly into their place on the item page (View Transitions); the page shows the card's
+      // data at once (state.preview) so there is something to fly to, then loads the rest
+      onClick={transitionClick(navigate, `/items/${item.id}`, { state: { preview: item } }, (event) => [
+        [event.currentTarget.querySelector('.tilt-photo'), 'vt-photo'],
+        [event.currentTarget.querySelector('[data-vt-title]'), 'vt-title'],
+      ])}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{ animationDelay: `${Math.min(index, 11) * 60}ms` }}
@@ -112,7 +119,7 @@ export default function ItemCard({ item, extra, index = 0 }) {
             </span>
           )}
         </p>
-        <h3 className="mt-0.5 line-clamp-1 font-semibold text-slate-900 transition group-hover:text-indigo-600">{item.name}</h3>
+        <h3 data-vt-title className="mt-0.5 line-clamp-1 font-semibold text-slate-900 transition group-hover:text-indigo-600">{item.name}</h3>
         <p className="mt-1 line-clamp-2 min-h-10 text-sm text-slate-500">{item.description || t('Fara descriere')}</p>
 
         <div className="mt-4 flex items-end justify-between gap-3 border-t border-slate-100 pt-4">

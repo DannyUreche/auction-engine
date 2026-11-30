@@ -54,8 +54,13 @@ export default function ItemDetail() {
   const { user } = useAuth()
   const categories = useCategories()
   // Mesaj venit de pe pagina "Vinde un obiect" (ex: imaginea nu s-a putut incarca)
-  const warning = useLocation().state?.warning
-  const [item, setItem] = useState(null)
+  const location = useLocation()
+  const warning = location.state?.warning
+  // Coming from a card: show its data at once (the photo morphs into place), the full data loads right after
+  const [item, setItem] = useState(() => {
+    const preview = location.state?.preview
+    return preview && String(preview.id) === String(id) ? preview : null
+  })
   const [bids, setBids] = useState([])
   const [error, setError] = useState('')
 
@@ -208,7 +213,9 @@ export default function ItemDetail() {
               )}
             </div>
             <div className="mt-3 flex items-start justify-between gap-4">
-              <h1 className="min-w-0 text-3xl font-bold tracking-tight break-words text-slate-900">{item.name}</h1>
+              <h1 style={{ viewTransitionName: 'vt-title' }} className="min-w-0 text-3xl font-bold tracking-tight break-words text-slate-900">
+                {item.name}
+              </h1>
               <WatchButton item={item} large />
             </div>
             <p className="mt-4 whitespace-pre-line text-slate-600">{item.description || 'Fara descriere.'}</p>
@@ -462,7 +469,13 @@ function Gallery({ item, isSeller, onChange }) {
     <div>
       <div className="relative overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
         {urls.length > 0 ? (
-          <img data-main-image src={urls[current]} alt={item.name} className="aspect-[16/10] w-full bg-slate-100 object-contain" />
+          <img
+            data-main-image
+            src={urls[current]}
+            alt={item.name}
+            style={{ viewTransitionName: 'vt-photo' }}
+            className="aspect-[16/10] w-full bg-slate-100 object-contain"
+          />
         ) : (
           <ItemImage item={item} full className="aspect-[16/10] w-full" />
         )}

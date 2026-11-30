@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { transitionClick } from '../viewTransition.js'
 import { useAuth } from '../auth.jsx'
 import { useAuctionEvents } from '../events.jsx'
 import { formatPrice } from '../api.js'
@@ -13,11 +14,14 @@ import NotificationBell from './NotificationBell.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
 import { LanguageToggle, useT } from '../i18n.jsx'
 
+// Header links switch pages with a short cross-fade (the header itself stays put: view-transition-name site-header)
 function NavItem({ to, children }) {
+  const navigate = useNavigate()
   return (
     <NavLink
       to={to}
       end
+      onClick={transitionClick(navigate, to)}
       className={({ isActive }) =>
         `relative rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition ${
           isActive
@@ -74,7 +78,7 @@ export default function Layout() {
       <CompareTray />
       <FeedbackButton />
 
-      <header className="sticky top-0 z-20 border-b border-white/60 bg-white/60 backdrop-blur-xl">
+      <header style={{ viewTransitionName: 'site-header' }} className="sticky top-0 z-20 border-b border-white/60 bg-white/60 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
           <Link to="/" aria-label="Licitatii.live - pagina principala">
             <Logo compact />

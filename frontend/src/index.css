@@ -381,6 +381,16 @@ html:not(.dark) .bg-white\/95:not(.stay-dark, .stay-dark *) { --surface-alpha: 9
 html:not(.dark) .tilt-holo { mix-blend-mode: soft-light; }
 html:not(.dark) .tilt-card.tilting .tilt-holo { opacity: 0.9; }
 
+/* ---------- Page transitions (viewTransition.js) ---------- */
+::view-transition-old(root) { animation: vt-out 0.22s ease-in both; }
+::view-transition-new(root) { animation: vt-in 0.38s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+::view-transition-group(vt-photo), ::view-transition-group(vt-title) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.2, 0.9, 0.2, 1); }
+::view-transition-group(site-header) { animation: none; }
+::view-transition-image-pair(vt-photo) { isolation: auto; }
+::view-transition-old(vt-photo), ::view-transition-new(vt-photo) { height: 100%; object-fit: cover; mix-blend-mode: normal; }
+@keyframes vt-out { to { opacity: 0; transform: scale(0.985); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
+
 /* Accessibility (WCAG 2.2 AA, 4.5:1 for normal text): a few text shades are too light on the gray-blue cards in
    light mode and too dark on the dark surfaces. Only the text color changes; buttons and backgrounds keep the palette.
    Checked by e2e/accessibility.spec.js (axe-core). */
