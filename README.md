@@ -272,6 +272,24 @@ jar and runs that; Spring serves the UI and forwards app routes to `index.html`.
 `main`, the database runs on Neon, and a GitHub Actions job pings the site every 10 minutes (keeping the free instance
 awake and opening an issue if it stops answering).
 
+### Backups
+
+[`backup.yml`](.github/workflows/backup.yml) runs every night (and on demand from the Actions tab). It dumps the Neon
+database with the server's own PostgreSQL version, restores the dump into a throwaway PostgreSQL and compares the
+Flyway version and row counts with production, then encrypts it with AES-256 and keeps it as a workflow artifact for
+30 days. The repository is public, so only the encrypted file leaves the runner. Secrets needed:
+`NEON_DATABASE_URL` (`postgres://user:password@<direct host>/neondb?sslmode=require`) and `BACKUP_PASSPHRASE`.
+
+To restore, download the artifact from the run, then:
+
+```bash
+gpg --decrypt --output db.dump auction-db-YYYY-MM-DD.dump.gpg       # asks for BACKUP_PASSPHRASE
+pg_restore --clean --if-exists --no-owner --no-privileges -d "<target postgres:// URL>" db.dump
+```
+
+Restore into a new Neon branch or database first and point `DATABASE_URL` at it only after checking it; Neon's own
+point-in-time restore covers the last hours as well.
+
 ## Credits
 
 County outlines of Romania from [@svg-maps/romania](https://github.com/VictorCazanave/svg-maps) by Popa Ioan Alexandru,

@@ -1,0 +1,115 @@
+# Daily backup of the production database (Neon).
+#   1. pg_dump with the same PostgreSQL major version as the server (custom format, compressed)
+#   2. restore into a throwaway PostgreSQL and compare the Flyway version and row counts with production,
+#      so a backup that can't be restored fails the run instead of being discovered on the bad day
+#   3. encrypt with AES-256 (gpg) and keep it as an artifact for 30 days: the repository is public and
+#      the dump holds user data, so only the encrypted file ever leaves the runner
+# Needs the secrets NEON_DATABASE_URL (postgres://user:password@<direct host>/neondb?sslmode=require, not -pooler)
+# and BACKUP_PASSPHRASE; without them the run only writes a note in the summary. Restore steps: README "Backups".
+name: Backup baza de date
+
+on:
+  schedule:
+    - cron: '17 2 * * *' # every night, 04:17/05:17 Romanian time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Backup criptat + test de restaurare
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DB_URL: ${{ secrets.NEON_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Verifica secretele
+        id: secrets
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "### Backup oprit" >> "$GITHUB_STEP_SUMMARY"
+            echo "Adauga secretele \`NEON_DATABASE_URL\` si \`BACKUP_PASSPHRASE\` (Settings -> Secrets and variables -> Actions)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Versiunea serverului
+        if: steps.secrets.outputs.enabled == 'true'
+        run: |
+          # pg_dump must be at least as new as the server: read its major version with any client first
+          num=$(docker run --rm -e DB_URL postgres:17-alpine psql "$DB_URL" -Atc "show server_version_num")
+          major=$((num / 10000))
+          echo "PG_IMAGE=postgres:${major}-alpine" >> "$GITHUB_ENV"
+          echo "Server PostgreSQL ${major}"
+
+      - name: pg_dump
+        if: steps.secrets.outputs.enabled == 'true'
+        run: |
+          mkdir -p work
+          docker run --rm -e DB_URL -v "$PWD/work:/work" "$PG_IMAGE" \
+            pg_dump --format=custom --compress=9 --no-owner --no-privileges --file=/work/db.dump "$DB_URL"
+          ls -l work/db.dump
+
+      - name: Test de restaurare
+        if: steps.secrets.outputs.enabled == 'true'
+        run: |
+          docker run -d --name restore -e POSTGRES_PASSWORD=restore -e POSTGRES_DB=restore -v "$PWD/work:/work" "$PG_IMAGE" >/dev/null
+          for i in $(seq 1 30); do docker exec restore pg_isready -h 127.0.0.1 -U postgres -d restore >/dev/null 2>&1 && break; sleep 1; done
+          # Neon-only objects (roles, extensions owned by the platform) may log harmless errors; the checks below decide
+          docker exec restore pg_restore --no-owner --no-privileges -U postgres -d restore /work/db.dump 2> work/restore.log || true
+          if [ -s work/restore.log ]; then echo "::warning::pg_restore a raportat erori (vezi log-ul de mai jos)"; cat work/restore.log; fi
+
+          query='select (select max(version::int) from flyway_schema_history where success),
+                        (select count(*) from users), (select count(*) from items),
+                        (select count(*) from bids), (select count(*) from orders)'
+          prod=$(docker run --rm -e DB_URL "$PG_IMAGE" psql "$DB_URL" -AtF' ' -c "$query")
+          copy=$(docker exec restore psql -U postgres -d restore -AtF' ' -c "$query")
+          read -r pv pu pi pb po <<< "$prod"
+          read -r cv cu ci cb co <<< "$copy"
+          {
+            echo "### Backup $(date -u +%Y-%m-%d)"
+            echo ""
+            echo "| | Productie | Copie restaurata |"
+            echo "|---|---|---|"
+            echo "| Migrare Flyway | V$pv | V$cv |"
+            echo "| Utilizatori | $pu | $cu |"
+            echo "| Obiecte | $pi | $ci |"
+            echo "| Oferte | $pb | $cb |"
+            echo "| Comenzi | $po | $co |"
+            echo ""
+            echo "Marime arhiva: $(du -h work/db.dump | cut -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          docker rm -f restore >/dev/null
+
+          # the dump is a snapshot taken a moment before the counts: the copy may be a little behind, never ahead
+          [ -n "$cv" ] && [ "$cv" = "$pv" ] || { echo "::error::Versiunea Flyway difera ($cv vs $pv)"; exit 1; }
+          for pair in "$cu:$pu" "$ci:$pi" "$cb:$pb" "$co:$po"; do
+            c=${pair%%:*}; p=${pair##*:}
+            [ -n "$c" ] && [ "$c" -le "$p" ] && [ $((p - c)) -le $((p / 20 + 5)) ] || { echo "::error::Numar de randuri suspect ($c vs $p)"; exit 1; }
+          done
+
+      - name: Criptare
+        if: steps.secrets.outputs.enabled == 'true'
+        run: |
+          name="auction-db-$(date -u +%Y-%m-%d).dump.gpg"
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 --output "$name" work/db.dump <<< "$BACKUP_PASSPHRASE"
+          rm -rf work
+          echo "BACKUP_FILE=$name" >> "$GITHUB_ENV"
+
+      - name: Pastreaza 30 de zile
+        if: steps.secrets.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ github.run_id }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
