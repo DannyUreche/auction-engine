@@ -11,6 +11,7 @@ import CampaignBanner from '../components/CampaignBanner.jsx'
 import MarketPulse from '../components/MarketPulse.jsx'
 import HowItWorks from '../components/HowItWorks.jsx'
 import { magnetic } from '../motion.js'
+import { ActivityToasts, RoomBackdrop } from '../components/AuctionRoom.jsx'
 import Recommendations from '../components/Recommendations.jsx'
 import { CategoryIcon, Icon } from '../components/icons.jsx'
 import { Alert, Button, CardSkeleton, EmptyState, Input, Select } from '../components/ui.jsx'
@@ -202,13 +203,8 @@ export default function Home() {
   return (
     <div>
       <section className="stay-dark relative overflow-hidden rounded-3xl bg-slate-950 ring-1 ring-white/10 px-6 py-10 text-white shadow-2xl shadow-indigo-950/20 sm:px-10 sm:py-12">
-        {/* Fundal animat: pete de culoare care plutesc + grila fina */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-          <div className="absolute -top-32 -left-20 h-96 w-96 animate-float rounded-full bg-indigo-600/40 blur-3xl" />
-          <div className="absolute -right-24 -bottom-40 h-[28rem] w-[28rem] animate-float-slow rounded-full bg-fuchsia-600/30 blur-3xl" />
-          <div className="absolute top-10 left-1/2 h-72 w-72 animate-float rounded-full bg-sky-500/20 blur-3xl [animation-delay:-6s]" />
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgb(255_255_255/0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.04)_1px,transparent_1px)] bg-[size:40px_40px]" />
-        </div>
+        {/* Auction room: drifting aurora, a spotlight and a ring that follow the mouse, the fine grid */}
+        <RoomBackdrop />
 
         <div
           className="relative grid gap-10 lg:grid-cols-[1.05fr_1fr] lg:items-center"
@@ -220,6 +216,7 @@ export default function Home() {
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
               </span>
               {stats ? t('{n} licitatii active chiar acum', { n: stats.activeItems }) : t('Se conecteaza la licitatii...')}
+              {stats?.online > 1 && <span className="text-indigo-200">· {t('{n} oameni pe site', { n: stats.online })}</span>}
             </span>
             <h1 className="mt-5 text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
               {t('Liciteaza')} <span className="text-gradient">{t('in timp real')}</span>.
@@ -456,6 +453,7 @@ export default function Home() {
       </div>
 
       <HowItWorks />
+      <ActivityToasts />
     </div>
   )
 }

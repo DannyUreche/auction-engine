@@ -10,6 +10,7 @@ const EN = {
   'Intra': 'Log in',
   'Cont nou': 'Sign up',
   'Reduceri': 'Deals',
+  '{n} oameni pe site': '{n} people on the site',
   'Pentru tine': 'For you',
   'Vezi tot': 'See all',
   'Invata din ce deschizi, urmaresti si licitezi: cu cat te uiti mai mult la ceva, cu atat apare mai des.': 'Learns from what you open, watch and bid on: the more you look at something, the more often it shows up.',

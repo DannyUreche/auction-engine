@@ -16,15 +16,18 @@ public class StatsController {
 
     private final AdminService adminService;
     private final com.DannyU.auction_engine.service.MarketStatsService marketStatsService;
+    private final com.DannyU.auction_engine.service.AuctionEventService auctionEventService;
 
-    public record PublicStats(long users, long activeItems, long bids, long soldItems, BigDecimal soldValue) {
+    // online = browser tabs connected to the live updates right now (one SSE stream per tab)
+    public record PublicStats(long users, long activeItems, long bids, long soldItems, BigDecimal soldValue, int online) {
     }
 
     @io.swagger.v3.oas.annotations.Operation(summary = "Contoarele de pe prima pagina")
     @GetMapping("/api/stats")
     public PublicStats stats() {
         AdminDtos.Stats stats = adminService.stats();
-        return new PublicStats(stats.users(), stats.activeItems(), stats.bids(), stats.soldItems(), stats.soldValue());
+        return new PublicStats(stats.users(), stats.activeItems(), stats.bids(), stats.soldItems(), stats.soldValue(),
+                auctionEventService.connectedClients());
     }
 
     // "Piata in cifre": sales per category, weekly trend, most contested auctions, bids per weekday and hour
