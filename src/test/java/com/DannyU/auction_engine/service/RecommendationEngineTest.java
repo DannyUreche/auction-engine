@@ -50,6 +50,19 @@ class RecommendationEngineTest {
         return feed.items().stream().filter(f -> sportClothing(f.item())).count() / (double) feed.items().size();
     }
 
+    // Gradual by design: the more you look, the more personal the feed; bidding or watching counts faster than looking
+    @Test
+    void confidenceGrowsWithHistory() {
+        double fourLooks = RecommendationService.confidence(4 * 3, 0);   // 4 visits, 2 minutes each
+        double eightLooks = RecommendationService.confidence(8 * 3, 0);
+        double twentyLooks = RecommendationService.confidence(20 * 3, 0);
+        assertThat(RecommendationService.confidence(0, 0)).isZero();
+        assertThat(fourLooks).isBetween(0.4, 0.7);
+        assertThat(eightLooks).isGreaterThan(fourLooks + 0.1);
+        assertThat(twentyLooks).isGreaterThan(0.95);
+        assertThat(RecommendationService.confidence(0, 6)).isGreaterThan(RecommendationService.confidence(6, 0) + 0.3); // one bid
+    }
+
     @Test
     void wordsAreNormalizedAndStemmed() {
         assertThat(InterestService.tokens("Hanorac sport Nike, negru")).containsExactly("hanor", "sport", "nike");
@@ -92,11 +105,10 @@ class RecommendationEngineTest {
         assertThat(after.personalized()).isTrue();
         assertThat(baseline).isLessThan(0.4);
         assertThat(shares.getLast()).isGreaterThanOrEqualTo(0.6).isGreaterThan(baseline + 0.3);
-        // Gradual: every round at least as much as the one before, and clearly more at the end than after the first
+        // It never goes back: each round at least as much as the one before (one card of tolerance)
         for (int i = 1; i < shares.size(); i++) {
             assertThat(shares.get(i)).isGreaterThanOrEqualTo(shares.get(i - 1) - 0.09);
         }
-        assertThat(shares.getLast()).isGreaterThan(shares.getFirst());
         // Still some variety: exploration places from other categories, no duplicates, reasons given
         assertThat(after.items()).anyMatch(f -> f.kind().equals("EXPLORE"));
         assertThat(after.items().stream().map(f -> f.item().getId()).distinct().count()).isEqualTo(after.items().size());

@@ -71,7 +71,7 @@ public class RecommendationService {
         LocalDateTime now = LocalDateTime.now();
         java.util.Set<Integer> recentlySeen = recentlySeen(username);
 
-        double confidence = 1 - Math.exp(-((profile.total() - profile.actions()) / VIEW_K + profile.actions() / ACTION_K));
+        double confidence = confidence(profile.total() - profile.actions(), profile.actions());
         double maxCategory = profile.categories().values().stream().mapToDouble(Double::doubleValue).max().orElse(1);
         double maxToken = profile.tokens().values().stream().mapToDouble(Double::doubleValue).max().orElse(1);
         List<Scored> scored = new ArrayList<>();
@@ -100,6 +100,11 @@ public class RecommendationService {
         int from = Math.min(page * size, ranked.size());
         int to = Math.min(from + size, ranked.size());
         return new Feed(ranked.subList(from, to), page, size, ranked.size(), topCategories(profile), topWords(profile), !profile.isEmpty());
+    }
+
+    // 0 without history, towards 1 with a lot; actions (watch, bid, buy) count ~4x faster than looks
+    static double confidence(double looks, double actions) {
+        return 1 - Math.exp(-(looks / VIEW_K + actions / ACTION_K));
     }
 
     private record Scored(Item item, double score, double category, double words, double popularity) {
