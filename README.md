@@ -1,88 +1,216 @@
-# Licitatii.live: real-time auction platform
+<div align="center">
+
+# Licitatii.live
+
+**A real-time auction marketplace: every bid appears on every screen instantly.**
 
 [![CI](https://github.com/DannyUreche/auction-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/DannyUreche/auction-engine/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/DannyUreche/auction-engine/actions/workflows/codeql.yml/badge.svg)](https://github.com/DannyUreche/auction-engine/actions/workflows/codeql.yml)
+![Java 21](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot 4](https://img.shields.io/badge/Spring%20Boot-4-6DB33F)
+![React 19](https://img.shields.io/badge/React-19-61DAFB)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
 
-A full-stack online auction site: bids show up on every screen instantly, auctions close by themselves and
-pick the winner, and buyers and sellers get notified by in-app bell, email and browser push.
-The interface is in Romanian, with an English toggle.
+[**Live demo**](https://auction-engine.onrender.com) · [API docs](https://auction-engine.onrender.com/swagger-ui.html) · [Status page](https://auction-engine.onrender.com/status) · [Install as an app](https://auction-engine.onrender.com/aplicatie)
 
-**Live demo:** https://auction-engine.onrender.com (free hosting, so the first load can take ~1 minute while the server wakes up)
+<sub>Free hosting: the first visit can take about a minute while the server wakes up. The interface is in Romanian, with an English toggle.</sub>
 
 ![Home page](docs/screenshots/home.png)
 
-| Item page | Dark mode |
+</div>
+
+Licitatii.live is a full-stack auction site built from scratch: classic, Dutch, scheduled and live-video auctions,
+proxy bidding with anti-sniping, a wallet with escrow, seasonal sales, a recommendation feed that learns, passkeys,
+and an animated interface that works as an installable app on phones and laptops. Auctions close by themselves, pick
+the winner and open the order; buyers and sellers hear about everything in the app, by email and by push notification.
+
+## At a glance
+
+| | |
+|---|---|
+| **176** REST endpoints, all documented in Swagger | **48** Flyway database migrations |
+| **171** backend integration tests on a real PostgreSQL | **44** frontend unit tests + **9** browser tests (Playwright) |
+| **0** chart, animation or 3D libraries: plain SVG, CSS and canvas | Security scan (OWASP ZAP) + CodeQL on every push |
+
+## Screenshots
+
+| Item page with a live Black Friday discount | Dark mode |
 |---|---|
 | ![Item page](docs/screenshots/item.png) | ![Dark mode](docs/screenshots/home-dark.png) |
 
-| Wallet | Mobile |
+| Seasonal campaign | "For you" feed with the reason for every pick |
 |---|---|
-| ![Wallet](docs/screenshots/wallet.png) | <img src="docs/screenshots/mobile.png" alt="Mobile" width="260"> |
+| ![Campaign](docs/screenshots/campaigns.png) | ![For you](docs/screenshots/for-you.png) |
+
+| Wide screens: live panels in the margins (neon sign, bid tape, bid network) | Phone |
+|---|---|
+| ![Wide screen](docs/screenshots/wide.png) | <img src="docs/screenshots/mobile.png" alt="Phone" width="260"> |
+
+## Engineering highlights
+
+- **Bids can't get lost or doubled.** Every path that changes a price locks the item row (`SELECT ... FOR UPDATE`).
+  A test fires 8 identical bids at once and expects exactly one, and a load test with 200 bidders, 5 auctions and
+  50 live listeners checks the totals afterwards ([`load-test/`](load-test/README.md)).
+- **Verifiable history.** A PostgreSQL trigger chains every bid with SHA-256. The server and the browser (WebCrypto)
+  both recompute the chain, and the browser keeps receipts of your own bids, so a changed history would show.
+- **Real-time without polling.** Changes are published after the database commit and pushed over Server-Sent Events.
+  Each browser tab shares a single connection, which carries bids, closings, chat, typing indicators, read receipts
+  and WebRTC signaling for live video.
+- **Passkeys and 2FA without libraries.** WebAuthn (CBOR, COSE keys, signature and counter checks) and TOTP
+  (RFC 6238) are implemented and tested by hand, including phishing-origin and cloned-authenticator cases.
+- **A feed that learns.** Views (and time on the page), watches, bids and purchases form a profile that fades over a
+  week. Items are scored on category, shared name words and price level, then mixed with popularity by how sure the
+  profile is. The feed also spreads categories, keeps places for exploration and explains every pick. Tested on 1000+
+  generated products: sport clothing goes from 17% to 92% of the feed as a user keeps looking at it.
+- **Money flows like a marketplace.** Bids are limited to available funds, the winner pays into escrow, and the
+  seller is paid on delivery confirmation. Disputes, automatic deadlines and Stripe test top-ups are included.
+- **Built to be run.** A public status page with uptime from per-minute self-checks and an external monitor that
+  opens a GitHub issue on downtime. Errors from the server and from browsers are grouped for the admins.
+  Prometheus metrics, strict security headers (CSP without inline scripts) and an OWASP ZAP baseline scan in CI
+  complete it.
 
 ## Features
 
-**Auctions**
-- Classic (English) auctions with tiered minimum increments, anti-sniping (a bid in the last 2 minutes extends the auction) and optional "Buy now".
-- Dutch auctions: the price drops every minute until someone buys.
-- Scheduled auctions that open at a chosen time (watchers are notified when they start).
-- Proxy bidding: set a maximum and the server bids for you, only as much as needed.
-- Virtual wallet with escrow: bids are limited to the money you have available; the winner pays into escrow and the seller is paid only after the buyer confirms delivery (AWB tracking, disputes settled by an admin, automatic deadlines). Optional card top-ups through Stripe Checkout in test mode.
-- Live shows: a seller puts several items on stage one after another, each with a short slot (with a 15 s anti-sniping window that shifts the next lots), and can turn on the camera: live video goes browser to browser over WebRTC, with private signaling through the server.
-- Verifiable auctions: bids are chained with SHA-256 by a database trigger and re-checked in the browser, which also keeps receipts of your own bids, so the history can't be changed unnoticed.
-- Safe under load: every price change locks the item row; a load test with 200 simultaneous bidders (`load-test/`) checks that no bid is lost or doubled.
+<details>
+<summary><b>Auctions and payments</b></summary>
 
-**Live and social**
-- Server-Sent Events: prices, the 3D showcase, charts and the bid ticker update without reloading.
-- Notifications in the bell, by email (SMTP) and as browser push (Web Push with VAPID), even when the site is closed.
-- A personal "For you" feed that learns from what you open (and how long you stay), watch, bid on and buy, with time decay, gradual confidence, diversity, exploration and a reason for every pick; tested on a generated catalog of 1000+ products with a simulation script.
-- Watchlist, public seller profiles with ratings, reviews and reputation badges.
-- Live auction room: viewer count, public live chat and new bids floating in real time.
-- Saved search alerts, seller statistics (views, bids, watchers), county and delivery filters.
-- Interactive map of Romania with auctions per county, the auction of the week, a monthly leaderboard with challenges.
-- Private offers with counter offers, following sellers, side-by-side comparison, price estimates from similar sales and a forecast of the final price of running auctions (from how comparable auctions grew in their remaining time).
-- Collections: personal lists of auctions, public ones shareable with a link and shown on the profile.
-- "Piata in cifre": public market statistics (median price per category, weekly sales, most contested auctions, a heatmap of bidding hours).
-- Price history and selling tips in the sell form, drawn from the listings that sold.
-- Public questions and answers on each item, private chat between seller and winner after the sale with a typing indicator and read receipts.
-- Sharing with link previews (Open Graph tags rendered by the server) and a QR code.
+- Classic auctions with tiered minimum increments, anti-sniping (a bid in the last 2 minutes extends the auction)
+  and an optional "Buy now" price.
+- Dutch auctions (the price drops every minute until someone buys) and scheduled auctions that open at a set time.
+- Proxy bidding: you set a maximum and the server bids for you, only as much as needed.
+- Private offers with one counter offer; seasonal sales on a yearly calendar (Black Friday, Christmas, Orthodox
+  Easter, Valentine's/Dragobete, 8 March, 1 June, back to school) plus admin campaigns. Discounts apply and revert by
+  themselves.
+- Live shows: a seller puts several lots on stage one after another, with browser-to-browser video (WebRTC).
+- Wallet with escrow orders, courier and AWB, buyer confirmation, disputes settled by an admin, automatic refunds and
+  completions; optional card top-ups through Stripe Checkout (test mode).
 
-**Accounts and safety**
-- JWT login, passkeys (WebAuthn, verified without a library: fingerprint/face/PIN instead of a password), optional two-factor authentication (authenticator app), sign-in with Google, email verification, password reset, rate limiting on the auth endpoints.
-- Free in-browser AI (transformers.js on WebGPU/WebAssembly, no API key, the photo never leaves the device): studio photos with the background removed and a category guess from the photo.
-- AI listing assistant: Claude suggests the name, description, category and starting price from a photo; AI search turns a request in plain words into the search filters.
-- Scheduled seasonal discounts: a yearly calendar (Black Friday, Christmas, Orthodox Easter, Valentine's/Dragobete, 8 March, 1 June, back to school) plus admin campaigns; sellers enroll items with a discount on the buy-now price, which applies and reverts by itself, with themed banners, a campaign page and notifications for watchers.
-- Pilot with real users: a feedback button on every page (bug / idea / praise, optional 1-5 rating) and an admin "Pilot" tab with the numbers since the pilot start: new and active users, the funnel new account -> bid -> won -> order completed, daily active users, and the feedback to work through.
-- Built-in error monitoring: unexpected server errors and JavaScript errors from browsers are grouped in the admin panel.
-- Account data export and account deletion (GDPR), and a keep-alive health check for the free hosting.
-- Digital Services Act: every removal or block carries a statement of reasons to the user, reporters hear the outcome, decisions can be appealed (even from a blocked account), and a public transparency report shows the counts.
-- Shill bidding detection: accounts that push one seller's prices without ever buying get a risk score with the reasons, for the admins.
-- Reporting items, AI moderation of new listings, an admin panel with moderation, blocking accounts, an audit log, charts and demo data.
+</details>
 
-**Interface**
-- React 19 + Tailwind CSS v4, animated dot-grid background, CSS 3D carousel, custom neon icon set, dark mode, RO/EN.
-- Accessible (WCAG 2.2 AA): axe-core checks the public pages in light and dark mode on every push; skip link, accessibility statement.
-- Installable as an app (PWA) on phones and laptops, with an offline page, shortcuts, store-like install screenshots and an `/aplicatie` page with the steps for each device (iPhone included, which has no install prompt).
-- No chart, animation or 3D libraries: everything is plain SVG, CSS and canvas.
+<details>
+<summary><b>Live and social</b></summary>
+
+- Prices roll like an odometer on every new bid, urgency rings and a red glow in the last minute, bidder chips, and an
+  "extended" badge when anti-sniping kicks in.
+- A live room per item (viewer count, public chat, floating bids), and a private chat between seller and winner with
+  typing indicator and read receipts.
+- Notifications in the bell, by email and as Web Push, even with the site closed.
+- Following sellers, public profiles with ratings, reviews and reputation badges, a monthly leaderboard with
+  challenges, the auction of the week, public questions and answers.
+- Sharing with link previews (Open Graph rendered by the server) and QR codes.
+
+</details>
+
+<details>
+<summary><b>Discovery</b></summary>
+
+- Server-side search with filters (category, county, price, type), saved alerts, an interactive map of Romania with
+  auctions per county.
+- "For you" recommendations with explanations and a clearable view history; comparison of up to three items.
+- Price estimates from similar sales and a forecast of the final price of a running auction.
+- "Piata in cifre": public market statistics (median prices, weekly sales, most contested auctions, bidding heatmap)
+  and a live market strip on the home page.
+
+</details>
+
+<details>
+<summary><b>Selling tools</b></summary>
+
+- Up to 5 photos per item with thumbnails; free in-browser AI (transformers.js on WebGPU/WebAssembly, the photo
+  never leaves the device): studio photos without background and a category guess.
+- AI listing assistant and AI search with Claude (optional, needs an API key).
+- Price history and selling tips in the sell form; seller statistics (views, bids, watchers, revenue).
+
+</details>
+
+<details>
+<summary><b>Accounts, safety and compliance</b></summary>
+
+- JWT sessions, passkeys, two-factor authentication with backup codes, sign-in with Google, email verification,
+  password reset, rate limiting on authentication.
+- Reports, AI pre-moderation of new listings, shill-bidding detection with explained risk scores, an audit log of
+  every admin action.
+- Digital Services Act: statements of reasons for every removal or block, appeals (even from a blocked account) and
+  a public transparency report.
+- GDPR: export all your data as JSON and delete your account; privacy policy, terms and an accessibility statement.
+- Accessible (WCAG 2.2 AA): axe-core checks the public pages in light and dark mode on every push.
+
+</details>
+
+<details>
+<summary><b>Interface</b></summary>
+
+- React 19 and Tailwind CSS v4, dark mode, Romanian and English.
+- Animated background (a magnetic dot grid with constellations, shooting stars, aurora), an auction-room hero with a
+  3D carousel, holographic 3D cards, page transitions where the photo flies into the item page (View Transitions),
+  scroll storytelling and micro-interactions. Every animation stops for visitors who prefer reduced motion.
+- Installable as an app (PWA) with an offline page, push notifications, shortcuts and an install guide for every
+  device (`/aplicatie`).
+
+</details>
+
+<details>
+<summary><b>Admin and operations</b></summary>
+
+- Admin panel: items, users, reports, disputes, risk, appeals, campaigns, pilot metrics with user feedback, errors
+  and the audit log; demo data and a generator of up to 3000 products.
+- Public status page, Prometheus metrics, self-hosted error monitoring for server and browser errors, keep-alive and
+  outage alerts through GitHub issues.
+
+</details>
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Browser["React app<br/>(Vite build)"] -- "REST + JWT" --> API["Spring Boot 4<br/>controllers"]
-    API --> Services["Services<br/>bids, wallet, auctions"]
-    Services --> DB[("PostgreSQL<br/>Flyway migrations")]
-    Scheduler["AuctionScheduler<br/>closes auctions, Dutch prices"] --> Services
-    Services -- "events after commit" --> SSE["SSE stream<br/>/api/events"]
-    SSE -- "live updates" --> Browser
-    Services -- "async" --> Mail["Email (SMTP)"]
-    Services -- "async" --> Push["Web Push"]
+    subgraph Browser
+        UI["React 19 app<br/>(PWA, service worker)"]
+    end
+    subgraph Server["Spring Boot 4 (one Docker image on Render)"]
+        API["REST controllers<br/>+ Spring Security / JWT"]
+        Services["Services<br/>bids, wallet, orders, feed..."]
+        Jobs["Schedulers<br/>closing, Dutch prices,<br/>campaigns, status checks"]
+        SSE["SSE stream<br/>/api/events"]
+    end
+    DB[("PostgreSQL on Neon<br/>48 Flyway migrations")]
+    UI -- "REST + JWT" --> API --> Services --> DB
+    Jobs --> Services
+    Services -- "events after commit" --> SSE -- "live updates" --> UI
+    Services -. "async" .-> Mail["Email (SMTP)"]
+    Services -. "async" .-> Push["Web Push"]
+    Services -. "optional" .-> Ext["Stripe · Google sign-in · Claude"]
 ```
 
-- **Backend:** Java 21, Spring Boot 4 (Web MVC, Security, Data JPA, Mail), PostgreSQL, Flyway, Lombok, springdoc OpenAPI (every endpoint documented in Swagger UI at `/swagger-ui.html`).
-- **Frontend:** React 19, React Router, Vite, Tailwind CSS v4 (plain JavaScript).
-- **Tests:** about 140 Spring Boot integration tests against a real PostgreSQL, Vitest unit tests for the frontend logic and Playwright browser tests; CI shows the line coverage (JaCoCo, Vitest) in each run summary.
-- **Security checks:** strict security headers (CSP without inline scripts, HSTS, Permissions-Policy), an OWASP ZAP scan of the running app on every push, CodeQL static analysis and Dependabot updates.
-- **Monitoring:** public status page (`/status`) with uptime and response times from per-minute self-checks, Prometheus metrics for admins, and an external check every 10 minutes that opens a GitHub issue when the site is down.
-- **CI/CD:** GitHub Actions runs both test suites on every push; Render builds the Docker image and deploys `main`; the database is on Neon.
+| Layer | Technology |
+|---|---|
+| Backend | Java 21, Spring Boot 4 (Web MVC, Security, Data JPA, Mail, Actuator), Flyway, Lombok, springdoc OpenAPI |
+| Database | PostgreSQL (Neon in production, Docker locally) |
+| Frontend | React 19, React Router, Vite, Tailwind CSS v4, plain JavaScript |
+| Real time | Server-Sent Events, WebRTC (peer-to-peer video), Web Push (VAPID) |
+| Tests | JUnit + MockMvc on a real database, Vitest, Playwright, axe-core, JaCoCo coverage |
+| Delivery | GitHub Actions (tests, ZAP, CodeQL, Dependabot), Docker, Render |
+
+<details>
+<summary><b>Project structure</b></summary>
+
+```
+src/main/java/.../auction_engine
+  controller/        REST endpoints (Swagger groups in Romanian)
+  service/           business logic: bids, wallet, orders, campaigns, feed, moderation...
+  entity/ repository/ JPA model and queries
+  config/            security, CSP, OpenAPI
+src/main/resources/db/migration   Flyway migrations V1..V48
+src/test/java/                     integration tests (real PostgreSQL)
+frontend/src/
+  pages/             one file per route
+  components/        UI pieces (cards, panels, charts drawn in SVG)
+  backgrounds/ hero/ map/          canvas and 3D effects
+  api.js auth.jsx events.jsx       HTTP client, session, shared SSE connection
+frontend/e2e/                      Playwright tests
+load-test/                         bid storm and recommendation simulation
+```
+
+</details>
 
 ## Running locally
 
@@ -90,7 +218,7 @@ Requirements: JDK 21+, Node.js 22, Docker.
 
 ```bash
 docker compose up -d                          # PostgreSQL on port 5433
-cp local.properties.example local.properties  # then set jwt.secret (see the file)
+cp local.properties.example local.properties  # then set jwt.secret
 ./mvnw spring-boot:run                        # API on http://localhost:8080
 
 cd frontend
@@ -98,19 +226,54 @@ npm install
 npm run dev                                   # UI on http://localhost:5173
 ```
 
-- API documentation (Swagger UI): http://localhost:8080/swagger-ui.html
-- Backend tests: `./mvnw test` (needs the Docker database)
-- Frontend unit tests: `cd frontend && npm test` (`npm run test:coverage` for the coverage report)
-- Backend coverage report: `./mvnw test -Pcoverage` -> `target/site/jacoco/index.html`
-- Browser tests: `cd frontend && npm run test:e2e` (needs the backend running)
+Sign up in the UI, then add your username to `app.admin-usernames` in `local.properties` to open the admin panel,
+where "Genereaza date demo" fills the site with demo items and "Catalog mare" adds 1000 more.
 
-Map of Romania: county outlines from [@svg-maps/romania](https://github.com/VictorCazanave/svg-maps) by Popa Ioan Alexandru, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+| Task | Command |
+|---|---|
+| Backend tests (needs the Docker database) | `./mvnw test` |
+| Backend coverage report | `./mvnw test -Pcoverage` → `target/site/jacoco/index.html` |
+| Frontend unit tests | `cd frontend && npm test` (`npm run test:coverage`) |
+| Browser tests (needs the backend) | `cd frontend && npm run test:e2e` |
+| Load test (local only) | `node load-test/bid-storm.mjs` |
+| Recommendation simulation | `node load-test/recommendations.mjs` |
+| API documentation | http://localhost:8080/swagger-ui.html |
 
-Optional environment variables: `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` (email
-and email verification), `GOOGLE_CLIENT_ID` (sign-in with Google), `ANTHROPIC_API_KEY` (AI listing assistant), `ADMIN_USERNAMES` (admin accounts), `APP_BASE_URL`.
-Without them the app still runs: emails are only logged, and the Google button is hidden.
+## Configuration
 
-**Emails with Brevo (free, 300 emails/day):** create an account at brevo.com, then in *SMTP & API → SMTP* generate an
-SMTP key and verify a sender address. Set `MAIL_HOST=smtp-relay.brevo.com`, `MAIL_PORT=587`, `MAIL_USERNAME` (the SMTP
-login shown by Brevo), `MAIL_PASSWORD` (the SMTP key) and `MAIL_FROM` (the verified sender). The admin page then shows
-"Email: Configurat" and a *send test email* button.
+Everything optional has a safe default: without these variables the app still runs (emails are only logged, the
+Google button and the AI tools are hidden).
+
+| Variable | Purpose |
+|---|---|
+| `JWT_SECRET` | Token signing key (required; locally from `local.properties`) |
+| `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | Production database (defaults to the Docker one) |
+| `ADMIN_USERNAMES` | Comma-separated admin accounts |
+| `APP_BASE_URL` | Public URL for links in emails, previews and passkeys |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | SMTP for emails and email verification |
+| `GOOGLE_CLIENT_ID` | Sign-in with Google |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Card top-ups (test mode) |
+| `ANTHROPIC_API_KEY` | AI listing assistant, AI search and AI moderation |
+
+<details>
+<summary><b>Free email with Brevo (300 emails/day)</b></summary>
+
+Create an account at brevo.com, generate an SMTP key in *SMTP & API → SMTP* and verify a sender address. Then set
+`MAIL_HOST=smtp-relay.brevo.com`, `MAIL_PORT=587`, `MAIL_USERNAME` (the SMTP login shown by Brevo), `MAIL_PASSWORD`
+(the SMTP key) and `MAIL_FROM` (the verified sender). The admin page then shows "Email: Configurat" and a button to
+send a test email.
+
+</details>
+
+## Deployment
+
+`render.yaml` describes one Docker web service. The `Dockerfile` builds the React app, puts it inside the Spring Boot
+jar and runs that; Spring serves the UI and forwards app routes to `index.html`. Render deploys every push to
+`main`, the database runs on Neon, and a GitHub Actions job pings the site every 10 minutes (keeping the free instance
+awake and opening an issue if it stops answering).
+
+## Credits
+
+County outlines of Romania from [@svg-maps/romania](https://github.com/VictorCazanave/svg-maps) by Popa Ioan Alexandru,
+licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). In-browser AI models from the Hugging Face hub
+(`onnx-community/ormbg-ONNX`, Apache-2.0; MobileNetV4).
