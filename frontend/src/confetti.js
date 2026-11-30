@@ -44,3 +44,31 @@ export function launchConfetti() {
   }
   requestAnimationFrame(frame)
 }
+
+// A small burst from an element (a button that just succeeded): ~28 pieces fly out of its center and fade.
+// shape 'confetti' = paper strips, 'hearts' = round particles in pink tones (watch button)
+export function burstFrom(element, { count = 28, shape = 'confetti' } = {}) {
+  if (!element || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const rect = element.getBoundingClientRect()
+  const x = rect.left + rect.width / 2
+  const y = rect.top + rect.height / 2
+  const palette = shape === 'hearts' ? ['#f43f5e', '#ec4899', '#f472b6', '#fbbf24', '#d946ef'] : COLORS
+  for (let i = 0; i < count; i++) {
+    const piece = document.createElement('span')
+    const angle = shape === 'hearts' ? (i / count) * Math.PI * 2 : Math.random() * Math.PI * 2
+    const distance = shape === 'hearts' ? 26 + Math.random() * 12 : 50 + Math.random() * 80
+    const size = shape === 'hearts' ? 6 : 5 + Math.random() * 5
+    piece.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:${size}px;height:${shape === 'hearts' ? size : size * 1.6}px;border-radius:${shape === 'hearts' ? '50%' : '2px'};background:${palette[i % palette.length]};pointer-events:none;z-index:70`
+    document.body.appendChild(piece)
+    const fall = shape === 'hearts' ? 0 : 50
+    piece
+      .animate(
+        [
+          { transform: 'translate(-50%, -50%) rotate(0deg) scale(1)', opacity: 1 },
+          { transform: `translate(calc(-50% + ${Math.cos(angle) * distance}px), calc(-50% + ${Math.sin(angle) * distance + fall}px)) rotate(${Math.random() * 540}deg) scale(${shape === 'hearts' ? 0 : 1})`, opacity: 0 },
+        ],
+        { duration: shape === 'hearts' ? 600 : 900 + Math.random() * 500, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
+      )
+      .finished.then(() => piece.remove())
+  }
+}

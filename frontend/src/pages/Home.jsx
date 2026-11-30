@@ -10,6 +10,7 @@ import LiveNowBanner from '../components/LiveNowBanner.jsx'
 import CampaignBanner from '../components/CampaignBanner.jsx'
 import MarketPulse from '../components/MarketPulse.jsx'
 import HowItWorks from '../components/HowItWorks.jsx'
+import { magnetic } from '../motion.js'
 import Recommendations from '../components/Recommendations.jsx'
 import { CategoryIcon, Icon } from '../components/icons.jsx'
 import { Alert, Button, CardSkeleton, EmptyState, Input, Select } from '../components/ui.jsx'
@@ -230,7 +231,8 @@ export default function Home() {
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
                 to="/sell"
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-indigo-700 shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl"
+                {...magnetic}
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-indigo-700 shadow-lg transition hover:shadow-xl"
               >
                 + {t('Vinde un obiect')}
               </Link>

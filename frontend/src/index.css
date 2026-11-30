@@ -409,6 +409,15 @@ html:not(.dark) .tilt-card.tilting .tilt-holo { opacity: 0.9; }
 .revealed .split-char { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { [data-reveal], .split-char { opacity: 1; transform: none; } }
 
+/* ---------- Micro-interactions (motion.js, burstFrom) ---------- */
+.animate-heart-pop { animation: heart-pop 0.45s cubic-bezier(0.3, 2, 0.5, 1); }
+@keyframes heart-pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.3); } 100% { transform: scale(1); } }
+.animate-bid-done { animation: bid-done 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes bid-done { 0% { transform: scale(0.94); } 60% { transform: scale(1.03); } 100% { transform: scale(1); } }
+.check-draw { stroke-dasharray: 30; stroke-dashoffset: 30; animation: check-draw 0.4s 0.05s ease-out forwards; }
+@keyframes check-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .check-draw { stroke-dashoffset: 0; } }
+
 /* Accessibility (WCAG 2.2 AA, 4.5:1 for normal text): a few text shades are too light on the gray-blue cards in
    light mode and too dark on the dark surfaces. Only the text color changes; buttons and backgrounds keep the palette.
    Checked by e2e/accessibility.spec.js (axe-core). */

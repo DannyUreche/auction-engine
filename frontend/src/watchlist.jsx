@@ -1,3 +1,4 @@
+import { burstFrom } from './confetti.js'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { api, formatPrice } from './api.js'
@@ -147,6 +148,8 @@ export function WatchButton({ item, large = false }) {
       navigate('/login', { state: { from: location.pathname } })
       return
     }
+    // Starting to watch: the heart pops and throws a ring of small particles
+    if (!watching) burstFrom(event.currentTarget.querySelector('svg') ?? event.currentTarget, { shape: 'hearts', count: 12 })
     toggle(item).catch(() => {})
   }
 
@@ -189,7 +192,7 @@ export function WatchButton({ item, large = false }) {
 
 function Heart({ filled }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className={`h-5 w-5 ${filled ? 'animate-heart-pop' : ''}`} fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" aria-hidden="true">
       <path
         strokeLinecap="round"
         strokeLinejoin="round"

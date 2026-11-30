@@ -47,6 +47,8 @@ import CampaignEnroll from '../components/CampaignEnroll.jsx'
 import RollingPrice from '../components/RollingPrice.jsx'
 import { BidChip, HeatGlow, UrgencyRing } from '../components/LiveBidPulse.jsx'
 import { themeOf, useDeals } from '../campaigns.js'
+import { burstFrom } from '../confetti.js'
+import { magnetic, shake } from '../motion.js'
 
 export default function ItemDetail() {
   const t = useT()
@@ -624,6 +626,8 @@ function BidPanel({ item, user, isSeller, leadingBid, onBid }) {
   const [amount, setAmount] = useState(String(minimum))
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [justBid, setJustBid] = useState(false)
+  const amountBox = useRef(null)
   const [submitting, setSubmitting] = useState(false)
   const { wallet } = useWallet(user)
 
@@ -687,15 +691,21 @@ function BidPanel({ item, user, isSeller, leadingBid, onBid }) {
 
   async function handleSubmit(event) {
     event.preventDefault()
+    const button = event.nativeEvent.submitter
     setError('')
     setSuccess('')
     setSubmitting(true)
     try {
       saveReceipt(await api('/bids', { method: 'POST', body: { itemId: item.id, amount: Number(amount) } }))
       setSuccess(`Oferta de ${formatPrice(amount)} a fost plasata!`)
+      // The button turns into a green check for a moment and throws a little confetti
+      setJustBid(true)
+      setTimeout(() => setJustBid(false), 1800)
+      burstFrom(button)
       await onBid()
     } catch (err) {
       setError(err.message)
+      shake(amountBox.current)
     } finally {
       setSubmitting(false)
     }
@@ -727,7 +737,7 @@ function BidPanel({ item, user, isSeller, leadingBid, onBid }) {
       <Alert tone="success">{success}</Alert>
       <Alert>{error}</Alert>
 
-      <div>
+      <div ref={amountBox}>
         <label className="mb-1.5 block text-sm font-medium text-slate-700" htmlFor="amount">
           Oferta ta (RON)
         </label>
@@ -764,8 +774,21 @@ function BidPanel({ item, user, isSeller, leadingBid, onBid }) {
         ))}
       </div>
 
-      <Button type="submit" loading={submitting} className="w-full py-3 text-base">
-        Liciteaza
+      <Button
+        type="submit"
+        loading={submitting}
+        className={`w-full py-3 text-base ${justBid ? '!bg-none !bg-emerald-600 animate-bid-done' : ''}`}
+      >
+        {justBid ? (
+          <>
+            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="check-draw" />
+            </svg>
+            Oferta plasata
+          </>
+        ) : (
+          'Liciteaza'
+        )}
       </Button>
 
       <AutoBidBox item={item} minimum={minimum} onChange={onBid} />
@@ -788,6 +811,7 @@ function BidPanel({ item, user, isSeller, leadingBid, onBid }) {
           <button
             type="button"
             onClick={handleBuyNow}
+            {...magnetic}
             disabled={submitting}
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-amber-500 py-3 text-base font-semibold text-black shadow-sm transition hover:bg-amber-400 disabled:opacity-50"
           >
