@@ -14,6 +14,12 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, In
 
     Optional<PurchaseOrder> findByItem_Id(Integer itemId);
 
+    // Locks the order row until the transaction ends: two actions on the same order (double click, buyer confirming
+    // while the deadline job runs, two admins) are handled one after the other, so money moves only once
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM PurchaseOrder o WHERE o.id = :id")
+    Optional<PurchaseOrder> findByIdForUpdate(@Param("id") Integer id);
+
     List<PurchaseOrder> findByBuyer_UsernameOrderByCreatedAtDesc(String username);
 
     List<PurchaseOrder> findBySeller_UsernameOrderByCreatedAtDesc(String username);

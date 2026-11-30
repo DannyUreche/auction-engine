@@ -162,7 +162,7 @@ public class OrderService {
     // An admin deletes a sold item: an open order is refunded first, so no money is lost
     @Transactional
     public void refundBeforeDeletion(Integer itemId) {
-        orderRepository.findByItem_Id(itemId).filter(PurchaseOrder::isOpen)
+        orderRepository.findByItem_Id(itemId).map(found -> find(found.getId())).filter(PurchaseOrder::isOpen)
                 .ifPresent(order -> refund(order, "anuntul a fost sters de un administrator"));
     }
 
@@ -171,12 +171,21 @@ public class OrderService {
     @Transactional
     public void applyDeadlines() {
         LocalDateTime now = LocalDateTime.now();
-        for (PurchaseOrder order : orderRepository.findByStatusAndCreatedAtBefore(Status.PAID, now.minusDays(SHIP_DAYS))) {
+        for (PurchaseOrder candidate : orderRepository.findByStatusAndCreatedAtBefore(Status.PAID, now.minusDays(SHIP_DAYS))) {
+            // re-read with a lock: the seller may have shipped (or an admin acted) since the list was read
+            PurchaseOrder order = find(candidate.getId());
+            if (order.getStatus() != Status.PAID) {
+                continue;
+            }
             refund(order, "vanzatorul nu a expediat in " + SHIP_DAYS + " zile");
             notificationService.notify(order.getSeller(), Notification.Type.ORDER_RESOLVED, order.getItem(),
                     "Comanda pentru \"" + order.getItem().getName() + "\" a fost anulata: nu ai expediat in " + SHIP_DAYS + " zile.");
         }
-        for (PurchaseOrder order : orderRepository.findByStatusAndShippedAtBefore(Status.SHIPPED, now.minusDays(CONFIRM_DAYS))) {
+        for (PurchaseOrder candidate : orderRepository.findByStatusAndShippedAtBefore(Status.SHIPPED, now.minusDays(CONFIRM_DAYS))) {
+            PurchaseOrder order = find(candidate.getId());
+            if (order.getStatus() != Status.SHIPPED) {
+                continue;
+            }
             complete(order, "Confirmata automat la " + CONFIRM_DAYS + " zile de la expediere.");
         }
     }
@@ -227,7 +236,8 @@ public class OrderService {
         }
     }
 
+    // Every state change reads the order with a row lock, then checks its status (see findByIdForUpdate)
     private PurchaseOrder find(Integer id) {
-        return orderRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Comanda nu a fost gasita!"));
+        return orderRepository.findByIdForUpdate(id).orElseThrow(() -> new IllegalArgumentException("Comanda nu a fost gasita!"));
     }
 }

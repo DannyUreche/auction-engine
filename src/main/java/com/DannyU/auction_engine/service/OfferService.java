@@ -25,6 +25,7 @@ import java.util.List;
 public class OfferService {
 
     private final OfferRepository offerRepository;
+    private final jakarta.persistence.EntityManager entityManager;
     private final ItemRepository itemRepository;
     private final UserRepository userRepository;
     private final BidRepository bidRepository;
@@ -76,6 +77,10 @@ public class OfferService {
         Offer offer = offerRepository.findById(offerId).orElseThrow(() -> new IllegalArgumentException("Oferta nu a fost gasita!"));
         // Locked: accepting an offer and a bid at the same moment can't both win
         Item item = itemRepository.findByIdForUpdate(offer.getItem().getId()).orElseThrow();
+        // Read the offer again now that we hold the lock: a second click may have waited for the first one, which
+        // already accepted (or withdrew) it
+        entityManager.flush();
+        entityManager.refresh(offer);
         boolean seller = item.getSeller().getUsername().equals(username);
         boolean buyer = offer.getBuyer().getUsername().equals(username);
         if (!seller && !buyer) {

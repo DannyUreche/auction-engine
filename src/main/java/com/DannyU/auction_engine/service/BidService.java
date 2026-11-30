@@ -209,6 +209,9 @@ public class BidService {
     // A negotiated sale (accepted private offer): a bid at the agreed price, then the auction closes
     @Transactional
     public Bid sellAtAgreedPrice(Item item, User buyer, BigDecimal price) {
+        if (!Boolean.TRUE.equals(item.getActive())) {
+            throw new IllegalArgumentException("Licitatia s-a incheiat deja!");
+        }
         walletService.checkFunds(buyer, item, price);
         Bid bid = saveBid(item, buyer, price, false);
         auctionScheduler.closeAuction(item);
