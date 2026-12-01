@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { api, formatPrice, timeAgo } from '../api.js'
+import { api, formatPrice, parseDate, timeAgo } from '../api.js'
+import { themeOf, useCampaigns } from '../campaigns.js'
+import { useNow } from './Countdown.jsx'
+import { Icon } from './icons.jsx'
 import { useAuctionEvents } from '../events.jsx'
 import { throttle } from '../throttle.js'
 
@@ -9,7 +12,10 @@ import { throttle } from '../throttle.js'
 //   left, top     NeonSign      - a flickering "LIVE" sign, a neon gavel that strikes on every bid, an LED
 //                                 display with the last amount ("VANDUT" lights up when an auction is won)
 //   left, bottom  BidTape       - the latest bids sliding in like a stock-exchange tape
-//   right         BidNetwork    - items and bidders as a network; every bid sends a pulse from the bidder to
+//   right, top    DealCalendar  - the seasonal discount campaigns on a vertical line: the running one pulses
+//                                 with the time left, the next ones count down to their start (redesigned
+//                                 by the owner on 2026-12-01, variant 2 of 4)
+//   right, bottom BidNetwork    - items and bidders as a network; every bid sends a pulse from the bidder to
 //                                 the item, which grows (click an item to open it)
 // Wide screens (>= 1500 px, where the margins are empty) show the three panels; every smaller screen (laptops,
 // tablets, phones) gets LiveDock instead: a floating LIVE button with the gavel and the last amount, which opens the
@@ -37,21 +43,31 @@ export default function MarginPanels() {
     if (event.type === 'bid') load()
   })
 
-  if (bids.length === 0) return null
+  const live = bids.length > 0
+  // Both columns are two equal halves; the bottom ones stop above the Feedback button (left) and match it (right)
   return (
     <>
       <LiveDock bids={bids} last={last} />
-    <div aria-hidden="true" className="margin-panels hidden min-[1500px]:block">
-      <div className="margin-panel stay-dark left-4 top-24 bottom-[calc(50%+0.5rem)]">
-        <NeonSign bids={bids} last={last} />
+      <div aria-hidden="true" className="margin-panels hidden min-[1500px]:block">
+        {live && (
+          <>
+            <div className="margin-panel stay-dark left-4 top-24 bottom-[calc(50%+0.5rem)]">
+              <NeonSign bids={bids} last={last} />
+            </div>
+            <div className="margin-panel stay-dark left-4 top-[calc(50%+0.5rem)] bottom-[4.5rem]">
+              <BidTape bids={bids} last={last} />
+            </div>
+          </>
+        )}
+        <div className="margin-panel stay-dark right-4 top-24 bottom-[calc(50%+0.5rem)]">
+          <DealCalendar />
+        </div>
+        {live && (
+          <div className="margin-panel stay-dark right-4 top-[calc(50%+0.5rem)] bottom-[4.5rem]">
+            <BidNetwork bids={bids} last={last} compact />
+          </div>
+        )}
       </div>
-      <div className="margin-panel stay-dark left-4 top-[calc(50%+0.5rem)] bottom-[4.5rem]">
-        <BidTape bids={bids} last={last} />
-      </div>
-      <div className="margin-panel stay-dark right-4 top-24 bottom-4">
-        <BidNetwork bids={bids} last={last} />
-      </div>
-    </div>
     </>
   )
 }
@@ -77,7 +93,7 @@ function LiveDock({ bids, last }) {
   }, [open])
 
   // The live show stage is full screen and has its own live view
-  if (/^\/live\/\d+/.test(pathname)) return null
+  if (bids.length === 0 || /^\/live\/\d+/.test(pathname)) return null
   return (
     <div className="min-[1500px]:hidden">
       <button
@@ -127,7 +143,8 @@ function LiveDock({ bids, last }) {
               <div className="flex gap-1 p-2" role="tablist" aria-label="Vizualizare">
                 {[
                   ['tape', 'Oferte live'],
-                  ['network', 'Reteaua licitatiilor'],
+                  ['network', 'Reteaua'],
+                  ['deals', 'Reduceri'],
                 ].map(([key, label]) => (
                   <button
                     key={key}
@@ -142,7 +159,9 @@ function LiveDock({ bids, last }) {
                 ))}
               </div>
               <div className="min-h-0 flex-1" role="tabpanel">
-                {tab === 'tape' ? <BidTape bids={bids} last={last} focusable /> : <BidNetwork bids={bids} last={last} />}
+                {tab === 'tape' && <BidTape bids={bids} last={last} focusable />}
+                {tab === 'network' && <BidNetwork bids={bids} last={last} />}
+                {tab === 'deals' && <DealCalendar focusable />}
               </div>
             </div>
           </div>,
@@ -265,10 +284,11 @@ function BidTape({ bids, last, focusable = false }) {
 
 // ---------- 5. Bid network ----------
 
-const ITEM_LIMIT = 7
-const USER_LIMIT = 10
+// The half-height margin panel shows fewer nodes, so the item labels don't overlap
+const LIMITS = { full: [7, 10], compact: [5, 8] }
 
-function BidNetwork({ bids, last }) {
+function BidNetwork({ bids, last, compact = false }) {
+  const [itemLimit, userLimit] = compact ? LIMITS.compact : LIMITS.full
   const holder = useRef(null)
   const graph = useRef({ items: [], users: [], edges: [], pulses: [] })
   const navigate = useNavigate()
@@ -284,7 +304,7 @@ function BidNetwork({ bids, last }) {
       const username = bid.bidder?.username
       if (!itemId || !username) continue
       let item = items.find((n) => n.id === itemId)
-      if (!item && items.length < ITEM_LIMIT) {
+      if (!item && items.length < itemLimit) {
         item = g.items.find((n) => n.id === itemId) ?? { id: itemId, name: bid.item.name, x: null, y: null, glow: 0, amount: null }
         item.count = 0
         items.push(item)
@@ -292,7 +312,7 @@ function BidNetwork({ bids, last }) {
       if (!item) continue
       item.count += 1
       let user = users.find((n) => n.name === username)
-      if (!user && users.length < USER_LIMIT) {
+      if (!user && users.length < userLimit) {
         user = g.users.find((n) => n.name === username) ?? { name: username, x: null, y: null, vx: (Math.random() - 0.5) * 10, vy: (Math.random() - 0.5) * 10 }
         users.push(user)
       }
@@ -302,7 +322,7 @@ function BidNetwork({ bids, last }) {
     g.users = users
     g.edges = edges
     g.placed = false
-  }, [bids])
+  }, [bids, itemLimit, userLimit])
 
   // A live bid: a pulse from the bidder to the item
   useEffect(() => {
@@ -336,10 +356,11 @@ function BidNetwork({ bids, last }) {
 
     const place = () => {
       const g = graph.current
-      const gap = (height - 110) / Math.max(1, g.items.length - 1)
+      const [top, room] = compact ? [30, 74] : [60, 110]
+      const gap = (height - room) / Math.max(1, g.items.length - 1)
       g.items.forEach((n, i) => {
         n.tx = width * (i % 2 ? 0.66 : 0.34)
-        n.ty = 60 + i * gap
+        n.ty = top + i * gap
         if (n.x == null) {
           n.x = n.tx
           n.y = n.ty
@@ -457,13 +478,76 @@ function BidNetwork({ bids, last }) {
       canvas.removeEventListener('pointermove', onMove)
       canvas.remove()
     }
-  }, [navigate])
+  }, [navigate, compact])
 
   return (
     <div className="flex h-full flex-col">
       <p className="px-3 pt-3 text-[11px] font-bold tracking-widest text-indigo-200 uppercase">Reteaua licitatiilor</p>
       <p className="px-3 text-[10px] text-slate-400">ofertanti → obiecte, live</p>
       <div ref={holder} className="relative min-h-0 flex-1" />
+    </div>
+  )
+}
+
+// ---------- Seasonal discount calendar ----------
+
+const dayMonth = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'short', timeZone: 'Europe/Bucharest' })
+const pad = (n) => String(n).padStart(2, '0')
+
+// "3z 04h" while days are left, then "04:12:09"
+function span(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000))
+  const days = Math.floor(s / 86400)
+  const hours = Math.floor(s / 3600) % 24
+  return days > 0 ? `${days}z ${pad(hours)}h` : `${pad(hours)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`
+}
+
+// The running and the next campaigns on a vertical line (variant 2 of the demos). Each one is a link to its page.
+function DealCalendar({ focusable = false }) {
+  const campaigns = useCampaigns()
+  const now = useNow()
+  const list = (campaigns ?? []).filter((c) => c.state !== 'ENDED' && parseDate(c.endsAt).getTime() > now).slice(0, 6)
+  return (
+    <div className="flex h-full flex-col">
+      <p className="flex items-center gap-2 px-3 pt-3 pb-1 text-[11px] font-bold tracking-widest text-indigo-200 uppercase">
+        <span className="deal-dot h-2 w-2 rounded-full bg-rose-400" />
+        Calendarul reducerilor
+      </p>
+      {campaigns && list.length === 0 && <p className="px-3 text-xs text-slate-400">Nicio reducere programata acum.</p>}
+      <ol className="deal-line tape-mask relative min-h-0 flex-1 overflow-hidden px-3 pt-2 pb-2">
+        {list.map((campaign) => {
+          const theme = themeOf(campaign.theme)
+          const start = parseDate(campaign.startsAt).getTime()
+          const end = parseDate(campaign.endsAt).getTime()
+          const running = now >= start
+          return (
+            <li key={campaign.slug} className="relative mb-3 pl-6" style={{ '--deal': theme.neon }}>
+              <span className={`deal-node ${running ? 'deal-node-now' : ''}`} />
+              <Link
+                to={`/campanii/${campaign.slug}`}
+                tabIndex={focusable ? undefined : -1}
+                className="block rounded-lg px-1.5 py-1 transition hover:bg-white/5"
+              >
+                <span className="flex items-start gap-1.5 text-[13px] leading-tight font-extrabold text-white">
+                  <Icon name={theme.icon} size={15} mono className="mt-px shrink-0" />
+                  <span className="line-clamp-2">{campaign.name}</span>
+                </span>
+                <span className="deal-meta block text-[11px] text-indigo-200">
+                  {dayMonth.format(start)} - {dayMonth.format(end)} · pana la -{campaign.maxDiscount}%
+                </span>
+                <span className="deal-count flex items-center gap-1.5 whitespace-nowrap tabular-nums">
+                  {running && <span className="deal-badge">ACUM</span>}
+                  <span>
+                    <span className="deal-prefix">{running ? 'mai sunt ' : 'incepe '}</span>
+                    {running ? '' : 'in '}
+                    {span((running ? end : start) - now)}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          )
+        })}
+      </ol>
     </div>
   )
 }

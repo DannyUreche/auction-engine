@@ -466,12 +466,24 @@ html.dark .backdrop-aurora { opacity: 0.16; }
 @keyframes sheet-left { from { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .live-dock-sign { animation: none; } }
 
+/* Seasonal discount calendar (MarginPanels.jsx, top right): a glowing line, one node per campaign in its theme color */
+.deal-line::before { content: ""; position: absolute; left: 1.3rem; top: 0.9rem; bottom: 0.5rem; width: 2px; background: linear-gradient(#f43f5e, #8b5cf6 45%, rgb(139 92 246 / 0.1)); }
+.deal-node { position: absolute; left: 0.2rem; top: 0.45rem; width: 0.75rem; height: 0.75rem; border-radius: 9999px; background: #0f0c29; border: 2px solid var(--deal); box-shadow: 0 0 10px var(--deal); }
+.deal-node-now { background: var(--deal); animation: deal-pulse 1.6s ease-in-out infinite; }
+.deal-dot { box-shadow: 0 0 10px #f43f5e; animation: deal-pulse 1.6s ease-in-out infinite; }
+.deal-badge { flex-shrink: 0; border-radius: 9999px; background: var(--deal); color: #0f0c29; padding: 0 0.35rem; font-size: 9px; font-weight: 900; letter-spacing: 0.04em; }
+.deal-count { margin-top: 1px; font-family: Consolas, "Courier New", monospace; font-size: 0.9rem; color: var(--deal); text-shadow: 0 0 10px var(--deal); }
+@keyframes deal-pulse { 50% { opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) { .deal-node-now, .deal-dot { animation: none; } }
+
 /* Narrower margins (e.g. a 1920 px screen at 125% Windows scaling = 1536 px): a more compact sign and tape */
 @media (max-width: 1679px) {
   .neon-sign { font-size: 2rem; }
   .neon-sign.neon-sold { font-size: 1.4rem; }
   .margin-panel .neon-gavel { width: 3.5rem; height: 3.5rem; }
   .neon-led { font-size: 0.95rem; padding: 0.3rem 0.5rem; }
+  .margin-panel .deal-count { font-size: 0.75rem; }
+  .margin-panel .deal-meta, .margin-panel .deal-prefix { display: none; }
 }
 
 /* Accessibility (WCAG 2.2 AA, 4.5:1 for normal text): a few text shades are too light on the gray-blue cards in
