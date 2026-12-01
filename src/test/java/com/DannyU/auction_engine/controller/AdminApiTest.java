@@ -244,7 +244,15 @@ class AdminApiTest {
         // 106 listings + the 6 lots of the two demo live shows
         mockMvc.perform(delete("/api/admin/demo-data").header("Authorization", bearer(admin)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items").value(112));
+                .andExpect(jsonPath("$.items").value(112))
+                .andExpect(jsonPath("$.remaining").value(0));
+        // in batches: a small batch leaves the rest for the next call
+        mockMvc.perform(post("/api/admin/demo-data").header("Authorization", bearer(admin))).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/admin/demo-data?batch=50").header("Authorization", bearer(admin)))
+                .andExpect(jsonPath("$.items").value(50))
+                .andExpect(jsonPath("$.remaining").value(62))
+                .andExpect(jsonPath("$.exists").value(true));
+        removeExistingDemoData();
         mockMvc.perform(get("/api/admin/demo-data").header("Authorization", bearer(admin)))
                 .andExpect(jsonPath("$.exists").value(false));
         mockMvc.perform(get("/api/users/demo_ana/profile")).andExpect(status().isBadRequest());
@@ -261,7 +269,12 @@ class AdminApiTest {
     // The local database may already contain demo data (e.g. generated for a presentation).
     // Remove it inside the test transaction; the rollback at the end brings it back.
     private void removeExistingDemoData() throws Exception {
-        mockMvc.perform(delete("/api/admin/demo-data").header("Authorization", bearer(admin))).andExpect(status().isOk());
+        int remaining;
+        do { // the delete runs in batches, like the admin page
+            String body = mockMvc.perform(delete("/api/admin/demo-data").header("Authorization", bearer(admin)))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            remaining = com.jayway.jsonpath.JsonPath.read(body, "$.remaining");
+        } while (remaining > 0);
     }
 
     private String bearer(User user) {

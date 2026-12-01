@@ -468,6 +468,20 @@ function DemoDataPanel({ onChange }) {
     setFailure('')
     setResult('')
     try {
+      if (method === 'DELETE') {
+        // The server deletes in batches (short transactions on the free hosting): repeat until nothing is left
+        let deleted = 0
+        let step
+        do {
+          step = await api('/admin/demo-data?batch=300', { method })
+          deleted += step.items
+          if (step.remaining > 0) setResult(`Se sterg datele demo... mai sunt ${step.remaining} obiecte.`)
+        } while (step.remaining > 0)
+        setExists(false)
+        setResult(`Gata: ${deleted} obiecte demo sterse.`)
+        onChange()
+        return
+      }
       const data = await api(bulk ? '/admin/demo-data/bulk?count=1000' : '/admin/demo-data', { method })
       setExists(data.exists)
       setResult(

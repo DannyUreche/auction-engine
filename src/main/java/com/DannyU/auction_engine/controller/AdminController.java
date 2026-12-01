@@ -66,14 +66,15 @@ public class AdminController {
         return new Message("Emailul de test a fost trimis la " + to + ". Verifica si folderul Spam.");
     }
 
-    public record DemoStatus(boolean exists, int items) {
+    // remaining = demo listings still to delete (the delete runs in batches)
+    public record DemoStatus(boolean exists, int items, int remaining) {
     }
 
     // Date demo pentru prezentari (utilizatori demo_..., obiecte cu poze si oferte)
     @io.swagger.v3.oas.annotations.Operation(summary = "Cate date demo exista")
     @GetMapping("/demo-data")
     public DemoStatus demoStatus() {
-        return new DemoStatus(demoDataService.anyExists(), 0);
+        return new DemoStatus(demoDataService.anyExists(), 0, 0);
     }
 
     @io.swagger.v3.oas.annotations.Operation(summary = "Genereaza datele demo")
@@ -81,7 +82,7 @@ public class AdminController {
     public DemoStatus generateDemoData(Authentication authentication) {
         int items = demoDataService.generate(authentication.getName());
         auditService.record(authentication.getName(), AuditEntry.Action.DEMO_GENERATE, null, null, null, items + " obiecte");
-        return new DemoStatus(true, items);
+        return new DemoStatus(true, items, 0);
     }
 
     @io.swagger.v3.oas.annotations.Operation(summary = "Adauga un catalog mare de produse demo (pentru cautare si recomandari)")
@@ -89,15 +90,17 @@ public class AdminController {
     public DemoStatus generateBulk(@RequestParam(defaultValue = "1000") int count, Authentication authentication) {
         int items = demoDataService.generateBulk(count, true);
         auditService.record(authentication.getName(), AuditEntry.Action.DEMO_GENERATE, null, null, null, items + " produse (catalog mare)");
-        return new DemoStatus(true, items);
+        return new DemoStatus(true, items, 0);
     }
 
-    @io.swagger.v3.oas.annotations.Operation(summary = "Sterge datele demo")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Sterge datele demo, cate un lot (repeta cat timp remaining > 0)")
     @DeleteMapping("/demo-data")
-    public DemoStatus deleteDemoData(Authentication authentication) {
-        int items = demoDataService.delete();
-        auditService.record(authentication.getName(), AuditEntry.Action.DEMO_DELETE, null, null, null, items + " obiecte");
-        return new DemoStatus(false, items);
+    public DemoStatus deleteDemoData(@RequestParam(defaultValue = "300") int batch, Authentication authentication) {
+        DemoDataService.DeleteStep step = demoDataService.deleteBatch(Math.max(1, Math.min(batch, 1000)));
+        if (step.remaining() == 0) {
+            auditService.record(authentication.getName(), AuditEntry.Action.DEMO_DELETE, null, null, null, "datele demo sterse");
+        }
+        return new DemoStatus(step.remaining() > 0, step.deleted(), step.remaining());
     }
 
     // Choose / reset "Licitatia saptamanii" (without a choice the busiest auction is shown)

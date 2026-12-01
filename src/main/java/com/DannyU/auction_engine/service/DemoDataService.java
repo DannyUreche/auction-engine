@@ -384,12 +384,17 @@ public class DemoDataService {
         reviewRepository.save(review);
     }
 
-    // Deletes everything that belongs to the demo users, with a few set-based statements: the users' foreign keys
-    // cascade to their listings, bids, orders, notifications, reviews, chats... so nothing is loaded into memory
-    // (deleting thousands of demo listings one by one ran the free 512 MB server out of memory).
+    public record DeleteStep(int deleted, int remaining) {
+    }
+
+    // Deletes the demo data one batch at a time (the admin page calls it until `remaining` is 0). Each call is a short
+    // transaction of set-based statements: one big delete of thousands of listings with their bids, photos and
+    // notifications took so long on the free Render instance and Neon database that the service was restarted (502).
+    // The users' foreign keys cascade to almost everything; orders have no cascade on buyer/seller and PostgreSQL checks
+    // those before a user -> item -> order cascade has run, so orders go first, then listings, and the users last.
     @Transactional
-    public int delete() {
-        demoActivityService.cleanup(); // the admin's own demo listings first (their buyers are demo users)
+    public DeleteStep deleteBatch(int limit) {
+        demoActivityService.cleanup(); // the admin's own demo listings first (their buyers are demo users); idempotent
         // Real users who bought from a demo seller and are still waiting get their money back
         @SuppressWarnings("unchecked")
         List<Integer> heldForRealBuyers = entityManager.createNativeQuery("""
@@ -401,36 +406,40 @@ public class DemoDataService {
         entityManager.flush();
         entityManager.clear();
 
-        int items = ((Number) entityManager.createNativeQuery(
+        @SuppressWarnings("unchecked")
+        List<Integer> ids = entityManager.createNativeQuery("""
+                        SELECT i.id FROM items i JOIN users u ON u.id = i.seller_id WHERE u.email LIKE :demo ORDER BY i.id LIMIT :limit""")
+                .setParameter("demo", DEMO_EMAILS).setParameter("limit", limit).getResultList();
+        if (!ids.isEmpty()) {
+            @SuppressWarnings("unchecked")
+            List<String> images = entityManager.createNativeQuery("SELECT DISTINCT image_filename FROM item_photos WHERE item_id IN (:ids)")
+                    .setParameter("ids", ids).getResultList();
+            entityManager.createNativeQuery("DELETE FROM orders WHERE item_id IN (:ids)").setParameter("ids", ids).executeUpdate();
+            entityManager.createNativeQuery("DELETE FROM items WHERE id IN (:ids)").setParameter("ids", ids).executeUpdate();
+            // Pictures no listing uses any more (the bulk catalog shares one picture between many listings)
+            if (!images.isEmpty()) {
+                entityManager.createNativeQuery("""
+                                DELETE FROM item_images f WHERE f.filename IN (:names)
+                                AND NOT EXISTS (SELECT 1 FROM item_photos p WHERE p.image_filename = f.filename)""")
+                        .setParameter("names", images).executeUpdate();
+            }
+        }
+        int remaining = ((Number) entityManager.createNativeQuery(
                 "SELECT COUNT(*) FROM items i JOIN users u ON u.id = i.seller_id WHERE u.email LIKE :demo")
                 .setParameter("demo", DEMO_EMAILS).getSingleResult()).intValue();
-        @SuppressWarnings("unchecked")
-        List<String> images = entityManager.createNativeQuery("""
-                        SELECT DISTINCT p.image_filename FROM item_photos p JOIN items i ON i.id = p.item_id
-                        JOIN users u ON u.id = i.seller_id WHERE u.email LIKE :demo""")
-                .setParameter("demo", DEMO_EMAILS).getResultList();
-        // Bids of demo users on other people's listings go first (they cascade too, but keep the statement explicit)
-        entityManager.createNativeQuery("DELETE FROM bids WHERE bidder_id IN (SELECT id FROM users WHERE email LIKE :demo)")
-                .setParameter("demo", DEMO_EMAILS).executeUpdate();
-        // Orders point at their buyer and seller without a cascade, and PostgreSQL checks those references before the
-        // user -> item -> order cascade has run: remove the orders, then the listings, then the users
-        entityManager.createNativeQuery("""
-                        DELETE FROM orders WHERE seller_id IN (SELECT id FROM users WHERE email LIKE :demo)
-                        OR buyer_id IN (SELECT id FROM users WHERE email LIKE :demo)""")
-                .setParameter("demo", DEMO_EMAILS).executeUpdate();
-        entityManager.createNativeQuery("DELETE FROM items WHERE seller_id IN (SELECT id FROM users WHERE email LIKE :demo)")
-                .setParameter("demo", DEMO_EMAILS).executeUpdate();
-        entityManager.createNativeQuery("DELETE FROM users WHERE email LIKE :demo AND left(username, 5) = 'demo_'")
-                .setParameter("demo", DEMO_EMAILS).executeUpdate();
-        // Pictures no listing uses any more (the bulk catalog shares one picture between many listings)
-        for (int from = 0; from < images.size(); from += 500) {
+        if (remaining == 0) {
+            // Last step: what the demo users did elsewhere, then the users themselves (the rest cascades)
+            entityManager.createNativeQuery("DELETE FROM bids WHERE bidder_id IN (SELECT id FROM users WHERE email LIKE :demo)")
+                    .setParameter("demo", DEMO_EMAILS).executeUpdate();
             entityManager.createNativeQuery("""
-                            DELETE FROM item_images f WHERE f.filename IN (:names)
-                            AND NOT EXISTS (SELECT 1 FROM item_photos p WHERE p.image_filename = f.filename)""")
-                    .setParameter("names", images.subList(from, Math.min(images.size(), from + 500))).executeUpdate();
+                            DELETE FROM orders WHERE seller_id IN (SELECT id FROM users WHERE email LIKE :demo)
+                            OR buyer_id IN (SELECT id FROM users WHERE email LIKE :demo)""")
+                    .setParameter("demo", DEMO_EMAILS).executeUpdate();
+            entityManager.createNativeQuery("DELETE FROM users WHERE email LIKE :demo AND left(username, 5) = 'demo_'")
+                    .setParameter("demo", DEMO_EMAILS).executeUpdate();
         }
         entityManager.clear();
-        return items;
+        return new DeleteStep(ids.size(), remaining);
     }
 
     private static final String DEMO_EMAILS = "%@demo.licitatii.live";
