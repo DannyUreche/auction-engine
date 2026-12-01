@@ -28,8 +28,8 @@ the winner and open the order; buyers and sellers hear about everything in the a
 
 | | |
 |---|---|
-| **176** REST endpoints, all documented in Swagger | **48** Flyway database migrations |
-| **171** backend integration tests on a real PostgreSQL | **44** frontend unit tests + **9** browser tests (Playwright) |
+| **179** REST endpoints, all documented in Swagger | **49** Flyway database migrations |
+| **179** backend integration tests on a real PostgreSQL | **46** frontend unit tests + **9** browser tests (Playwright) |
 | **0** chart, animation or 3D libraries: plain SVG, CSS and canvas | Security scan (OWASP ZAP), CodeQL and Lighthouse on every push |
 
 ## Screenshots
@@ -161,6 +161,9 @@ the winner and open the order; buyers and sellers hear about everything in the a
 
 ## Architecture
 
+The full design, with the main flows, the data model and 13 decision records (why SSE and not WebSocket, why row
+locks, why escrow, ...), is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ```mermaid
 flowchart LR
     subgraph Browser
@@ -172,7 +175,7 @@ flowchart LR
         Jobs["Schedulers<br/>closing, Dutch prices,<br/>campaigns, status checks"]
         SSE["SSE stream<br/>/api/events"]
     end
-    DB[("PostgreSQL on Neon<br/>48 Flyway migrations")]
+    DB[("PostgreSQL on Neon<br/>49 Flyway migrations")]
     UI -- "REST + JWT" --> API --> Services --> DB
     Jobs --> Services
     Services -- "events after commit" --> SSE -- "live updates" --> UI
@@ -199,7 +202,7 @@ src/main/java/.../auction_engine
   service/           business logic: bids, wallet, orders, campaigns, feed, moderation...
   entity/ repository/ JPA model and queries
   config/            security, CSP, OpenAPI
-src/main/resources/db/migration   Flyway migrations V1..V48
+src/main/resources/db/migration   Flyway migrations V1..V49
 src/test/java/                     integration tests (real PostgreSQL)
 frontend/src/
   pages/             one file per route

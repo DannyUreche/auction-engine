@@ -93,6 +93,10 @@ Spring Boot 4.2 / Java 21 REST API for auctions (PostgreSQL, Flyway, Spring Secu
 - Money and state changes lock the row they change: items (`findByIdForUpdate`), orders (`PurchaseOrderRepository.findByIdForUpdate`, also in the deadline job), and re-read the other rows after taking the lock (`OfferService.respond` flushes and refreshes the offer).
 - Live events: only `bid`/`closed`/`update`/`deleted` change an item (`isItemChange` in `events.jsx`); `rtc`/`stream` carry a show id in `itemId`. Pages refetch through `throttle()` (`src/throttle.js`); `useLiveBids` shares one `/bids/recent` request per tab.
 
+## Architecture document
+
+- `docs/ARCHITECTURE.md`: context, building blocks, key flows (Mermaid), data model and 13 ADRs (monolith, Flyway, row locks, SSE, JWT `pv`, hand-made passkeys/TOTP, wallet escrow, bid hash chain, images in PostgreSQL, WebRTC P2P, in-process jobs, no UI libraries, Render + Neon) plus known limits. Add an ADR when a decision of that size is made and keep the numbers (endpoints, migrations, tests) in sync with the README.
+
 ## Database
 
 - Schema is owned by Flyway (`src/main/resources/db/migration/V<n>__*.sql`); Hibernate runs with `ddl-auto=validate`. Any entity change needs a new migration with the next version number — never edit an existing migration.
