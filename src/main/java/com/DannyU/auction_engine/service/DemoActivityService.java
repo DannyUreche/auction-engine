@@ -210,10 +210,15 @@ public class DemoActivityService {
     }
 
     private void buyerSide(User me, List<User> demoUsers, Random random, LocalDateTime now, List<String> extras) {
+        // The 20 cheapest open classic auctions with room below "buy now" (cheap, so the wallet covers them), shuffled.
+        // No fixed price limit: the random demo bids and campaign discounts must not leave this list too short.
         List<Item> pool = new ArrayList<>(demoActive(now).stream()
                 .filter(item -> item.getLiveShow() == null && item.getAuctionType() == AuctionType.ENGLISH && item.isStarted()
-                        && item.getEndTime().isAfter(now.plusHours(3)) && item.getCurrentPrice().compareTo(BigDecimal.valueOf(700)) < 0
-                        && (item.getBuyNowPrice() == null || item.getBuyNowPrice().compareTo(item.getCurrentPrice().add(BigDecimal.valueOf(150))) > 0))
+                        && item.getEndTime().isAfter(now.plusHours(3))
+                        && (item.getBuyNowPrice() == null || item.getBuyNowPrice().compareTo(
+                        item.getCurrentPrice().add(BidRules.increment(item.getCurrentPrice()).multiply(BigDecimal.TEN))) > 0))
+                .sorted(Comparator.comparing(Item::getCurrentPrice))
+                .limit(20)
                 .toList());
         Collections.shuffle(pool, random);
         // Won auctions: money moves to escrow, so only while the wallet has room for them

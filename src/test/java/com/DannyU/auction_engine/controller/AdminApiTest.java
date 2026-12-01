@@ -206,8 +206,12 @@ class AdminApiTest {
         // (checked in the database: the public list endpoints are paged)
         java.util.List<Item> demoActive = itemRepository.findByActiveTrueOrderByEndTimeAsc().stream()
                 .filter(item -> item.getSeller().getUsername().startsWith("demo_")).toList();
+        // (plus the 3 the admin has just won in the demo activity: those auctions are closed now)
+        java.util.List<Item> wonByAdmin = itemRepository.findByWinnerUsernameOrderByEndTimeDesc(ADMIN);
         for (Category category : Category.values()) {
-            assertThat(demoActive.stream().filter(item -> item.getCategory() == category).count()).isGreaterThanOrEqualTo(9);
+            long listed = demoActive.stream().filter(item -> item.getCategory() == category).count()
+                    + wonByAdmin.stream().filter(item -> item.getCategory() == category).count();
+            assertThat(listed).isGreaterThanOrEqualTo(9);
         }
         assertThat(demoActive).noneMatch(item -> item.getImageUrl() == null);
         assertThat(demoActive.stream().filter(item -> item.getAuctionType() == com.DannyU.auction_engine.entity.AuctionType.DUTCH)).hasSize(9);
