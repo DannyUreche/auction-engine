@@ -321,8 +321,8 @@ public class CampaignService {
         }
         int[] discounts = {10, 15, 20, 25, 30, 40};
         for (Campaign campaign : open.subList(0, Math.min(2, open.size()))) {
-            for (Item item : itemRepository.findAll()) {
-                if (!sellerIds.contains(item.getSeller().getId()) || ineligible(item) != null || !item.getEndTime().isAfter(campaign.startsAt())
+            for (Item item : itemRepository.findBySeller_IdInAndActiveTrueOrderByEndTimeAsc(sellerIds)) {
+                if (ineligible(item) != null || !item.getEndTime().isAfter(campaign.startsAt())
                         || random.nextInt(3) != 0) {
                     continue;
                 }

@@ -92,7 +92,7 @@ public class DemoActivityService {
 
     public void everywhere(List<User> demoUsers, Random random) {
         LocalDateTime now = LocalDateTime.now();
-        List<Item> active = demoActive(now).stream().filter(item -> item.getLiveShow() == null).toList();
+        List<Item> active = demoActive(demoUsers, now).stream().filter(item -> item.getLiveShow() == null).toList();
 
         // Answered questions on popular listings
         List<Item> withBids = active.stream().filter(item -> item.getCurrentPrice().compareTo(item.getStartPrice()) > 0).toList();
@@ -212,7 +212,7 @@ public class DemoActivityService {
     private void buyerSide(User me, List<User> demoUsers, Random random, LocalDateTime now, List<String> extras) {
         // The 20 cheapest open classic auctions with room below "buy now" (cheap, so the wallet covers them), shuffled.
         // No fixed price limit: the random demo bids and campaign discounts must not leave this list too short.
-        List<Item> pool = new ArrayList<>(demoActive(now).stream()
+        List<Item> pool = new ArrayList<>(demoActive(demoUsers, now).stream()
                 .filter(item -> item.getLiveShow() == null && item.getAuctionType() == AuctionType.ENGLISH && item.isStarted()
                         && item.getEndTime().isAfter(now.plusHours(3))
                         && (item.getBuyNowPrice() == null || item.getBuyNowPrice().compareTo(
@@ -278,7 +278,7 @@ public class DemoActivityService {
         }
 
         // Watching six active listings (any category, not only the cheap ones used above)
-        List<Item> watchable = new ArrayList<>(demoActive(now).stream().filter(item -> item.getLiveShow() == null).toList());
+        List<Item> watchable = new ArrayList<>(demoActive(demoUsers, now).stream().filter(item -> item.getLiveShow() == null).toList());
         Collections.shuffle(watchable, random);
         watchable.stream().limit(6).forEach(item -> watchlistService.watch(item.getId(), me.getUsername()));
     }
@@ -287,7 +287,7 @@ public class DemoActivityService {
         // Follow three demo sellers
         demoUsers.stream().limit(3).forEach(seller -> followService.follow(me.getUsername(), seller.getUsername()));
 
-        List<Item> active = demoActive(now);
+        List<Item> active = demoActive(demoUsers, now);
         // A public collection with gift ideas
         if (collectionService.mine(me.getUsername()).size() < 19) {
             CollectionService.Summary list = collectionService.create(me.getUsername(), "Idei de cadouri de Craciun",
@@ -343,9 +343,10 @@ public class DemoActivityService {
 
     // ---------- Helpers ----------
 
-    private List<Item> demoActive(LocalDateTime now) {
-        return itemRepository.findByActiveTrueOrderByEndTimeAsc().stream()
-                .filter(item -> item.getSeller().getUsername().startsWith(DemoDataService.PREFIX) && item.getEndTime().isAfter(now))
+    // Open listings of the core demo sellers (not the whole catalog: the large one has thousands)
+    private List<Item> demoActive(List<User> demoUsers, LocalDateTime now) {
+        return itemRepository.findBySeller_IdInAndActiveTrueOrderByEndTimeAsc(demoUsers.stream().map(User::getId).toList()).stream()
+                .filter(item -> item.getEndTime().isAfter(now))
                 .toList();
     }
 

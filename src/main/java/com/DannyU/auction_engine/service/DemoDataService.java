@@ -38,11 +38,12 @@ public class DemoDataService {
     private final ItemRepository itemRepository;
     private final BidRepository bidRepository;
     private final ItemImageRepository itemImageRepository;
-    private final AdminService adminService;
     private final PasswordEncoder passwordEncoder;
     private final ReviewRepository reviewRepository;
     private final CampaignService campaignService;
     private final DemoActivityService demoActivityService;
+    private final OrderService orderService;
+    private final jakarta.persistence.EntityManager entityManager;
 
     private record DemoItem(String name, String description, Category category, int startPrice, Integer buyNow,
                             Color from, Color to, DemoImagePainter.Shape shape) {
@@ -383,23 +384,56 @@ public class DemoDataService {
         reviewRepository.save(review);
     }
 
-    // Sterge tot ce tine de utilizatorii demo (obiecte, oferte, poze) si utilizatorii insisi
+    // Deletes everything that belongs to the demo users, with a few set-based statements: the users' foreign keys
+    // cascade to their listings, bids, orders, notifications, reviews, chats... so nothing is loaded into memory
+    // (deleting thousands of demo listings one by one ran the free 512 MB server out of memory).
     @Transactional
     public int delete() {
         demoActivityService.cleanup(); // the admin's own demo listings first (their buyers are demo users)
-        List<User> demoUsers = userRepository.findAll().stream()
-                .filter(u -> u.getUsername().startsWith(PREFIX) && u.getEmail().endsWith("@demo.licitatii.live"))
-                .toList();
-        java.util.Set<Integer> demoIds = demoUsers.stream().map(User::getId).collect(java.util.stream.Collectors.toSet());
-        List<Integer> items = itemRepository.findAll().stream()
-                .filter(item -> demoIds.contains(item.getSeller().getId()))
-                .map(Item::getId)
-                .toList();
-        items.forEach(adminService::deleteItem);
-        bidRepository.deleteAll(bidRepository.findAll().stream().filter(b -> demoIds.contains(b.getBidder().getId())).toList());
-        userRepository.deleteAll(demoUsers);
-        return items.size();
+        // Real users who bought from a demo seller and are still waiting get their money back
+        @SuppressWarnings("unchecked")
+        List<Integer> heldForRealBuyers = entityManager.createNativeQuery("""
+                        SELECT o.item_id FROM orders o JOIN items i ON i.id = o.item_id
+                        JOIN users s ON s.id = i.seller_id JOIN users b ON b.id = o.buyer_id
+                        WHERE s.email LIKE :demo AND b.email NOT LIKE :demo AND o.status IN ('PAID', 'SHIPPED', 'DISPUTED')""")
+                .setParameter("demo", DEMO_EMAILS).getResultList();
+        heldForRealBuyers.forEach(orderService::refundBeforeDeletion);
+        entityManager.flush();
+        entityManager.clear();
+
+        int items = ((Number) entityManager.createNativeQuery(
+                "SELECT COUNT(*) FROM items i JOIN users u ON u.id = i.seller_id WHERE u.email LIKE :demo")
+                .setParameter("demo", DEMO_EMAILS).getSingleResult()).intValue();
+        @SuppressWarnings("unchecked")
+        List<String> images = entityManager.createNativeQuery("""
+                        SELECT DISTINCT p.image_filename FROM item_photos p JOIN items i ON i.id = p.item_id
+                        JOIN users u ON u.id = i.seller_id WHERE u.email LIKE :demo""")
+                .setParameter("demo", DEMO_EMAILS).getResultList();
+        // Bids of demo users on other people's listings go first (they cascade too, but keep the statement explicit)
+        entityManager.createNativeQuery("DELETE FROM bids WHERE bidder_id IN (SELECT id FROM users WHERE email LIKE :demo)")
+                .setParameter("demo", DEMO_EMAILS).executeUpdate();
+        // Orders point at their buyer and seller without a cascade, and PostgreSQL checks those references before the
+        // user -> item -> order cascade has run: remove the orders, then the listings, then the users
+        entityManager.createNativeQuery("""
+                        DELETE FROM orders WHERE seller_id IN (SELECT id FROM users WHERE email LIKE :demo)
+                        OR buyer_id IN (SELECT id FROM users WHERE email LIKE :demo)""")
+                .setParameter("demo", DEMO_EMAILS).executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM items WHERE seller_id IN (SELECT id FROM users WHERE email LIKE :demo)")
+                .setParameter("demo", DEMO_EMAILS).executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM users WHERE email LIKE :demo AND left(username, 5) = 'demo_'")
+                .setParameter("demo", DEMO_EMAILS).executeUpdate();
+        // Pictures no listing uses any more (the bulk catalog shares one picture between many listings)
+        for (int from = 0; from < images.size(); from += 500) {
+            entityManager.createNativeQuery("""
+                            DELETE FROM item_images f WHERE f.filename IN (:names)
+                            AND NOT EXISTS (SELECT 1 FROM item_photos p WHERE p.image_filename = f.filename)""")
+                    .setParameter("names", images.subList(from, Math.min(images.size(), from + 500))).executeUpdate();
+        }
+        entityManager.clear();
+        return items;
     }
+
+    private static final String DEMO_EMAILS = "%@demo.licitatii.live";
 
     private String saveImage(byte[] jpeg) {
         ItemImage stored = new ItemImage();
