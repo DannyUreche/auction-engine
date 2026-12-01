@@ -42,6 +42,7 @@ public class DemoDataService {
     private final PasswordEncoder passwordEncoder;
     private final ReviewRepository reviewRepository;
     private final CampaignService campaignService;
+    private final DemoActivityService demoActivityService;
 
     private record DemoItem(String name, String description, Category category, int startPrice, Integer buyNow,
                             Color from, Color to, DemoImagePainter.Shape shape) {
@@ -95,8 +96,9 @@ public class DemoDataService {
         return userRepository.findByUsername(PREFIX + USERS[0]).isPresent();
     }
 
+    // `requester` = the admin who pressed the button: their account gets demo activity too (DemoActivityService)
     @Transactional
-    public int generate() {
+    public int generate(String requester) {
         if (exists()) {
             throw new IllegalArgumentException("Datele demo exista deja! Sterge-le inainte sa le generezi din nou.");
         }
@@ -177,6 +179,10 @@ public class DemoDataService {
         }
         int catalog = generateCatalog(users, random, now);
         campaignService.enrollDemo(users.stream().map(User::getId).toList(), random);
+        demoActivityService.everywhere(users, random);
+        if (requester != null) {
+            demoActivityService.forUser(requester, users, random);
+        }
         return ITEMS.size() + catalog;
     }
 
@@ -306,6 +312,8 @@ public class DemoDataService {
                 }
             }
         }
+        // About a third of the eligible listings join the running / next discount campaign
+        campaignService.enrollDemo(sellers.stream().map(User::getId).toList(), random);
         return listings.size();
     }
 
@@ -378,6 +386,7 @@ public class DemoDataService {
     // Sterge tot ce tine de utilizatorii demo (obiecte, oferte, poze) si utilizatorii insisi
     @Transactional
     public int delete() {
+        demoActivityService.cleanup(); // the admin's own demo listings first (their buyers are demo users)
         List<User> demoUsers = userRepository.findAll().stream()
                 .filter(u -> u.getUsername().startsWith(PREFIX) && u.getEmail().endsWith("@demo.licitatii.live"))
                 .toList();

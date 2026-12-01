@@ -494,7 +494,9 @@ function DemoDataPanel({ onChange }) {
         </p>
         <p className="mt-0.5 text-sm text-slate-600">
           Peste 100 de obiecte (cate 10+ in fiecare categorie), cu poze, descrieri, oferte de-a lungul a 2 zile, licitatii
-          olandeze si programate si cateva vanzari. Utilizatorii au numele
+          olandeze si programate, cateva vanzari, reduceri de sezon, licitatii live, intrebari si comentarii. Si contul tau
+          primeste activitate: obiecte puse la vanzare, licitatii conduse si pierdute, comenzi in fiecare etapa, chat,
+          urmariri, o colectie si notificari (la stergere dispar si ele, iar banii iti revin). Utilizatorii au numele
           „demo_...” si nu se poate intra in contul lor. „Catalog mare” adauga 1000 de produse (pentru cautare si recomandari), cu
           poze comune ca sa nu umple baza de date.
         </p>

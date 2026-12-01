@@ -216,16 +216,40 @@ class AdminApiTest {
                 .andExpect(jsonPath("$.email").doesNotExist());
         mockMvc.perform(get("/api/admin/demo-data").header("Authorization", bearer(admin)))
                 .andExpect(jsonPath("$.exists").value(true));
+
+        // The admin who pressed the button gets activity of their own (DemoActivityService)
+        BigDecimal balanceBefore = new BigDecimal("10000.00");
+        assertThat(itemRepository.findBySellerUsernameOrderByIdDesc(ADMIN)).hasSize(4);
+        assertThat(itemRepository.findByWinnerUsernameOrderByEndTimeDesc(ADMIN)).hasSize(3);
+        mockMvc.perform(get("/api/items/watched").header("Authorization", bearer(admin)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(6)));
+        mockMvc.perform(get("/api/notifications").header("Authorization", bearer(admin)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unread", greaterThanOrEqualTo(5)));
+        mockMvc.perform(get("/api/collections/mine").header("Authorization", bearer(admin)))
+                .andExpect(jsonPath("$", hasSize(1)));
+        // ...and the whole site has a live show and answered questions
+        mockMvc.perform(get("/api/shows")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()", greaterThanOrEqualTo(1)));
+
         // A doua oara nu se dubleaza
         mockMvc.perform(post("/api/admin/demo-data").header("Authorization", bearer(admin)))
                 .andExpect(status().isBadRequest());
 
+        // 106 listings + the 6 lots of the two demo live shows
         mockMvc.perform(delete("/api/admin/demo-data").header("Authorization", bearer(admin)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items").value(106));
+                .andExpect(jsonPath("$.items").value(112));
         mockMvc.perform(get("/api/admin/demo-data").header("Authorization", bearer(admin)))
                 .andExpect(jsonPath("$.exists").value(false));
         mockMvc.perform(get("/api/users/demo_ana/profile")).andExpect(status().isBadRequest());
+        // The admin's demo listings and purchases are gone and the money held or paid for them came back
+        assertThat(itemRepository.findBySellerUsernameOrderByIdDesc(ADMIN)).isEmpty();
+        assertThat(itemRepository.findByWinnerUsernameOrderByEndTimeDesc(ADMIN)).isEmpty();
+        assertThat(userRepository.findByUsername(ADMIN).orElseThrow().getBalance()).isEqualByComparingTo(balanceBefore);
+        mockMvc.perform(get("/api/collections/mine").header("Authorization", bearer(admin)))
+                .andExpect(jsonPath("$", hasSize(0)));
     }
 
     // ---------- Metode ajutatoare ----------

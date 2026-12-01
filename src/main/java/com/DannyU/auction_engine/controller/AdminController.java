@@ -79,7 +79,7 @@ public class AdminController {
     @io.swagger.v3.oas.annotations.Operation(summary = "Genereaza datele demo")
     @PostMapping("/demo-data")
     public DemoStatus generateDemoData(Authentication authentication) {
-        int items = demoDataService.generate();
+        int items = demoDataService.generate(authentication.getName());
         auditService.record(authentication.getName(), AuditEntry.Action.DEMO_GENERATE, null, null, null, items + " obiecte");
         return new DemoStatus(true, items);
     }
