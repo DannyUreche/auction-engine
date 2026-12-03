@@ -42,7 +42,7 @@ the winner and open the order; buyers and sellers hear about everything in the a
 |---|---|
 | ![Campaign](docs/screenshots/campaigns.png) | ![For you](docs/screenshots/for-you.png) |
 
-| Wide screens: live panels in the margins (neon sign, bid tape, bid network) | Phone |
+| Wide screens: live bids and the discount calendar in the margins | Phone |
 |---|---|
 | ![Wide screen](docs/screenshots/wide.png) | <img src="docs/screenshots/mobile.png" alt="Phone" width="260"> |
 
