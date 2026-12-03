@@ -15,6 +15,7 @@ import { throttle } from '../throttle.js'
 // phones) gets LiveDock instead: a floating LIVE button with the gavel and the last amount, which opens the same tape
 // and calendar in a drawer (a bottom sheet on phones).
 export default function MarginPanels() {
+  const { pathname } = useLocation()
   const [bids, setBids] = useState([])
   const [last, setLast] = useState(null) // the latest live event: { type, amount, username, itemId, at }
 
@@ -38,20 +39,24 @@ export default function MarginPanels() {
   })
 
   const live = bids.length > 0
+  // Profiles and the account pages are about one person: no market activity at their sides
+  const quiet = /^\/(users|account)(\/|$)/.test(pathname)
   // Both panels run the full height and stop above the Feedback button (left), the right one at the same height
   return (
     <>
       <LiveDock bids={bids} last={last} />
-      <div aria-hidden="true" className="margin-panels hidden min-[1500px]:block">
-        {live && (
-          <div className="margin-panel stay-dark left-4 top-24 bottom-[4.5rem]">
-            <BidTape bids={bids} last={last} />
+      {!quiet && (
+        <div aria-hidden="true" className="margin-panels hidden min-[1500px]:block">
+          {live && (
+            <div className="margin-panel stay-dark left-4 top-24 bottom-[4.5rem]">
+              <BidTape bids={bids} last={last} />
+            </div>
+          )}
+          <div className="margin-panel stay-dark right-4 top-24 bottom-[4.5rem]">
+            <DealCalendar />
           </div>
-        )}
-        <div className="margin-panel stay-dark right-4 top-24 bottom-[4.5rem]">
-          <DealCalendar />
         </div>
-      </div>
+      )}
     </>
   )
 }
