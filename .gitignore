@@ -47,6 +47,8 @@ load-test/reports/
 !.env.example
 *.local
 *.pem
+# ...except the public root certificate the BNR exchange-rate call trusts (ExchangeRateService)
+!src/main/resources/fx/certsign-root-ca-g2.pem
 *.key
 *.p12
 *.jks
