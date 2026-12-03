@@ -225,13 +225,6 @@ export default function Layout() {
               </Link>
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {['Spring Boot 4', 'React 19', 'PostgreSQL', 'Server-Sent Events', 'JWT'].map((tech) => (
-              <span key={tech} className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-slate-500 ring-1 ring-slate-200">
-                {tech}
-              </span>
-            ))}
-          </div>
         </div>
       </footer>
     </div>
