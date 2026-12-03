@@ -27,7 +27,7 @@ test('inregistrare, punere la vanzare si cautare', async ({ page }) => {
 
   await page.goto('/sell')
   await page.getByPlaceholder('ex: Ceas de buzunar vechi').fill(`Obiect E2E ${username}`)
-  await page.getByRole('radio', { name: /Electronice/ }).click()
+  await page.getByRole('radio', { name: /Telefoane si gadgeturi/ }).click()
   await page.getByPlaceholder('100').fill('150')
   await page.getByRole('button', { name: 'Porneste licitatia' }).click()
 
