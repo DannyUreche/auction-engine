@@ -21,6 +21,10 @@ public class AdminAccess {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
+    public Set<String> usernames() {
+        return adminUsernames;
+    }
+
     public boolean isAdmin(String username) {
         return username != null && adminUsernames.contains(username);
     }

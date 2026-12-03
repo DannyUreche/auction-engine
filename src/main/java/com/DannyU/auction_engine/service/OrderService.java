@@ -34,6 +34,7 @@ public class OrderService {
     private final NotificationService notificationService;
     private final AuditService auditService;
     private final AdminAccess adminAccess;
+    private final org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     // What the browser sees (no emails)
     public record OrderView(Integer id, Integer itemId, String itemName, String itemImageUrl, String buyer, String seller,
@@ -54,7 +55,13 @@ public class OrderService {
         order.setBuyer(item.getWinner());
         order.setSeller(item.getSeller());
         order.setAmount(item.getCurrentPrice());
-        return orderRepository.save(order);
+        PurchaseOrder saved = orderRepository.save(order);
+        // the admins hear about every real purchase (OwnerAlertService, emailed after the commit)
+        if (OwnerAlertService.isReal(order.getBuyer()) && OwnerAlertService.isReal(order.getSeller())) {
+            eventPublisher.publishEvent(new OwnerAlertService.Purchase(saved.getId(), item.getId(), item.getName(),
+                    order.getBuyer().getUsername(), order.getSeller().getUsername(), order.getAmount()));
+        }
+        return saved;
     }
 
     @Transactional(readOnly = true)

@@ -23,6 +23,7 @@ public class CardTopUpService {
     private final WalletService walletService;
     private final UserRepository userRepository;
     private final EntityManager entityManager;
+    private final org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     @Value("${app.base-url:http://localhost:5173}")
     private String baseUrl;
@@ -87,6 +88,7 @@ public class CardTopUpService {
             return new Result(false, amount);
         }
         walletService.credit(user, amount, "Alimentare cu cardul (Stripe" + (stripe.isTestMode() ? ", mod test" : "") + ")");
+        eventPublisher.publishEvent(new OwnerAlertService.CardPayment(user.getUsername(), amount, stripe.isTestMode()));
         return new Result(true, amount);
     }
 }
