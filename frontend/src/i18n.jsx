@@ -51,7 +51,7 @@ const EN = {
   'Conectat: preturile se actualizeaza instant': 'Connected: prices update instantly',
   'Se reconecteaza...': 'Reconnecting...',
   'Profilul tau public': 'Your public profile',
-  'Profilul meu public': 'My public profile',
+  'Profilul si contul meu': 'My profile and account',
   'Obiectele mele': 'My listings',
   'Ofertele mele': 'My bids',
   'Comenzi': 'Orders',

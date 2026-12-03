@@ -29,8 +29,10 @@ const TABS = [
 
 export default function Account() {
   const { user } = useAuth()
-  const [params] = useSearchParams()
-  const [tab, setTab] = useState(() => (TABS.some((t) => t.key === params.get('tab')) ? params.get('tab') : 'items'))
+  // The open section lives in the URL (?tab=...), so the account menu in the header can switch it while this page is open
+  const [params, setParams] = useSearchParams()
+  const tab = TABS.some((t) => t.key === params.get('tab')) ? params.get('tab') : 'items'
+  const setTab = (key) => setParams({ tab: key }, { replace: true })
   const { wallet, reload: reloadWallet } = useWallet(user)
   const [walletOverride, setWalletOverride] = useState(null)
   const [data, setData] = useState(null)
@@ -49,12 +51,20 @@ export default function Account() {
         <span className="grid h-16 w-16 place-items-center rounded-2xl bg-indigo-600 text-2xl font-bold text-white">
           {user?.username?.[0]?.toUpperCase()}
         </span>
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">{user?.username}</h1>
           <p className="text-sm text-slate-500">
             {user?.email} · membru din {user?.createdAt && formatDate(user.createdAt)}
           </p>
         </div>
+        {user && (
+          <Link
+            to={`/users/${encodeURIComponent(user.username)}`}
+            className="shrink-0 rounded-xl bg-white px-3 py-2 text-sm font-semibold text-indigo-700 shadow-sm ring-1 ring-slate-300 transition hover:ring-indigo-400"
+          >
+            Vezi profilul public
+          </Link>
+        )}
       </div>
 
       <div className="mt-8 flex max-w-full gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 sm:inline-flex">

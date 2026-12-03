@@ -38,12 +38,7 @@ export default function UserMenu({ user, onLogout }) {
   }
 
   const items = [
-    {
-      to: `/users/${encodeURIComponent(user.username)}`,
-      icon: 'globe',
-      label: t('Profilul meu public'),
-    },
-    { to: '/account', icon: 'house', label: t('Contul meu') },
+    { to: '/account', icon: 'house', label: t('Profilul si contul meu') },
     { to: '/account?tab=items', icon: 'tag', label: t('Obiectele mele') },
     { to: '/account?tab=bids', icon: 'gavel', label: t('Ofertele mele') },
     { to: '/account?tab=orders', icon: 'box', label: t('Comenzi') },

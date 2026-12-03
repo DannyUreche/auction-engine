@@ -91,7 +91,6 @@ export default function Layout() {
           <nav className="hidden items-center gap-1 xl:flex">
             <NavItem to="/">{t('Licitatii active')}</NavItem>
             <NavItem to="/sell">{t('Vinde un obiect')}</NavItem>
-            <NavItem to="/account">{t('Contul meu')}</NavItem>
             <NavItem to="/live">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" /> Live
@@ -148,7 +147,6 @@ export default function Layout() {
         <nav className="flex gap-1 overflow-x-auto border-t border-white/60 px-4 py-2 xl:hidden">
           <NavItem to="/">{t('Active')}</NavItem>
           <NavItem to="/sell">{t('Vinde')}</NavItem>
-          <NavItem to="/account">{t('Contul meu')}</NavItem>
           <NavItem to="/live">Live</NavItem>
           <NavItem to="/clasament">{t('Clasament')}</NavItem>
           <NavItem to="/piata">{t('Piata')}</NavItem>
