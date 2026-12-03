@@ -136,6 +136,7 @@ public class ItemSearchService {
             case "price-asc" -> List.of(cb.asc(item.get("currentPrice")), cb.asc(item.get("id")));
             case "price-desc" -> List.of(cb.desc(item.get("currentPrice")), cb.asc(item.get("id")));
             case "newest" -> List.of(cb.desc(item.get("id")));
+            case "oldest" -> List.of(cb.asc(item.get("id")));
             default -> List.of(cb.asc(item.get("endTime")), cb.asc(item.get("id")));
         };
     }

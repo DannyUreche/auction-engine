@@ -146,7 +146,7 @@ public class ItemController {
     }
 
     // Search with filters and pages, done on the server (the home page list). Public.
-    // type: buy | dutch | today | soon; sort: ending (default) | price-asc | price-desc | newest
+    // type: buy | dutch | today | soon; sort: ending (default) | price-asc | price-desc | newest | oldest
     @io.swagger.v3.oas.annotations.Operation(summary = "Cautare cu filtre, sortare si pagini")
     @GetMapping("/search")
     public ItemSearchService.Page search(@RequestParam(required = false) String q,

@@ -1,0 +1,568 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { api, formatPrice } from '../api.js'
+import { useAuth } from '../auth.jsx'
+import { findCategory, useCategories } from '../categories.js'
+import { COUNTIES } from '../counties.js'
+import { convert, formatAmount, parseAmount, useFx } from '../fx.js'
+import { detectCountry, marketOf } from '../markets.js'
+import ItemCard from '../components/ItemCard.jsx'
+import ItemImage from '../components/ItemImage.jsx'
+import { CategoryIcon, Icon } from '../components/icons.jsx'
+import { EmptyState } from '../components/ui.jsx'
+import Countdown from '../components/Countdown.jsx'
+
+const PAGE_SIZE = 24
+const SORTS = [
+  ['newest', 'Dupa data (Noi)'],
+  ['oldest', 'Dupa data (Vechi)'],
+  ['price-asc', 'Pret (Crescator)'],
+  ['price-desc', 'Pret (Descrescator)'],
+  ['ending', 'Se termina curand'],
+]
+const TYPES = [
+  ['buy', 'Cu Cumpara acum'],
+  ['dutch', 'Licitatii olandeze'],
+  ['today', 'Se termina azi'],
+  ['soon', 'Incep curand'],
+]
+const EMPTY = { q: '', cat: '', min: '', max: '', type: '', county: '', sort: 'newest', view: 'grid', cur: '' }
+
+// /cauta: search in the style of 999.md - categories menu and search bar on top, list / grid, sorting and the
+// currency of the prices above the results, and the filters always on the right ("Filtrat dupa" chips, price
+// range in the chosen currency, auction type, county). Prices are stored in RON; the page converts the price range
+// to RON for the server and shows "≈" amounts in the chosen currency (rates from /api/fx). The filters live in the URL.
+export default function Search() {
+  const [params, setParams] = useSearchParams()
+  const { user } = useAuth()
+  const categories = useCategories()
+  const fx = useFx()
+  const home = marketOf(user?.country ?? detectCountry()).currency
+  const [filters, setFilters] = useState(() => ({ ...EMPTY, ...Object.fromEntries(params) }))
+  const [draft, setDraft] = useState(filters.q)
+  const [result, setResult] = useState(null)
+  const [items, setItems] = useState([])
+  const [page, setPage] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const cur = filters.cur || home
+
+  // RON-based source for the conversions: BNR, else the ECB (it has RON too)
+  const rates = useMemo(() => fx?.sources?.find((s) => s.id === 'bnr') ?? fx?.sources?.find((s) => s.id === 'ecb'), [fx])
+  const toRon = (amount) => (cur === 'RON' ? amount : convert(rates, amount, cur, 'RON'))
+  const fromRon = (amount) => (cur === 'RON' ? null : convert(rates, Number(amount), 'RON', cur))
+
+  // the URL follows the filters (replace: typing doesn't fill the history)
+  useEffect(() => {
+    const next = Object.fromEntries(Object.entries(filters).filter(([key, value]) => value && value !== EMPTY[key]))
+    setParams(next, { replace: true })
+  }, [filters, setParams])
+
+  // 300 ms after the last key, the typed text becomes the search
+  useEffect(() => {
+    const id = setTimeout(() => setFilters((f) => (f.q === draft ? f : { ...f, q: draft })), 300)
+    return () => clearTimeout(id)
+  }, [draft])
+
+  const query = useMemo(() => {
+    const p = new URLSearchParams({ size: PAGE_SIZE, sort: filters.sort })
+    if (filters.q.trim()) p.set('q', filters.q.trim())
+    if (filters.cat) p.set('cat', filters.cat)
+    if (filters.type) p.set('type', filters.type)
+    if (filters.county) p.set('county', filters.county)
+    const min = parseAmount(filters.min)
+    const max = parseAmount(filters.max)
+    if (min != null && toRon(min) != null) p.set('min', Math.floor(toRon(min)))
+    if (max != null && toRon(max) != null) p.set('max', Math.ceil(toRon(max)))
+    return p.toString()
+  }, [filters, rates, cur]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    let alive = true
+    setLoading(true)
+    api(`/items/search?${query}&page=0`, { auth: false })
+      .then((data) => {
+        if (!alive) return
+        setResult(data)
+        setItems(data.items)
+        setPage(0)
+      })
+      .catch(() => alive && setResult({ items: [], total: 0, totalPages: 0, categoryCounts: {} }))
+      .finally(() => alive && setLoading(false))
+    return () => {
+      alive = false
+    }
+  }, [query])
+
+  async function more() {
+    setLoading(true)
+    try {
+      const data = await api(`/items/search?${query}&page=${page + 1}`, { auth: false })
+      setItems((list) => [...list, ...data.items])
+      setPage(page + 1)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const set = (patch) => setFilters((f) => ({ ...f, ...patch }))
+  const chips = [
+    filters.q && { label: `„${filters.q}”`, clear: () => (setDraft(''), set({ q: '' })) },
+    filters.cat && { label: findCategory(categories, filters.cat).label, clear: () => set({ cat: '' }) },
+    (filters.min || filters.max) && {
+      label: `${filters.min || '0'} - ${filters.max || '∞'} ${cur}`,
+      clear: () => set({ min: '', max: '' }),
+    },
+    filters.type && { label: TYPES.find(([key]) => key === filters.type)?.[1], clear: () => set({ type: '' }) },
+    filters.county && { label: `jud. ${filters.county}`, clear: () => set({ county: '' }) },
+  ].filter(Boolean)
+  const priceNote = (item) => {
+    const value = fromRon(item.currentPrice)
+    return value == null ? null : `≈ ${formatAmount(value, cur)} ${cur}`
+  }
+
+  return (
+    <div className="space-y-6">
+      <SearchBar
+        categories={categories}
+        category={filters.cat}
+        onCategory={(cat) => set({ cat })}
+        draft={draft}
+        onDraft={setDraft}
+        onSubmit={() => set({ q: draft })}
+      />
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="min-w-0 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-1" role="group" aria-label="Afisare">
+              {[
+                ['list', 'Lista', 'columns'],
+                ['grid', 'Grila', 'image'],
+              ].map(([view, label, icon]) => (
+                <button
+                  key={view}
+                  type="button"
+                  onClick={() => set({ view })}
+                  aria-pressed={filters.view === view}
+                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+                    filters.view === view ? 'bg-white text-indigo-700 shadow-sm ring-1 ring-slate-200' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Icon name={icon} size={16} mono /> {label}
+                </button>
+              ))}
+              <span className="ml-2 text-sm text-slate-600">{result ? `${result.total} rezultate` : ''}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Dropdown
+                label={SORTS.find(([key]) => key === filters.sort)?.[1] ?? 'Sortare'}
+                icon="chart"
+                options={SORTS}
+                value={filters.sort}
+                onChange={(sort) => set({ sort })}
+                ariaLabel="Sortare"
+              />
+              <CurrencyPicker home={home} value={cur} rates={rates} onChange={(c) => set({ cur: c === home ? '' : c })} />
+            </div>
+          </div>
+
+          {result && items.length === 0 && !loading ? (
+            <EmptyState title="Niciun rezultat">Incearca alte cuvinte sau scoate cateva filtre din dreapta.</EmptyState>
+          ) : filters.view === 'list' ? (
+            <div className="space-y-2">
+              {items.map((item) => (
+                <ListRow key={item.id} item={item} note={priceNote(item)} />
+              ))}
+            </div>
+          ) : (
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {items.map((item, index) => (
+                <ItemCard key={item.id} item={item} index={index} priceNote={priceNote(item)} />
+              ))}
+            </div>
+          )}
+          {result && page + 1 < result.totalPages && (
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={more}
+                disabled={loading}
+                className="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-indigo-700 shadow-sm ring-1 ring-slate-300 hover:ring-indigo-400 disabled:opacity-60"
+              >
+                {loading ? 'Se incarca...' : 'Incarca mai multe'}
+              </button>
+            </div>
+          )}
+        </div>
+
+        <FilterPanel
+          chips={chips}
+          onReset={() => {
+            setDraft('')
+            setFilters({ ...EMPTY, view: filters.view, sort: filters.sort, cur: filters.cur })
+          }}
+          filters={filters}
+          set={set}
+          cur={cur}
+          categories={categories}
+          counts={result?.categoryCounts ?? {}}
+        />
+      </div>
+    </div>
+  )
+}
+
+// "Toate categoriile" + the search field, as one dark bar on top of the page
+function SearchBar({ categories, category, onCategory, draft, onDraft, onSubmit }) {
+  const [open, setOpen] = useState(false)
+  const holder = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const outside = (event) => !holder.current?.contains(event.target) && setOpen(false)
+    const escape = (event) => event.key === 'Escape' && setOpen(false)
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [open])
+
+  return (
+    <section className="stay-dark relative z-10 rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-950 p-4 shadow-xl sm:p-5">
+      <h1 className="sr-only">Cauta licitatii</h1>
+      <div ref={holder} className="relative flex flex-col gap-3 md:flex-row">
+        <button
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
+          className="flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-white/10 px-4 py-3 font-semibold text-white ring-1 ring-white/15 transition hover:bg-white/15"
+        >
+          <span aria-hidden="true" className="grid grid-cols-3 gap-0.5">
+            {Array.from({ length: 9 }, (_, i) => (
+              <span key={i} className="h-1 w-1 rounded-full bg-white" />
+            ))}
+          </span>
+          {category ? findCategory(categories, category).label : 'Toate categoriile'}
+        </button>
+        <form
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault()
+            onSubmit()
+          }}
+          className="flex min-w-0 flex-1 items-center rounded-2xl bg-white/10 ring-1 ring-white/15 focus-within:ring-2 focus-within:ring-indigo-400"
+        >
+          <span className="pl-4 text-slate-300" aria-hidden="true">
+            <Icon name="search" size={18} mono />
+          </span>
+          <input
+            type="search"
+            value={draft}
+            onChange={(event) => onDraft(event.target.value)}
+            placeholder="Cauta in licitatii"
+            aria-label="Cauta in licitatii"
+            autoFocus
+            className="min-w-0 flex-1 bg-transparent px-3 py-3 text-white placeholder:text-slate-300 focus:outline-none"
+          />
+          <button type="submit" className="px-4 py-3 font-semibold text-indigo-300 hover:text-white">
+            Cauta
+          </button>
+        </form>
+        <Link
+          to="/sell"
+          className="flex shrink-0 items-center justify-center rounded-2xl bg-indigo-500 px-5 py-3 font-semibold text-white shadow-lg shadow-indigo-500/30 transition hover:bg-indigo-400"
+        >
+          Vinde un obiect
+        </Link>
+
+        {open && (
+          <div className="absolute top-full left-0 z-30 mt-2 w-full max-w-3xl rounded-2xl bg-slate-900 p-3 shadow-2xl ring-1 ring-white/10">
+            <div className="grid gap-1 sm:grid-cols-2 md:grid-cols-3">
+              <button
+                type="button"
+                onClick={() => {
+                  onCategory('')
+                  setOpen(false)
+                }}
+                className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition hover:bg-white/10 ${!category ? 'bg-white/10 text-white' : 'text-slate-200'}`}
+              >
+                <Icon name="columns" size={18} /> Toate categoriile
+              </button>
+              {categories.map((c) => (
+                <button
+                  key={c.code}
+                  type="button"
+                  onClick={() => {
+                    onCategory(c.code)
+                    setOpen(false)
+                  }}
+                  className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition hover:bg-white/10 ${category === c.code ? 'bg-white/10 text-white' : 'text-slate-200'}`}
+                >
+                  <CategoryIcon category={c} size={18} /> {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
+// A compact menu button: the chosen option, a list underneath
+function Dropdown({ label, icon, options, value, onChange, ariaLabel }) {
+  const [open, setOpen] = useState(false)
+  const holder = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const outside = (event) => !holder.current?.contains(event.target) && setOpen(false)
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [open])
+  return (
+    <div ref={holder} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`${ariaLabel}: ${label}`}
+        className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-indigo-700 hover:bg-white/70"
+      >
+        <Icon name={icon} size={16} mono /> {label} <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+      </button>
+      {open && (
+        <ul role="listbox" aria-label={ariaLabel} className="absolute right-0 z-30 mt-1 w-56 overflow-hidden rounded-xl bg-white py-1 shadow-xl ring-1 ring-slate-200">
+          {options.map(([key, text]) => (
+            <li key={key}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={key === value}
+                onClick={() => {
+                  onChange(key)
+                  setOpen(false)
+                }}
+                className={`w-full px-4 py-2 text-left text-sm hover:bg-indigo-50 ${key === value ? 'font-semibold text-indigo-700' : 'text-slate-700'}`}
+              >
+                {text}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+// The currency of the prices: the user's own, EUR and USD on top, any other one by typing its code or name
+function CurrencyPicker({ home, value, rates, onChange }) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const holder = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const outside = (event) => !holder.current?.contains(event.target) && setOpen(false)
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [open])
+  const main = [...new Set([home, 'EUR', 'USD', 'RON'])]
+  const all = Object.keys(rates?.rates ?? {}).sort()
+  const names = useMemo(() => {
+    try {
+      const display = new Intl.DisplayNames(['ro'], { type: 'currency' })
+      return Object.fromEntries(all.map((code) => [code, display.of(code)]))
+    } catch {
+      return {}
+    }
+  }, [all.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  const q = query.trim().toLowerCase()
+  const found = q ? all.filter((code) => !main.includes(code) && (code.toLowerCase().includes(q) || names[code]?.toLowerCase().includes(q))).slice(0, 8) : []
+  const pick = (code) => {
+    onChange(code)
+    setOpen(false)
+    setQuery('')
+  }
+  return (
+    <div ref={holder} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-label={`Moneda preturilor: ${value}`}
+        className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-indigo-700 hover:bg-white/70"
+      >
+        <Icon name="coins" size={16} mono /> {value} <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+      </button>
+      {open && (
+        <div className="absolute right-0 z-30 mt-1 w-64 rounded-xl bg-white p-2 shadow-xl ring-1 ring-slate-200">
+          {main
+            .filter((code) => code === 'RON' || all.includes(code) || code === home)
+            .map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => pick(code)}
+                className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-indigo-50 ${code === value ? 'font-semibold text-indigo-700' : 'text-slate-700'}`}
+              >
+                <span>{code}</span>
+                <span className="text-xs text-slate-500">{code === home ? 'moneda ta' : names[code]}</span>
+              </button>
+            ))}
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Alta moneda: scrie codul sau numele"
+            aria-label="Cauta o moneda"
+            className="mt-2 w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          />
+          {found.map((code) => (
+            <button key={code} type="button" onClick={() => pick(code)} className="flex w-full justify-between rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-indigo-50">
+              <span className="font-semibold">{code}</span>
+              <span className="truncate pl-2 text-xs text-slate-500">{names[code]}</span>
+            </button>
+          ))}
+          {q && found.length === 0 && <p className="px-3 py-2 text-xs text-slate-500">Nicio moneda gasita</p>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// Right column: what is filtered (removable chips) and the filters themselves; sticky while the results scroll
+function FilterPanel({ chips, onReset, filters, set, cur, categories, counts }) {
+  return (
+    <aside className="space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto" aria-label="Filtre">
+      <div className="rounded-2xl bg-white/85 p-4 shadow-sm ring-1 ring-slate-200/80">
+        <p className="font-semibold text-slate-900">Filtrat dupa:</p>
+        {chips.length === 0 ? (
+          <p className="mt-2 text-sm text-slate-600">Niciun filtru inca</p>
+        ) : (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {chips.map((chip) => (
+              <button
+                key={chip.label}
+                type="button"
+                onClick={chip.clear}
+                aria-label={`${chip.label} - scoate filtrul`}
+                className="flex items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1 text-sm font-semibold text-white hover:bg-indigo-500"
+              >
+                {chip.label} <span aria-hidden="true">×</span>
+              </button>
+            ))}
+            <button type="button" onClick={onReset} className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-700 hover:bg-slate-200">
+              Reseteaza toate <span aria-hidden="true">×</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      <Section title="Pret">
+        <div className="grid grid-cols-2 gap-2">
+          <input
+            value={filters.min}
+            onChange={(event) => set({ min: event.target.value })}
+            inputMode="decimal"
+            placeholder="de la"
+            aria-label={`Pret minim in ${cur}`}
+            className="rounded-xl border-0 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          />
+          <input
+            value={filters.max}
+            onChange={(event) => set({ max: event.target.value })}
+            inputMode="decimal"
+            placeholder="pana la"
+            aria-label={`Pret maxim in ${cur}`}
+            className="rounded-xl border-0 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          />
+        </div>
+        <p className="mt-1.5 text-xs text-slate-600">in {cur}</p>
+      </Section>
+
+      <Section title="Categorie">
+        <div className="space-y-1">
+          {categories.map((c) => (
+            <label key={c.code} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1 text-sm text-slate-700 hover:bg-slate-50">
+              <input type="radio" name="cat" checked={filters.cat === c.code} onChange={() => set({ cat: c.code })} className="h-4 w-4 accent-indigo-600" />
+              <CategoryIcon category={c} size={16} />
+              <span className="flex-1">{c.label}</span>
+              <span className="text-xs text-slate-500">{counts[c.code] ?? 0}</span>
+            </label>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Tip licitatie">
+        <div className="space-y-1">
+          {TYPES.map(([key, label]) => (
+            <label key={key} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1 text-sm text-slate-700 hover:bg-slate-50">
+              <input type="checkbox" checked={filters.type === key} onChange={() => set({ type: filters.type === key ? '' : key })} className="h-4 w-4 accent-indigo-600" />
+              {label}
+            </label>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Judet">
+        <select
+          value={filters.county}
+          onChange={(event) => set({ county: event.target.value })}
+          aria-label="Judet"
+          className="w-full rounded-xl border-0 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+        >
+          <option value="">Toata tara</option>
+          {COUNTIES.map((county) => (
+            <option key={county} value={county}>
+              {county}
+            </option>
+          ))}
+        </select>
+      </Section>
+    </aside>
+  )
+}
+
+function Section({ title, children }) {
+  const [open, setOpen] = useState(true)
+  return (
+    <div className="rounded-2xl bg-white/85 p-4 shadow-sm ring-1 ring-slate-200/80">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center justify-between font-semibold text-slate-900">
+        {title}
+        <span aria-hidden="true" className={`text-slate-500 transition ${open ? '' : 'rotate-180'}`}>
+          ▴
+        </span>
+      </button>
+      {open && <div className="mt-3">{children}</div>}
+    </div>
+  )
+}
+
+// One result in "Lista" view: photo, name, price (and ≈ in the chosen currency), county, time left
+function ListRow({ item, note }) {
+  return (
+    <Link
+      to={`/items/${item.id}`}
+      state={{ preview: item }}
+      className="flex gap-4 rounded-2xl bg-white/85 p-3 shadow-sm ring-1 ring-slate-200/80 transition hover:ring-indigo-300"
+    >
+      <div className="h-24 w-32 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+        <ItemImage item={item} className="h-full w-full object-cover" small />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <p className="line-clamp-1 font-semibold text-slate-900">{item.name}</p>
+        <p className="mt-0.5 line-clamp-1 text-sm text-slate-600">{item.description}</p>
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-2">
+          <p>
+            <span className="text-lg font-bold text-slate-900">{formatPrice(item.currentPrice)}</span>
+            {note && <span className="ml-2 text-sm font-semibold text-slate-600">{note}</span>}
+          </p>
+          <p className="text-xs text-slate-600">
+            {item.county && `jud. ${item.county} · `}
+            {item.active ? <Countdown endTime={item.endTime} startTime={item.startTime} active={item.active} /> : 'Incheiata'}
+          </p>
+        </div>
+      </div>
+    </Link>
+  )
+}
