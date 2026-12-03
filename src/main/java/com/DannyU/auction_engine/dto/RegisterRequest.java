@@ -27,4 +27,11 @@ public class RegisterRequest {
     @Size(max = 72, message = "Parola poate avea maxim 72 de caractere!")
     @io.swagger.v3.oas.annotations.media.Schema(example = "parola123", description = "minim 6 caractere")
     private String password;
+
+    // Optional: the country (Markets.ALL) and the interface language; Romania / Romanian when missing
+    @io.swagger.v3.oas.annotations.media.Schema(example = "RO", description = "Codul tarii (RO, MD, PL, ...)")
+    private String country;
+
+    @io.swagger.v3.oas.annotations.media.Schema(example = "ro", description = "Limba interfetei: ro sau en")
+    private String language;
 }

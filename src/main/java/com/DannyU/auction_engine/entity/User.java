@@ -37,6 +37,13 @@ public class User {
     @Column(nullable = false)
     private boolean blocked = false;
 
+    // ISO country code (Markets.ALL) and interface language ("ro" / "en"), chosen at registration (V51)
+    @Column(nullable = false, length = 2)
+    private String country = "RO";
+
+    @Column(nullable = false, length = 2)
+    private String language = "ro";
+
     // False until the email link is opened (only when sending emails is configured)
     @com.fasterxml.jackson.annotation.JsonIgnore
     @Column(name = "email_verified", nullable = false)

@@ -73,7 +73,32 @@ public class UserController {
         User user = userRepository.findByUsername(authentication.getName())
                 .orElseThrow(() -> new IllegalArgumentException("Utilizatorul nu a fost gasit!"));
         return new CurrentUser(user.getId(), user.getUsername(), user.getEmail(), user.getCreatedAt(),
-                adminAccess.isAdmin(user.getUsername()));
+                adminAccess.isAdmin(user.getUsername()), user.getCountry(), user.getLanguage(),
+                com.DannyU.auction_engine.entity.Markets.of(user.getCountry()).currency());
+    }
+
+    public record PreferencesRequest(
+            @jakarta.validation.constraints.NotBlank(message = "Alege tara!")
+            @io.swagger.v3.oas.annotations.media.Schema(example = "RO") String country,
+            @jakarta.validation.constraints.NotBlank(message = "Alege limba!")
+            @io.swagger.v3.oas.annotations.media.Schema(example = "ro") String language) {
+    }
+
+    // "Limba si tara mea" in the account settings
+    @io.swagger.v3.oas.annotations.Operation(summary = "Schimba tara si limba contului")
+    @PutMapping("/me/preferences")
+    public CurrentUser updatePreferences(@jakarta.validation.Valid @RequestBody PreferencesRequest request, Authentication authentication) {
+        User user = userRepository.findByUsername(authentication.getName())
+                .orElseThrow(() -> new IllegalArgumentException("Utilizatorul nu a fost gasit!"));
+        com.DannyU.auction_engine.entity.Markets.Market market = com.DannyU.auction_engine.entity.Markets.find(request.country())
+                .orElseThrow(() -> new IllegalArgumentException("Tara aleasa nu este disponibila."));
+        if (!com.DannyU.auction_engine.entity.Markets.LANGUAGES.contains(request.language())) {
+            throw new IllegalArgumentException("Limba aleasa nu este disponibila.");
+        }
+        user.setCountry(market.code());
+        user.setLanguage(request.language());
+        userRepository.save(user);
+        return getCurrentUser(authentication);
     }
 
     // Follow / unfollow a seller (idempotent) and the current state for the logged-in user
@@ -135,6 +160,7 @@ public class UserController {
                                 List<BadgeService.BadgeDto> badges, long followers) {
     }
 
-    public record CurrentUser(Integer id, String username, String email, LocalDateTime createdAt, boolean admin) {
+    public record CurrentUser(Integer id, String username, String email, LocalDateTime createdAt, boolean admin,
+                              String country, String language, String currency) {
     }
 }

@@ -42,6 +42,8 @@ public class AccountService {
         data.put("cont", Map.of(
                 "username", user.getUsername(),
                 "email", user.getEmail(),
+                "tara", user.getCountry(),
+                "limba", user.getLanguage(),
                 "creat_la", user.getCreatedAt(),
                 "email_confirmat", user.isEmailVerified(),
                 "sold_portofel", user.getBalance()));

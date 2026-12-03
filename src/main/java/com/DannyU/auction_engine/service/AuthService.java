@@ -51,6 +51,9 @@ public class AuthService {
         user.setUsername(request.getUsername());
         user.setEmail(request.getEmail());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
+        com.DannyU.auction_engine.entity.Markets.Market market = com.DannyU.auction_engine.entity.Markets.of(request.getCountry());
+        user.setCountry(market.code());
+        user.setLanguage(request.getLanguage() != null && com.DannyU.auction_engine.entity.Markets.LANGUAGES.contains(request.getLanguage()) ? request.getLanguage() : market.language());
         // With email configured, the account works only after the confirmation link is opened
         user.setEmailVerified(!emailService.isConfigured());
 
