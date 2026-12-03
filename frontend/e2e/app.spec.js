@@ -18,7 +18,12 @@ test('inregistrare, punere la vanzare si cautare', async ({ page }) => {
   await page.getByRole('button', { name: /Creeaza cont/ }).click()
 
   // Dupa inregistrare utilizatorul e logat (numele apare in bara de sus)
-  await expect(page.getByRole('link', { name: new RegExp(username) })).toBeVisible()
+  await expect(page.getByRole('button', { name: new RegExp(username) })).toBeVisible()
+  // The avatar opens the account menu (hover with a mouse), with "Iesire" as the last entry
+  await page.getByRole('button', { name: new RegExp(username) }).hover()
+  await expect(page.getByRole('menuitem', { name: 'Setari cont' })).toBeVisible()
+  await expect(page.getByRole('menu').getByRole('menuitem').last()).toHaveText(/Iesire/)
+  await page.keyboard.press('Escape')
 
   await page.goto('/sell')
   await page.getByPlaceholder('ex: Ceas de buzunar vechi').fill(`Obiect E2E ${username}`)

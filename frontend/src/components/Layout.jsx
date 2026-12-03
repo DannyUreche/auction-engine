@@ -13,6 +13,7 @@ import Backdrop from './Backdrop.jsx'
 import InstallButton from './InstallButton.jsx'
 import NotificationBell from './NotificationBell.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
+import UserMenu from './UserMenu.jsx'
 import { LanguageToggle, useT } from '../i18n.jsx'
 
 // Header links switch pages with a short cross-fade (the header itself stays put: view-transition-name site-header)
@@ -116,23 +117,7 @@ export default function Layout() {
             {user ? (
               <>
                 <WalletChip user={user} />
-                <Link
-                  to={`/users/${encodeURIComponent(user.username)}`}
-                  className="hidden items-center gap-2 rounded-full bg-white/80 p-1 text-sm ring-1 ring-slate-200 transition hover:ring-indigo-300 md:flex 2xl:pr-3"
-                  title={`${t('Profilul tau public')}: ${user.username}`}
-                  aria-label={`${t('Profilul tau public')}: ${user.username}`}
-                >
-                  <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-xs font-bold text-white">
-                    {user.username[0]?.toUpperCase()}
-                  </span>
-                  <span className="hidden max-w-32 truncate font-semibold text-slate-800 2xl:inline">{user.username}</span>
-                </Link>
-                <button
-                  onClick={handleLogout}
-                  className="rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-slate-600 hover:bg-white/70 hover:text-slate-900"
-                >
-                  {t('Iesire')}
-                </button>
+                <UserMenu user={user} onLogout={handleLogout} />
               </>
             ) : (
               !loading && (

@@ -23,5 +23,5 @@ test('passkey: adaugare din cont si intrare fara parola', async ({ page, request
   await page.evaluate(() => localStorage.removeItem('auction_token'))
   await page.goto('/login')
   await page.getByRole('button', { name: 'Intra cu passkey' }).click()
-  await expect(page.getByRole('link', { name: new RegExp(username) })).toBeVisible()
+  await expect(page.getByRole('button', { name: new RegExp(username) })).toBeVisible()
 })
