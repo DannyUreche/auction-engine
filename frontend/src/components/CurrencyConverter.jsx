@@ -1,0 +1,229 @@
+import { useMemo, useState } from 'react'
+import { useAuth } from '../auth.jsx'
+import { convert, formatAmount, parseAmount, useFx } from '../fx.js'
+import { CENTRAL_BANK, detectCountry, marketOf } from '../markets.js'
+
+const SEARCH = '__search'
+const field =
+  'w-full min-w-0 rounded-lg border-0 bg-white/10 px-2 py-1.5 text-right text-sm font-semibold text-white tabular-nums ring-1 ring-white/15 outline-none focus:ring-2 focus:ring-indigo-400'
+const picker = 'w-full min-w-0 rounded-lg border-0 bg-white/10 px-2 py-1.5 text-xs font-semibold text-white ring-1 ring-white/15 outline-none focus:ring-2 focus:ring-indigo-400'
+
+// Currency converter in the right margin of the home page (owner's design, 2026-12-03, like the one on 999.md):
+// a bank (the national central bank of the user's country first, the ECB, Romanian commercial banks when the server
+// has them, every other central bank, and "Alta banca..." with a search), two fixed rows "1 EUR / 1 USD = ... in my
+// currency" and a free converter between any two currencies of that bank. The home currency comes from the user's
+// country (chosen at registration, changeable in the account settings) or, for visitors, from the browser.
+export default function CurrencyConverter() {
+  const { user } = useAuth()
+  const fx = useFx()
+  const market = marketOf(user?.country ?? detectCountry())
+  const home = market.currency
+  const sources = fx?.sources ?? []
+
+  const groups = useMemo(() => {
+    const central = sources.filter((s) => s.kind === 'CENTRAL')
+    const national = central.find((s) => s.id === CENTRAL_BANK[market.code])
+    const ecb = central.find((s) => s.id === 'ecb')
+    const banks = sources.filter((s) => s.kind === 'BANK' && s.country === market.code)
+    const others = central.filter((s) => s !== national && s !== ecb)
+    return { first: [national, ecb].filter(Boolean), banks, others }
+  }, [sources, market.code])
+
+  const [chosen, setChosen] = useState(null)
+  const [searching, setSearching] = useState(false)
+  const [query, setQuery] = useState('')
+  const source = sources.find((s) => s.id === chosen) ?? groups.first[0] ?? sources[0]
+
+  const currencies = useMemo(() => (source ? Object.keys(source.rates).sort() : []), [source])
+  const fixed = (home === 'EUR' ? ['USD', 'GBP'] : ['EUR', 'USD']).filter((c) => currencies.includes(c))
+
+  if (!fx || !source) {
+    return fx && sources.length === 0 ? null : <p className="px-3 pb-3 text-xs text-slate-400">Se incarca cursul...</p>
+  }
+  const missingHome = !source.rates[home]
+
+  function pickBank(value) {
+    if (value === SEARCH) {
+      setSearching(true)
+      setQuery('')
+      return
+    }
+    setChosen(value)
+  }
+
+  return (
+    <div className="flex flex-col gap-3 px-3 pb-3">
+      {searching ? (
+        <div className="space-y-1">
+          <input
+            list="fx-banks"
+            value={query}
+            autoFocus
+            onChange={(event) => {
+              setQuery(event.target.value)
+              const match = sources.find((s) => s.name.toLowerCase() === event.target.value.trim().toLowerCase())
+              if (match) {
+                setChosen(match.id)
+                setSearching(false)
+              }
+            }}
+            placeholder="Scrie numele bancii"
+            aria-label="Cauta banca"
+            className={`${picker} text-left`}
+          />
+          <datalist id="fx-banks">
+            {sources.map((s) => (
+              <option key={s.id} value={s.name} />
+            ))}
+          </datalist>
+          <button type="button" onClick={() => setSearching(false)} className="text-[11px] font-semibold text-indigo-300 hover:text-white">
+            Inapoi la lista
+          </button>
+        </div>
+      ) : (
+        <select value={source.id} onChange={(event) => pickBank(event.target.value)} aria-label="Banca" className={picker}>
+          <optgroup label="Banca nationala" className="text-slate-900">
+            {groups.first.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </optgroup>
+          {groups.banks.length > 0 && (
+            <optgroup label="Banci" className="text-slate-900">
+              {groups.banks.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </optgroup>
+          )}
+          {groups.others.length > 0 && (
+            <optgroup label="Alte banci centrale" className="text-slate-900">
+              {groups.others.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </optgroup>
+          )}
+          <option value={SEARCH} className="text-slate-900">
+            Alta banca... (cauta)
+          </option>
+        </select>
+      )}
+
+      {missingHome ? (
+        <p className="rounded-xl bg-white/5 p-2 text-xs text-amber-200 ring-1 ring-white/10">
+          {source.name} nu publica un curs pentru {home}. Alege alta banca.
+        </p>
+      ) : (
+        <>
+          <div className="space-y-2">
+            {fixed.map((currency) => (
+              <FixedRow key={`${source.id}-${currency}`} source={source} currency={currency} home={home} />
+            ))}
+          </div>
+          <FreeConverter key={source.id} source={source} currencies={currencies} home={home} />
+        </>
+      )}
+
+      <p className="text-[10px] leading-snug text-slate-400">
+        {source.name}
+        {source.date && ` · ${source.date.split('-').reverse().join('.')}`}
+        {source.kind === 'BANK' && (
+          <>
+            {' · cursuri: '}
+            <a href={fx.banksAttribution} target="_blank" rel="noreferrer" className="underline hover:text-white">
+              allratestoday.com
+            </a>
+          </>
+        )}
+      </p>
+    </div>
+  )
+}
+
+// "[1] EUR = 4,97 RON": the amount is editable, 1 by default
+function FixedRow({ source, currency, home }) {
+  const [text, setText] = useState('1')
+  const amount = parseAmount(text) ?? 0
+  const result = convert(source, amount, currency, home)
+  const buy = source.buy?.[currency]
+  const sell = source.sell?.[currency]
+  return (
+    <div className="rounded-xl bg-white/5 p-2 ring-1 ring-white/10">
+      <label className="flex items-center gap-2">
+        <input value={text} onChange={(event) => setText(event.target.value)} inputMode="decimal" aria-label={`Suma in ${currency}`} className={field} />
+        <span className="w-9 shrink-0 text-xs font-black text-white">{currency}</span>
+      </label>
+      <p className="mt-1 text-right text-sm font-bold text-emerald-300 tabular-nums">
+        = {formatAmount(result, home)} <span className="text-xs text-white">{home}</span>
+      </p>
+      {buy != null && sell != null && (
+        <p className="text-right text-[10px] text-slate-400 tabular-nums">
+          cump. {formatAmount(buy, home)} · vanz. {formatAmount(sell, home)}
+        </p>
+      )}
+    </div>
+  )
+}
+
+// Any two currencies of the chosen bank, both ways: typing in either box recalculates the other
+function FreeConverter({ source, currencies, home }) {
+  const [from, setFrom] = useState(currencies.includes('EUR') && home !== 'EUR' ? 'EUR' : currencies.includes('USD') ? 'USD' : currencies[0])
+  const [to, setTo] = useState(home)
+  // the box typed in last keeps its text; the other one shows the conversion
+  const [typed, setTyped] = useState({ side: 'left', value: '100' })
+  const amount = parseAmount(typed.value) ?? 0
+  const leftText = typed.side === 'left' ? typed.value : formatAmount(convert(source, amount, to, from), from)
+  const rightText = typed.side === 'right' ? typed.value : formatAmount(convert(source, amount, from, to), to)
+
+  const options = currencies.map((c) => (
+    <option key={c} value={c} className="text-slate-900">
+      {c}
+    </option>
+  ))
+
+  return (
+    <div className="rounded-xl bg-white/5 p-2 ring-1 ring-white/10">
+      <p className="mb-1.5 text-[10px] font-bold tracking-widest text-indigo-200 uppercase">Converteste</p>
+      {/* side by side on wide margins, one under the other on narrow ones (a 1536 px screen leaves ~156 px) */}
+      <div className="flex flex-col items-stretch gap-1 min-[1680px]:flex-row min-[1680px]:items-center">
+        <select value={from} onChange={(event) => setFrom(event.target.value)} aria-label="Din moneda" className={picker}>
+          {options}
+        </select>
+        <button
+          type="button"
+          onClick={() => {
+            setFrom(to)
+            setTo(from)
+          }}
+          aria-label="Inverseaza monedele"
+          className="shrink-0 self-center rounded-lg px-1.5 py-0.5 text-sm text-indigo-200 ring-1 ring-white/15 hover:bg-white/10 hover:text-white"
+        >
+          ⇄
+        </button>
+        <select value={to} onChange={(event) => setTo(event.target.value)} aria-label="In moneda" className={picker}>
+          {options}
+        </select>
+      </div>
+      <div className="mt-2 space-y-1.5">
+        <input
+          value={leftText}
+          onChange={(event) => setTyped({ side: 'left', value: event.target.value })}
+          inputMode="decimal"
+          aria-label={`Suma in ${from}`}
+          className={field}
+        />
+        <input
+          value={rightText}
+          onChange={(event) => setTyped({ side: 'right', value: event.target.value })}
+          inputMode="decimal"
+          aria-label={`Suma in ${to}`}
+          className={`${field} text-emerald-300`}
+        />
+      </div>
+    </div>
+  )
+}

@@ -60,6 +60,11 @@ public class ExchangeRateService {
 
     private final AppSettingRepository settingRepository;
     private final RestClient http = RestClient.builder().defaultHeader("User-Agent", "Licitatii.live currency converter").build();
+    // BNR's certificate chains to certSIGN ROOT CA G2, which the JDK doesn't ship: this client trusts it too
+    private final RestClient bnrHttp = RestClient.builder().defaultHeader("User-Agent", "Licitatii.live currency converter")
+            .requestFactory(new org.springframework.http.client.JdkClientHttpRequestFactory(
+                    java.net.http.HttpClient.newBuilder().sslContext(withExtraRoot("fx/certsign-root-ca-g2.pem")).build()))
+            .build();
     private final JsonMapper json = JsonMapper.builder().findAndAddModules().build();
     private final Map<String, Source> sources = new ConcurrentHashMap<>();
     private final boolean enabled;
@@ -104,7 +109,7 @@ public class ExchangeRateService {
         if (!enabled) {
             return;
         }
-        refreshIfOld("bnr", CENTRAL_TTL, () -> parseBnr(get(BNR)));
+        refreshIfOld("bnr", CENTRAL_TTL, () -> parseBnr(bnrHttp.get().uri(BNR).retrieve().body(String.class)));
         refreshIfOld("ecb", CENTRAL_TTL, () -> parseEcb(get(ECB)));
         refreshIfOld("nbp", CENTRAL_TTL, () -> parseNbp(get(NBP)));
         String today = LocalDate.now(ZoneId.of("Europe/Chisinau")).format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));
@@ -288,6 +293,34 @@ public class ExchangeRateService {
 
     private static String text(Element parent, String tag) {
         return parent.getElementsByTagName(tag).item(0).getTextContent().trim();
+    }
+
+    // The JDK's default roots plus one more from the classpath (PEM)
+    static javax.net.ssl.SSLContext withExtraRoot(String resource) {
+        try {
+            java.security.KeyStore store = java.security.KeyStore.getInstance(java.security.KeyStore.getDefaultType());
+            store.load(null, null);
+            javax.net.ssl.TrustManagerFactory defaults = javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm());
+            defaults.init((java.security.KeyStore) null);
+            int index = 0;
+            for (javax.net.ssl.TrustManager manager : defaults.getTrustManagers()) {
+                if (manager instanceof javax.net.ssl.X509TrustManager x509) {
+                    for (java.security.cert.X509Certificate root : x509.getAcceptedIssuers()) {
+                        store.setCertificateEntry("default-" + index++, root);
+                    }
+                }
+            }
+            try (var in = new org.springframework.core.io.ClassPathResource(resource).getInputStream()) {
+                store.setCertificateEntry("extra", java.security.cert.CertificateFactory.getInstance("X.509").generateCertificate(in));
+            }
+            javax.net.ssl.TrustManagerFactory factory = javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm());
+            factory.init(store);
+            javax.net.ssl.SSLContext context = javax.net.ssl.SSLContext.getInstance("TLS");
+            context.init(null, factory.getTrustManagers(), null);
+            return context;
+        } catch (Exception e) {
+            throw new IllegalStateException("Nu pot incarca certificatul " + resource, e);
+        }
     }
 
     // XML from outside: no DTDs or external entities (XXE)

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router'
 import { api, formatPrice, parseDate, timeAgo } from '../api.js'
 import { themeOf, useCampaigns } from '../campaigns.js'
+import CurrencyConverter from './CurrencyConverter.jsx'
 import { useNow } from './Countdown.jsx'
 import { Icon } from './icons.jsx'
 import { useAuctionEvents } from '../events.jsx'
@@ -46,14 +47,23 @@ export default function MarginPanels() {
     <>
       <LiveDock bids={bids} last={last} />
       {!quiet && (
-        <div aria-hidden="true" className="margin-panels hidden min-[1500px]:block">
+        <div className="margin-panels hidden min-[1500px]:block">
           {live && (
-            <div className="margin-panel stay-dark left-4 top-24 bottom-[4.5rem]">
+            <div aria-hidden="true" className="margin-panel stay-dark left-4 top-24 bottom-[4.5rem]">
               <BidTape bids={bids} last={last} />
             </div>
           )}
-          <div className="margin-panel stay-dark right-4 top-24 bottom-[4.5rem]">
-            <DealCalendar />
+          <div className="margin-column right-4 top-24 bottom-[4.5rem]">
+            <div aria-hidden="true" className="margin-card stay-dark min-h-0 flex-1">
+              <DealCalendar />
+            </div>
+            <section aria-label="Convertor valutar" className="margin-card margin-scroll stay-dark shrink-0">
+              <p className="flex items-center gap-2 px-3 pt-3 pb-2 text-[11px] font-bold tracking-widest text-indigo-200 uppercase">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
+                Convertor valutar
+              </p>
+              <CurrencyConverter />
+            </section>
           </div>
         </div>
       )}
