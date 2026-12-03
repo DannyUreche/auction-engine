@@ -57,7 +57,7 @@ public class OpenApiConfig {
     static final List<String> TAG_ORDER = List.of("Autentificare", "Autentificare in doi pasi", "Passkeys", "Obiecte", "Oferte",
             "Licitare automata", "Oferte private", "Comenzi", "Licitatii live", "Urmarite si recomandari", "Colectii", "Intrebari",
             "Chat", "Camera live", "Recenzii", "Raportari", "Utilizatori", "Portofel", "Plati", "Notificari", "Notificari push",
-            "Alerte", "Campanii", "Asistent AI", "Statistici", "Clasament", "Categorii", "Imagini", "Evenimente live", "Sistem",
+            "Alerte", "Campanii", "Curs valutar", "Asistent AI", "Statistici", "Clasament", "Categorii", "Imagini", "Evenimente live", "Sistem",
             "Moderare si transparenta", "Pilot si feedback", "Erori", "Administrare");
 
     @Bean

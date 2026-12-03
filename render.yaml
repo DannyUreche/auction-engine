@@ -52,3 +52,6 @@ services:
       # Signing secret of the webhook endpoint https://auction-engine.onrender.com/api/stripe/webhook
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
+      # Optional: free key from allratestoday.com for the commercial banks in the currency converter
+      - key: ALLRATESTODAY_API_KEY
+        sync: false
