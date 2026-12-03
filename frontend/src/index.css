@@ -447,12 +447,10 @@ html.dark .backdrop-aurora { opacity: 0.16; }
 .tape-new { box-shadow: 0 0 18px rgb(52 211 153 / 0.25); }
 @keyframes tape-in { from { opacity: 0; transform: translateY(-22px) scale(0.92); } }
 .neon-sign { font-family: "Segoe UI Black", "Arial Black", Impact, sans-serif; font-size: 2.6rem; line-height: 1; letter-spacing: 0.08em; color: #fff; text-shadow: 0 0 6px #fff, 0 0 18px #d946ef, 0 0 40px #d946ef; animation: neon-flicker 7s infinite; }
-.neon-sign.neon-sold { font-size: 1.9rem; text-shadow: 0 0 6px #fff, 0 0 18px #f59e0b, 0 0 40px #f59e0b; animation: none; }
 @keyframes neon-flicker { 0%, 17%, 21%, 24%, 52%, 56%, 100% { opacity: 1; } 19%, 23%, 54% { opacity: 0.35; } }
 .neon-gavel { transform-origin: 30% 80%; filter: drop-shadow(0 0 8px #22d3ee) drop-shadow(0 0 18px #d946ef); }
 .neon-gavel.neon-strike { animation: neon-strike 0.5s cubic-bezier(0.5, 0, 0.3, 1); }
 @keyframes neon-strike { 40% { transform: rotate(-38deg); } 70% { transform: rotate(6deg); } 100% { transform: none; } }
-.neon-spark { position: absolute; left: 60%; top: 80%; width: 3px; height: 12px; border-radius: 2px; background: #fbbf24; box-shadow: 0 0 8px #fbbf24; pointer-events: none; }
 .neon-led { font-family: Consolas, "Courier New", monospace; font-size: 1.25rem; color: #22d3ee; text-shadow: 0 0 10px #22d3ee; letter-spacing: 0.06em; background: rgb(0 0 0 / 0.35); padding: 0.35rem 0.7rem; border-radius: 0.6rem; box-shadow: inset 0 0 0 1px rgb(34 211 238 / 0.3); white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .neon-sign { animation: none; } }
 /* The LIVE dock on smaller screens (MarginPanels.jsx): a neon pill and its drawer / bottom sheet */
@@ -479,8 +477,6 @@ html.dark .backdrop-aurora { opacity: 0.16; }
 /* Narrower margins (e.g. a 1920 px screen at 125% Windows scaling = 1536 px): a more compact sign and tape */
 @media (max-width: 1679px) {
   .neon-sign { font-size: 2rem; }
-  .neon-sign.neon-sold { font-size: 1.4rem; }
-  .margin-panel .neon-gavel { width: 3.5rem; height: 3.5rem; }
   .neon-led { font-size: 0.95rem; padding: 0.3rem 0.5rem; }
   .margin-panel .deal-count { font-size: 0.75rem; }
   .margin-panel .deal-meta, .margin-panel .deal-prefix { display: none; }
