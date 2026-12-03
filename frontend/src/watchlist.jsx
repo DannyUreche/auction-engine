@@ -181,7 +181,7 @@ export function WatchButton({ item, large = false }) {
       aria-pressed={watching}
       aria-label={label}
       title={label}
-      className={`grid h-9 w-9 place-items-center rounded-full shadow-sm backdrop-blur transition ${
+      className={`grid h-9 w-9 place-items-center rounded-full shadow-sm transition ${
         watching ? 'bg-rose-500 text-white hover:bg-rose-600' : 'bg-white/90 text-slate-600 hover:text-rose-500'
       }`}
     >

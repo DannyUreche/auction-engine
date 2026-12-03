@@ -16,7 +16,8 @@ const tiltAllowed = () =>
 
 // Cardul unui obiect din liste (pagina principala, contul meu, profil).
 // index: pozitia in lista - cardurile apar pe rand, cu o mica intarziere intre ele
-export default function ItemCard({ item, extra, index = 0 }) {
+// priceNote: an optional line under the price, e.g. "≈ 105 EUR" on the search page
+export default function ItemCard({ item, extra, index = 0, priceNote }) {
   const t = useT()
   const hasBids = Number(item.currentPrice) > Number(item.startPrice)
   const category = findCategory(useCategories(), item.category)
@@ -68,7 +69,7 @@ export default function ItemCard({ item, extra, index = 0 }) {
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{ animationDelay: `${Math.min(index, 11) * 60}ms` }}
-      className="neon-card tilt-card group relative flex animate-fade-up flex-col overflow-hidden rounded-2xl bg-white/90 shadow-sm ring-1 ring-slate-200/80 backdrop-blur transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-500/10 hover:ring-indigo-300"
+      className="neon-card tilt-card group relative flex animate-fade-up flex-col overflow-hidden rounded-2xl bg-white/90 shadow-sm ring-1 ring-slate-200/80 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-500/10 hover:ring-indigo-300"
     >
       <div className="spotlight pointer-events-none absolute inset-0 z-10 opacity-0 transition duration-300 group-hover:opacity-100" />
       <div aria-hidden="true" className="tilt-holo pointer-events-none absolute inset-0 z-10" />
@@ -131,6 +132,7 @@ export default function ItemCard({ item, extra, index = 0 }) {
             <p className="text-xl font-bold text-slate-900">
               <RollingPrice value={item.currentPrice} />
             </p>
+            {priceNote && <p className="text-xs font-semibold text-slate-600">{priceNote}</p>}
           </div>
           <p className="min-w-0 truncate text-xs text-slate-500">
             {t('de')}{' '}

@@ -19,7 +19,7 @@ export function CompareToggle({ item }) {
         event.stopPropagation()
         compare.toggle(item)
       }}
-      className={`grid h-9 w-9 place-items-center rounded-full shadow-md backdrop-blur transition disabled:opacity-40 ${
+      className={`grid h-9 w-9 place-items-center rounded-full shadow-md transition disabled:opacity-40 ${
         selected ? 'bg-indigo-600 text-white ring-2 ring-white' : 'bg-white/90 text-slate-600 hover:scale-110 hover:text-indigo-600'
       }`}
     >
