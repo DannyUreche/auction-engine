@@ -4,12 +4,15 @@ import { useAuth } from '../auth.jsx'
 import AuthShell from '../components/AuthShell.jsx'
 import GoogleButton from '../components/GoogleButton.jsx'
 import { Alert, Button, Field, Input } from '../components/ui.jsx'
-import { useT } from '../i18n.jsx'
+import { useLanguage, useT } from '../i18n.jsx'
+import { detectCountry, MARKETS, marketOf } from '../markets.js'
 
 export default function Register() {
   const t = useT()
   const { user, register } = useAuth()
-  const [form, setForm] = useState({ username: '', email: '', password: '' })
+  const { lang } = useLanguage()
+  // The country gives the home currency (converter) and suggests the language; both can be changed later in the settings
+  const [form, setForm] = useState(() => ({ username: '', email: '', password: '', country: detectCountry(), language: lang }))
   const [error, setError] = useState('')
   const [pending, setPending] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -22,7 +25,7 @@ export default function Register() {
     setError('')
     setSubmitting(true)
     try {
-      const result = await register(form.username, form.email, form.password)
+      const result = await register(form.username, form.email, form.password, { country: form.country, language: form.language })
       if (result?.verificationRequired) {
         setPending(result.mesaj)
         setSubmitting(false)
@@ -71,6 +74,31 @@ export default function Register() {
             required
           />
         </Field>
+        <div className="grid grid-cols-[1fr_auto] gap-3">
+          <Field label={t('Tara')} hint={`${t('Moneda')}: ${marketOf(form.country).currency}`}>
+            <select
+              value={form.country}
+              onChange={(event) => setForm({ ...form, country: event.target.value, language: marketOf(event.target.value).language })}
+              className="block w-full rounded-xl border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+            >
+              {MARKETS.map((m) => (
+                <option key={m.code} value={m.code}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t('Limba')}>
+            <select
+              value={form.language}
+              onChange={update('language')}
+              className="block w-full rounded-xl border-0 bg-white px-3 py-2.5 text-slate-900 shadow-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+            >
+              <option value="ro">Romana</option>
+              <option value="en">English</option>
+            </select>
+          </Field>
+        </div>
         <Button type="submit" loading={submitting} className="w-full">
           {t('Creeaza contul')}
         </Button>

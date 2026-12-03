@@ -1,5 +1,6 @@
 import { useCallback, createContext, useContext, useEffect, useState } from 'react'
 import { api, clearToken, getToken, setToken } from './api.js'
+import { useLanguage } from './i18n.jsx'
 
 const AuthContext = createContext(null)
 
@@ -7,6 +8,28 @@ const AuthContext = createContext(null)
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(Boolean(getToken()))
+  const { lang, setLang } = useLanguage()
+
+  // The account remembers its language: after login the interface switches to it, and a change from the RO/EN
+  // button while logged in is saved to the account (PUT /users/me/preferences)
+  const accountLanguage = user?.language
+  useEffect(() => {
+    if (accountLanguage) setLang(accountLanguage)
+  }, [accountLanguage, setLang])
+  useEffect(() => {
+    if (!user || !user.language || user.language === lang) return
+    api('/users/me/preferences', { method: 'PUT', body: { country: user.country, language: lang } })
+      .then(setUser)
+      .catch(() => {})
+  }, [lang]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // "Limba si tara mea" in the account settings
+  async function savePreferences(country, language) {
+    const updated = await api('/users/me/preferences', { method: 'PUT', body: { country, language } })
+    setLang(language)
+    setUser(updated)
+    return updated
+  }
 
   // La pornire: daca avem un token salvat, verificam daca mai e valid
   useEffect(() => {
@@ -56,10 +79,11 @@ export function AuthProvider({ children }) {
   }
 
   // Returns the server answer; when the email must be confirmed first, nobody is logged in yet
-  async function register(username, email, password) {
+  // extra = { country, language } chosen in the registration form
+  async function register(username, email, password, extra = {}) {
     const result = await api('/auth/register', {
       method: 'POST',
-      body: { username, email, password },
+      body: { username, email, password, ...extra },
       auth: false,
     })
     if (!result?.verificationRequired) await login(username, password)
@@ -85,7 +109,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, loginTwoFactor, loginWithEmailCode, register, logout, loginWithGoogle, loginWithPasskey }}>
+    <AuthContext.Provider value={{ user, loading, login, loginTwoFactor, loginWithEmailCode, register, logout, loginWithGoogle, loginWithPasskey, savePreferences }}>
       {children}
     </AuthContext.Provider>
   )
