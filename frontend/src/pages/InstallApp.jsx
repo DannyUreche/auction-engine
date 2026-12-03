@@ -90,7 +90,7 @@ export default function InstallApp() {
             <h1 className="mt-3 text-3xl font-black sm:text-4xl">Pe telefon si pe laptop, ca o aplicatie adevarata</h1>
             <p className="mt-3 max-w-xl text-indigo-100">
               Instalezi direct din browser, gratuit, in cateva secunde. Primesti notificari cand esti depasit si intri la o licitatie cu o
-              singura atingere.
+              singura atingere
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               {installed ? (

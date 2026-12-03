@@ -72,7 +72,7 @@ export default function HowItWorks() {
 
       <div data-reveal className="relative text-center">
         <p className="text-xs font-semibold tracking-[0.25em] text-indigo-700 uppercase">Cum functioneaza</p>
-        <SplitText as="h2" text="Licitezi. Castigi. Primesti." className="mt-3 text-3xl font-black tracking-tight text-slate-900 sm:text-5xl" />
+        <SplitText as="h2" text="Licitezi. Castigi. Primesti" className="mt-3 text-3xl font-black tracking-tight text-slate-900 sm:text-5xl" />
       </div>
 
       {numbers.length > 0 && (

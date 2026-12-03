@@ -50,7 +50,7 @@ export default function ForYou() {
         <h1 className="mt-2 text-3xl font-black">Pentru tine</h1>
         <p className="mt-2 max-w-2xl text-indigo-100">
           Lista invata din ce deschizi (si cat stai pe pagina), ce urmaresti, unde licitezi si ce cumperi; interesele vechi conteaza tot mai
-          putin (la jumatate dupa o saptamana). Din cand in cand iti aratam si ceva nou, ca sa nu vezi mereu acelasi lucru.
+          putin (la jumatate dupa o saptamana). Din cand in cand iti aratam si ceva nou, ca sa nu vezi mereu acelasi lucru
         </p>
       </section>
 

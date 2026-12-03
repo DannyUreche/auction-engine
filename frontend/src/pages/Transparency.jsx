@@ -33,7 +33,7 @@ export default function Transparency() {
           <h1 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">Cum moderam platforma</h1>
           <p className="mt-2 max-w-2xl text-sm text-white/75">
             Conform Regulamentului european privind serviciile digitale (DSA): ce ni s-a raportat, ce am decis si cum s-au incheiat contestatiile.
-            Doar cifre, fara date personale. Actualizat {formatDate(report.generatedAt)}.
+            Doar cifre, fara date personale. Actualizat {formatDate(report.generatedAt)}
           </p>
           <div className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Kpi label="Raportari primite" value={report.reports} hint={`${report.reportsFromAi} semnalate de moderarea automata`} />

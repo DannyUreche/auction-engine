@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, formatDate, parseDate } from '../api.js'
-import { themeOf, useCampaigns } from '../campaigns.js'
+import { bannerText, themeOf, useCampaigns } from '../campaigns.js'
 import { Clock } from '../components/CampaignBanner.jsx'
 import { useNow } from '../components/Countdown.jsx'
 import ItemCard from '../components/ItemCard.jsx'
@@ -28,7 +28,7 @@ export default function Campaigns() {
         <h1 className="mt-2 text-3xl font-black sm:text-4xl">Calendarul reducerilor</h1>
         <p className="mt-3 max-w-2xl text-indigo-100">
           De Black Friday, Craciun, Paste si alte sarbatori, vanzatorii pun pretul „Cumpara acum” mai jos. Reducerea porneste si se opreste
-          singura; licitatia merge mai departe normal, deci poti si licita, si cumpara direct mai ieftin.
+          singura; licitatia merge mai departe normal, deci poti si licita, si cumpara direct mai ieftin
         </p>
       </section>
 
@@ -171,7 +171,7 @@ function CampaignHero({ campaign, now, link = false }) {
             {running ? 'In desfasurare' : campaign.state === 'UPCOMING' ? 'Programata' : 'Incheiata'} · {period(campaign)}
           </p>
           <h1 className="mt-2 text-3xl font-black sm:text-4xl">{campaign.name}</h1>
-          <p className="mt-2 text-white/85">{campaign.description}</p>
+          <p className="mt-2 text-white/85">{bannerText(campaign.description)}</p>
           <p className="mt-3 text-sm text-white/75">
             Pana la -{campaign.maxDiscount}% la „Cumpara acum” · {campaign.items} {campaign.items === 1 ? 'obiect' : 'obiecte'} · se termina pe{' '}
             {formatDate(campaign.endsAt)}

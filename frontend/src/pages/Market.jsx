@@ -42,7 +42,7 @@ export default function Market() {
           <h1 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">Cat, ce si cand se vinde</h1>
           <p className="mt-2 max-w-2xl text-sm text-indigo-100/80">
             Statistici publice calculate din toate licitatiile: preturi pe categorii, cele mai disputate licitatii si orele in care se liciteaza cel mai
-            mult. Fara date personale.
+            mult. Fara date personale
           </p>
           <div className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-5">
             <Kpi label="Vandute in 30 de zile" value={<CountUp value={totals.soldLast30} />} />

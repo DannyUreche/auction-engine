@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { parseDate } from '../api.js'
-import { themeOf, useCampaigns } from '../campaigns.js'
+import { themeOf, useCampaigns, bannerText } from '../campaigns.js'
 import { useNow } from './Countdown.jsx'
 import { Icon } from './icons.jsx'
 
@@ -33,7 +33,7 @@ export default function CampaignBanner() {
           <p className="text-sm text-white/80">
             {running
               ? `${campaign.items} ${campaign.items === 1 ? 'obiect' : 'obiecte'} cu „Cumpara acum” redus pana la ${campaign.maxDiscount}%`
-              : campaign.description}
+              : bannerText(campaign.description)}
           </p>
         </div>
         <div className="flex items-center gap-4">

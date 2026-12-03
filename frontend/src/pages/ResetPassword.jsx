@@ -38,7 +38,7 @@ export default function ResetPassword() {
   const update = (field) => (event) => setForm({ ...form, [field]: event.target.value })
 
   return (
-    <AuthShell title="Parola noua" subtitle="Alege o parola noua pentru contul tau (minim 6 caractere).">
+    <AuthShell title="Parola noua" subtitle="Alege o parola noua pentru contul tau (minim 6 caractere)">
       {message ? (
         <div className="space-y-4">
           <Alert tone="success">{message}</Alert>

@@ -45,7 +45,7 @@ export default function Status() {
         </h1>
         <p className="mt-2 text-sm text-white/85">
           {status.checkedAt ? `Ultima verificare: ${formatDate(status.checkedAt)}. ` : ''}Aplicatia se verifica singura in fiecare minut; pagina se
-          actualizeaza automat.
+          actualizeaza automat
         </p>
       </section>
 

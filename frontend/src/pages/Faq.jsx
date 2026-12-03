@@ -104,7 +104,7 @@ export default function Faq() {
         <div className="pointer-events-none absolute -top-20 -right-10 h-64 w-64 rounded-full bg-fuchsia-500/25 blur-3xl" />
         <p className="text-xs font-semibold tracking-[0.2em] text-indigo-200 uppercase">Ajutor</p>
         <h1 className="mt-2 text-3xl font-black sm:text-4xl">Intrebari frecvente</h1>
-        <p className="mt-2 max-w-2xl text-indigo-100">Tot ce trebuie sa stii despre licitare, plata, livrare si contul tau.</p>
+        <p className="mt-2 max-w-2xl text-indigo-100">Tot ce trebuie sa stii despre licitare, plata, livrare si contul tau</p>
         <label className="relative mt-6 block max-w-lg">
           <span className="sr-only">Cauta in intrebari</span>
           <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-500">

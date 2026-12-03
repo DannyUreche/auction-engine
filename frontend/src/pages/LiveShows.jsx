@@ -37,7 +37,7 @@ export default function LiveShows() {
             <h1 className="mt-4 text-4xl font-black tracking-tight">Licitatii live</h1>
             <p className="mt-2 max-w-xl text-white/70">
               Obiectele intra pe scena unul dupa altul, cu cronometru, ca la o casa de licitatii adevarata. Liciteaza in direct si
-              vezi ciocanul cazand.
+              vezi ciocanul cazand
             </p>
           </div>
           {user && (

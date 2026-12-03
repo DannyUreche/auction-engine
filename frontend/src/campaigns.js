@@ -14,6 +14,9 @@ export const THEMES = {
 }
 export const themeOf = (theme) => THEMES[theme] ?? THEMES.CUSTOM
 
+// Banner texts end without a period (the owner's style for titles and banners); descriptions come from the server
+export const bannerText = (text) => (text ?? '').trim().replace(/\.$/, '')
+
 // Running deals by item id; one request per minute per tab, shared by all components
 let cache = null
 let loadedAt = 0

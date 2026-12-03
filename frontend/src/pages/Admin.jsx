@@ -128,7 +128,7 @@ export default function Admin() {
         <h1 className="text-3xl font-bold tracking-tight text-slate-900">Administrare</h1>
         <Badge tone="indigo">Admin</Badge>
       </div>
-      <p className="mt-2 text-slate-500">Statistici, toate obiectele si toti utilizatorii platformei.</p>
+      <p className="mt-2 text-slate-500">Statistici, toate obiectele si toti utilizatorii platformei</p>
 
       <DemoDataPanel onChange={load} />
       <EmailPanel />

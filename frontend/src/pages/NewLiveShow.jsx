@@ -58,7 +58,7 @@ export default function NewLiveShow() {
       <h1 className="flex items-center gap-3 text-3xl font-bold tracking-tight text-slate-900">
         <Icon name="gavel" size={32} /> Organizeaza o licitatie live
       </h1>
-      <p className="mt-1 text-slate-500">Obiectele tale intra pe scena pe rand. Urmaritorii tai primesc o notificare.</p>
+      <p className="mt-1 text-slate-500">Obiectele tale intra pe scena pe rand. Urmaritorii tai primesc o notificare</p>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_20rem]">
         <Card>

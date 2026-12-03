@@ -29,7 +29,7 @@ export default function About() {
           <p className="mt-4 text-indigo-100/80">
             Aplicatie web completa: un server REST in Spring Boot, o interfata React si o baza de date PostgreSQL. Ofertele,
             notificarile si mesajele ajung instant in browser prin Server-Sent Events, iar regulile de licitare (pas minim,
-            prelungire anti-sniping, licitare automata) sunt verificate pe server si acoperite de teste automate.
+            prelungire anti-sniping, licitare automata) sunt verificate pe server si acoperite de teste automate
           </p>
         </div>
       </section>

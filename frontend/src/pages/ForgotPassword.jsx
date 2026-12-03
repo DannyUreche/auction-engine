@@ -26,7 +26,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <AuthShell title="Ai uitat parola?" subtitle="Iti trimitem pe email un link cu care iti alegi o parola noua.">
+    <AuthShell title="Ai uitat parola?" subtitle="Iti trimitem pe email un link cu care iti alegi o parola noua">
       {message ? (
         <Alert tone="success">
           {message} Link-ul este valabil 30 de minute. Verifica si folderul Spam.

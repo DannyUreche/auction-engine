@@ -36,7 +36,7 @@ export default function Register() {
   const update = (field) => (event) => setForm({ ...form, [field]: event.target.value })
 
   return (
-    <AuthShell title={t('Creeaza un cont')} subtitle={t('Dureaza mai putin de un minut.')}>
+    <AuthShell title={t('Creeaza un cont')} subtitle={t('Dureaza mai putin de un minut')}>
       {pending && (
         <div className="mb-5">
           <Alert tone="success">{pending} {t('Deschide link-ul din email, apoi intra in cont.')}</Alert>

@@ -136,7 +136,7 @@ export default function Compare() {
       <h1 className="flex items-center gap-3 text-3xl font-bold tracking-tight text-slate-900">
         <Icon name="columns" size={32} /> Compara obiecte
       </h1>
-      <p className="mt-1 text-slate-500">Cel mai bun pe fiecare rand e evidentiat cu verde.</p>
+      <p className="mt-1 text-slate-500">Cel mai bun pe fiecare rand e evidentiat cu verde</p>
       <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-indigo-600 md:hidden">↔ Gliseaza tabelul ca sa vezi toate obiectele</p>
 
       <div className="mt-8 overflow-x-auto pb-2">

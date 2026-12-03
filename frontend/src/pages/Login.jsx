@@ -41,7 +41,7 @@ export default function Login() {
 
   if (ticket) {
     return (
-      <AuthShell title={t('Verificare in doi pasi')} subtitle={t('Deschide aplicatia de autentificare si scrie codul de 6 cifre.')}>
+      <AuthShell title={t('Verificare in doi pasi')} subtitle={t('Deschide aplicatia de autentificare si scrie codul de 6 cifre')}>
         <TwoFactorStep
           onSubmit={(code) => loginTwoFactor(ticket, code)}
           onBack={() => {
@@ -54,7 +54,7 @@ export default function Login() {
   }
 
   return (
-    <AuthShell title={t('Bine ai revenit')} subtitle={t('Intra in cont ca sa licitezi si sa vinzi obiecte.')}>
+    <AuthShell title={t('Bine ai revenit')} subtitle={t('Intra in cont ca sa licitezi si sa vinzi obiecte')}>
       <form onSubmit={handleSubmit} className="space-y-5">
         <Alert>{error}</Alert>
         <Field label="Username">

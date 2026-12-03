@@ -129,7 +129,7 @@ function Banner({ monthName, monthEnd }) {
           <p className="text-xs font-semibold tracking-[0.2em] text-amber-200/80 uppercase">{t('Clasamentul lunii')}</p>
           <h1 className="mt-1 text-3xl font-black tracking-tight capitalize sm:text-4xl">{monthName}</h1>
           <p className="mt-2 max-w-lg text-sm text-indigo-100/80">
-            {t('Cei mai activi licitatori si cei mai buni vanzatori. Completeaza provocarile lunii si primesti insigne pe profil.')}
+            {t('Cei mai activi licitatori si cei mai buni vanzatori. Completeaza provocarile lunii si primesti insigne pe profil')}
           </p>
         </div>
         <div className="flex items-center gap-5">

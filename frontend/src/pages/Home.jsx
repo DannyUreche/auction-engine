@@ -227,11 +227,11 @@ export default function Home() {
               {stats?.online > 1 && <span className="text-indigo-200">· {t('{n} oameni pe site', { n: stats.online })}</span>}
             </span>
             <h1 className="mt-5 text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
-              {t('Liciteaza')} <span className="text-gradient">{t('in timp real')}</span>.
-              <br className="hidden sm:block" /> {t('Castiga ce iti place.')}
+              {t('Liciteaza')} <span className="text-gradient">{t('in timp real')}</span>
+              <br className="hidden sm:block" /> {t('Castiga ce iti place')}
             </h1>
             <p className="mt-4 max-w-xl text-indigo-100/80">
-              {t('Ofertele apar instant pe ecranul tuturor. Cronometru live, prelungire automata in ultimele minute si optiunea „Cumpara acum” pentru cei grabiti.')}
+              {t('Ofertele apar instant pe ecranul tuturor. Cronometru live, prelungire automata in ultimele minute si optiunea „Cumpara acum” pentru cei grabiti')}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link

@@ -19,7 +19,7 @@ export default function VerifyEmail() {
   }, [params])
 
   return (
-    <AuthShell title="Confirmarea emailului" subtitle="Activam contul tau.">
+    <AuthShell title="Confirmarea emailului" subtitle="Activam contul tau">
       {!result ? (
         <Loading />
       ) : (
