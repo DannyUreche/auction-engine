@@ -6,8 +6,8 @@ import lombok.Data;
 @Data
 public class LoginRequest {
 
-    @NotBlank(message = "Username-ul este obligatoriu!")
-    @io.swagger.v3.oas.annotations.media.Schema(example = "ana_pop")
+    @NotBlank(message = "Scrie username-ul sau emailul!")
+    @io.swagger.v3.oas.annotations.media.Schema(example = "ana_pop", description = "Username-ul sau adresa de email a contului")
     private String username;
 
     @NotBlank(message = "Parola este obligatorie!")

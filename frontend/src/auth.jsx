@@ -40,6 +40,15 @@ export function AuthProvider({ children }) {
     return {}
   }
 
+  // Login with the 6-digit code sent to the account's email; returns { twoFactorTicket } when the account has 2FA too
+  async function loginWithEmailCode(email, code) {
+    const result = await api('/auth/email-code/verify', { method: 'POST', body: { email, code }, auth: false })
+    if (result.twoFactorRequired) return { twoFactorTicket: result.twoFactorTicket }
+    setToken(result.token)
+    setUser(await api('/users/me'))
+    return {}
+  }
+
   async function loginTwoFactor(ticket, code) {
     const { token } = await api('/auth/login/2fa', { method: 'POST', body: { ticket, code }, auth: false })
     setToken(token)
@@ -76,7 +85,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, loginTwoFactor, register, logout, loginWithGoogle, loginWithPasskey }}>
+    <AuthContext.Provider value={{ user, loading, login, loginTwoFactor, loginWithEmailCode, register, logout, loginWithGoogle, loginWithPasskey }}>
       {children}
     </AuthContext.Provider>
   )

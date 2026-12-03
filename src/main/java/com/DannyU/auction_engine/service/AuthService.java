@@ -62,22 +62,29 @@ public class AuthService {
         return new RegisterResponse("Cont creat cu succes pentru utilizatorul: " + user.getUsername(), false);
     }
 
+    // The login field takes the username or the account's email address
     public AuthResponse login(LoginRequest request) {
-        loginGuard.checkPassword(request.getUsername());
-        User user = userRepository.findByUsername(request.getUsername()).orElse(null);
+        String login = request.getUsername().trim();
+        User user = (login.contains("@") ? userRepository.findByEmailIgnoreCase(login) : userRepository.findByUsername(login)).orElse(null);
+        // the failure counter follows the account (or what was typed, when there is no such account)
+        String key = user != null ? user.getUsername() : login.toLowerCase();
+        loginGuard.checkPassword(key);
         boolean matches = passwordEncoder.matches(request.getPassword(), user == null ? DUMMY_HASH : user.getPassword());
         if (user == null || !matches) {
-            loginGuard.passwordFailed(request.getUsername());
-            throw new IllegalArgumentException("Username sau parola incorecta!");
+            loginGuard.passwordFailed(key);
+            throw new IllegalArgumentException("Username, email sau parola incorecta!");
         }
-        loginGuard.passwordSucceeded(request.getUsername());
-        checkCanLogIn(user);
+        loginGuard.passwordSucceeded(key);
+        return afterFirstFactor(user);
+    }
 
+    // The first factor was right (password or a code sent by email): a token, or the two-factor step when it is on
+    public AuthResponse afterFirstFactor(User user) {
+        checkCanLogIn(user);
         if (user.isTwoFactorEnabled()) {
             return new AuthResponse(null, true, jwtService.generateTwoFactorTicket(user.getUsername()));
         }
-        String token = jwtService.generateToken(user.getUsername(), user.getPassword());
-        return new AuthResponse(token);
+        return new AuthResponse(jwtService.generateToken(user.getUsername(), user.getPassword()));
     }
 
     // Second login step: the ticket from the password step plus a code from the app (or a backup code)

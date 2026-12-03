@@ -23,6 +23,7 @@ public class AuthController {
     private final PasswordResetService passwordResetService;
     private final com.DannyU.auction_engine.service.EmailVerificationService emailVerificationService;
     private final com.DannyU.auction_engine.service.GoogleTokenVerifier googleTokenVerifier;
+    private final com.DannyU.auction_engine.service.EmailLoginService emailLoginService;
 
     // "Am uitat parola": trimite un link pe email (raspunsul e acelasi daca emailul exista sau nu)
     @io.swagger.v3.oas.annotations.Operation(summary = "Cere un link de resetare a parolei")
@@ -110,6 +111,45 @@ public class AuthController {
     @PostMapping("/login/2fa")
     public AuthResponse loginSecondStep(@Valid @RequestBody TwoFactorLoginRequest request) {
         return authService.loginSecondStep(request.ticket(), request.code());
+    }
+
+    // ---------- Login with a code sent by email ----------
+
+    public record EmailCodeConfig(boolean enabled) {
+    }
+
+    public record EmailCodeRequest(
+            @jakarta.validation.constraints.NotBlank(message = "Scrie adresa de email!")
+            @jakarta.validation.constraints.Email(message = "Adresa de email nu este valida!")
+            @io.swagger.v3.oas.annotations.media.Schema(example = "ana.pop@gmail.com") String email) {
+    }
+
+    public record EmailCodeVerifyRequest(
+            @jakarta.validation.constraints.NotBlank(message = "Scrie adresa de email!")
+            @jakarta.validation.constraints.Email(message = "Adresa de email nu este valida!")
+            @io.swagger.v3.oas.annotations.media.Schema(example = "ana.pop@gmail.com") String email,
+            @jakarta.validation.constraints.NotBlank(message = "Introdu codul!")
+            @jakarta.validation.constraints.Pattern(regexp = "\\s*\\d{6}\\s*", message = "Codul are 6 cifre!")
+            @io.swagger.v3.oas.annotations.media.Schema(example = "123456") String code) {
+    }
+
+    @io.swagger.v3.oas.annotations.Operation(summary = "Se poate intra cu un cod pe email? (doar cand trimiterea de emailuri e configurata)")
+    @GetMapping("/email-code/config")
+    public EmailCodeConfig emailCodeConfig() {
+        return new EmailCodeConfig(emailLoginService.enabled());
+    }
+
+    @io.swagger.v3.oas.annotations.Operation(summary = "Trimite pe email un cod de intrare de 6 cifre (acelasi raspuns daca emailul nu are cont)")
+    @PostMapping("/email-code")
+    public MessageResponse requestEmailCode(@Valid @RequestBody EmailCodeRequest request) {
+        emailLoginService.requestCode(request.email());
+        return new MessageResponse("Daca exista un cont cu acest email, ti-am trimis un cod de 6 cifre (valabil 10 minute).");
+    }
+
+    @io.swagger.v3.oas.annotations.Operation(summary = "Intra in cont cu codul primit pe email (tokenul JWT sau pasul 2FA)")
+    @PostMapping("/email-code/verify")
+    public AuthResponse verifyEmailCode(@Valid @RequestBody EmailCodeVerifyRequest request) {
+        return emailLoginService.verify(request.email(), request.code());
     }
 
     @io.swagger.v3.oas.annotations.Operation(summary = "Intra in cont (primesti tokenul JWT)")

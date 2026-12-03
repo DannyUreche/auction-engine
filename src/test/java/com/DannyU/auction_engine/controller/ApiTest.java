@@ -142,7 +142,7 @@ class ApiTest {
                 {"username":"%s","password":"gresita"}
                 """.formatted(user.getUsername()))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.eroare").value("Username sau parola incorecta!"));
+                .andExpect(jsonPath("$.eroare").value("Username, email sau parola incorecta!"));
     }
 
     @Test

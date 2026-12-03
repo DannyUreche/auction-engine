@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { useAuth } from '../auth.jsx'
 import { api } from '../api.js'
@@ -11,8 +11,18 @@ import { useT } from '../i18n.jsx'
 
 export default function Login() {
   const t = useT()
-  const { user, login, loginTwoFactor } = useAuth()
+  const { user, login, loginTwoFactor, loginWithEmailCode } = useAuth()
   const [ticket, setTicket] = useState(null)
+  // "password" or "email" (a 6-digit code sent to the account's address; offered only when the server sends emails)
+  const [mode, setMode] = useState('password')
+  const [emailCodes, setEmailCodes] = useState(false)
+  const [codeEmail, setCodeEmail] = useState('')
+
+  useEffect(() => {
+    api('/auth/email-code/config', { auth: false })
+      .then((config) => setEmailCodes(config.enabled))
+      .catch(() => setEmailCodes(false))
+  }, [])
   const location = useLocation()
   const [form, setForm] = useState({ username: '', password: '' })
   const [error, setError] = useState('')
@@ -53,11 +63,33 @@ export default function Login() {
     )
   }
 
+  if (mode === 'email') {
+    return (
+      <AuthShell
+        title={t('Intra cu un cod pe email')}
+        subtitle={codeEmail ? t('Scrie codul de 6 cifre primit pe email') : t('Iti trimitem un cod de 6 cifre pe adresa contului')}
+      >
+        <EmailCodeLogin
+          email={codeEmail}
+          onSent={setCodeEmail}
+          onCode={async (code) => {
+            const result = await loginWithEmailCode(codeEmail, code)
+            if (result.twoFactorTicket) setTicket(result.twoFactorTicket)
+          }}
+          onBack={() => {
+            setMode('password')
+            setCodeEmail('')
+          }}
+        />
+      </AuthShell>
+    )
+  }
+
   return (
     <AuthShell title={t('Bine ai revenit')} subtitle={t('Intra in cont ca sa licitezi si sa vinzi obiecte')}>
       <form onSubmit={handleSubmit} className="space-y-5">
         <Alert>{error}</Alert>
-        <Field label="Username">
+        <Field label={t('Username sau email')}>
           <Input value={form.username} onChange={update('username')} autoComplete="username" autoFocus required />
         </Field>
         <Field label={t('Parola')}>
@@ -80,6 +112,16 @@ export default function Login() {
       </form>
       {error.startsWith('Confirma adresa de email') && <ResendVerification />}
       {error.includes('a fost blocat') && <BlockedAppeal username={form.username} password={form.password} />}
+      {emailCodes && (
+        <button
+          type="button"
+          onClick={() => setMode('email')}
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm ring-1 ring-slate-300 transition hover:ring-indigo-400"
+        >
+          <Icon name="mail" size={20} />
+          {t('Intra cu un cod pe email')}
+        </button>
+      )}
       <PasskeyButton />
       <GoogleButton />
       <p className="mt-6 text-center text-sm text-slate-500">
@@ -89,6 +131,59 @@ export default function Login() {
         </Link>
       </p>
     </AuthShell>
+  )
+}
+
+// Login without a password: the address first, then the 6-digit code from the email (same boxes as the 2FA step)
+function EmailCodeLogin({ email, onSent, onCode, onBack }) {
+  const t = useT()
+  const [address, setAddress] = useState(email)
+  const [notice, setNotice] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function send(event) {
+    event?.preventDefault()
+    setError('')
+    setBusy(true)
+    try {
+      const result = await api('/auth/email-code', { method: 'POST', body: { email: address.trim() }, auth: false })
+      setNotice(result.mesaj)
+      onSent(address.trim())
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!email) {
+    return (
+      <form onSubmit={send} className="space-y-5">
+        <Alert>{error}</Alert>
+        <Field label={t('Emailul contului')}>
+          <Input type="email" value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="email" autoFocus required />
+        </Field>
+        <Button type="submit" loading={busy} className="w-full">
+          {t('Trimite codul')}
+        </Button>
+        <button type="button" onClick={onBack} className="w-full text-sm font-semibold text-indigo-600 hover:text-indigo-500">
+          {t('Intra cu parola')}
+        </button>
+      </form>
+    )
+  }
+  return (
+    <div className="space-y-4">
+      {notice && <Alert tone="success">{notice}</Alert>}
+      <TwoFactorStep icon="mail" backupCodes={false} onSubmit={onCode} onBack={() => onSent('')} />
+      <p className="text-center text-sm text-slate-600">
+        {t('Nu ai primit codul? Verifica si folderul Spam sau')}{' '}
+        <button type="button" onClick={() => send()} disabled={busy} className="font-semibold text-indigo-600 hover:text-indigo-500">
+          {t('cere unul nou')}
+        </button>
+      </p>
+    </div>
   )
 }
 
@@ -168,7 +263,7 @@ function ResendVerification() {
 }
 
 // Second login step: six separate digit boxes (paste works too); "use a backup code" switches to a text field
-function TwoFactorStep({ onSubmit, onBack }) {
+function TwoFactorStep({ onSubmit, onBack, icon = 'shield', backupCodes = true }) {
   const t = useT()
   const [digits, setDigits] = useState(['', '', '', '', '', ''])
   const [backup, setBackup] = useState(null)
@@ -232,7 +327,7 @@ function TwoFactorStep({ onSubmit, onBack }) {
   return (
     <div className="space-y-5">
       <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg shadow-indigo-500/30">
-        <Icon name="shield" size={34} mono className="text-white" />
+        <Icon name={icon} size={34} mono className="text-white" />
       </div>
       <Alert>{error}</Alert>
       <div className="flex justify-center gap-2">
@@ -260,9 +355,11 @@ function TwoFactorStep({ onSubmit, onBack }) {
         <button type="button" onClick={onBack} className="font-medium text-slate-500 hover:text-slate-700">
           ← {t('Inapoi')}
         </button>
-        <button type="button" onClick={() => setBackup('')} className="font-semibold text-indigo-600 hover:text-indigo-500">
-          {t('Foloseste un cod de rezerva')}
-        </button>
+        {backupCodes && (
+          <button type="button" onClick={() => setBackup('')} className="font-semibold text-indigo-600 hover:text-indigo-500">
+            {t('Foloseste un cod de rezerva')}
+          </button>
+        )}
       </div>
     </div>
   )

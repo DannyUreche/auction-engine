@@ -19,6 +19,13 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     Optional<User> findByEmail(String email);
 
+    // Login by email: addresses may differ only in letter case, so take the oldest account
+    Optional<User> findFirstByEmailIgnoreCaseOrderByIdAsc(String email);
+
+    default Optional<User> findByEmailIgnoreCase(String email) {
+        return findFirstByEmailIgnoreCaseOrderByIdAsc(email);
+    }
+
     boolean existsByUsername(String username);
 
     boolean existsByEmail(String email);
