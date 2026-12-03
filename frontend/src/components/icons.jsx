@@ -481,15 +481,26 @@ Object.assign(ICONS, {
 
 // Category code (from the backend) -> icon name
 export const CATEGORY_ICONS = {
-  ELECTRONICE: 'phone',
-  CEASURI_BIJUTERII: 'watch',
-  ARTA_COLECTII: 'palette',
-  MODA: 'shirt',
-  CASA_GRADINA: 'house',
-  SPORT: 'ball',
-  CARTI_MUZICA: 'book',
-  VEHICULE: 'car',
-  ALTELE: 'box',
+  TRANSPORT: 'car',
+  IMOBILIARE: 'house',
+  TELEFOANE_GADGETURI: 'phone',
+  CALCULATOARE_BIROTICA: 'monitor',
+  CONSTRUCTII_REPARATII: 'pencil',
+  IMBRACAMINTE_INCALTAMINTE: 'shirt',
+  MOBILA_INTERIOR: 'columns',
+  AUDIO_VIDEO_FOTO: 'camera',
+  AGRICULTURA: 'sun',
+  ANIMALE_PLANTE: 'heart',
+  SPORT_SANATATE: 'ball',
+  FRUMUSETE_INGRIJIRE: 'sparkles',
+  TURISM_DIVERTISMENT: 'globe',
+  BUSINESS: 'chart',
+  INSTRUMENTE_MUZICALE: 'bell',
+  TEHNICA_UZ_CASNIC: 'robot',
+  SARBATORI: 'gift',
+  LUMEA_COPIILOR: 'star',
+  CASA_OFICIU: 'bookmark',
+  DIVERSE: 'box',
 }
 
 function Shape({ part, ...props }) {

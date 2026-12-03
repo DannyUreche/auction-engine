@@ -265,8 +265,8 @@ public class ItemController {
         }
         newItem.setBuyNowPrice(request.getBuyNowPrice());
 
-        // Categoria e optionala: implicit "Altele"
-        newItem.setCategory(request.getCategory() != null ? request.getCategory() : Category.ALTELE);
+        // The category is optional: "Diverse" by default
+        newItem.setCategory(request.getCategory() != null ? request.getCategory() : Category.DIVERSE);
         newItem.setCounty(Counties.canonical(request.getCounty()));
         newItem.setDelivery(request.getDelivery() != null ? request.getDelivery() : Delivery.BOTH);
 
@@ -337,7 +337,7 @@ public class ItemController {
 
         item.setName(request.getName());
         item.setDescription(request.getDescription());
-        item.setCategory(request.getCategory() != null ? request.getCategory() : Category.ALTELE);
+        item.setCategory(request.getCategory() != null ? request.getCategory() : Category.DIVERSE);
         item.setCounty(Counties.canonical(request.getCounty()));
         item.setDelivery(request.getDelivery() != null ? request.getDelivery() : Delivery.BOTH);
         item.setStartPrice(request.getStartPrice());
@@ -400,7 +400,7 @@ public class ItemController {
         @io.swagger.v3.oas.annotations.media.Schema(example = "1440", description = "durata in minute (implicit 60)")
         private Integer durationInMinutes;
 
-        // Una dintre valorile din Category (ex: "ELECTRONICE"); lipsa = "ALTELE"
+        // One of the Category values (e.g. "TELEFOANE_GADGETURI"); missing = "DIVERSE"
         private Category category;
 
         // Optional: cine plateste acest pret castiga imediat

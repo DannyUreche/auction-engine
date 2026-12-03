@@ -41,7 +41,7 @@ class AlertApiTest {
         User seller = createUser("vanzator");
 
         post("/api/alerts", buyer, "{}").andExpect(status().isBadRequest());
-        String body = post("/api/alerts", buyer, "{\"query\": \"" + word + "\", \"category\": \"CEASURI_BIJUTERII\", \"maxPrice\": 500}")
+        String body = post("/api/alerts", buyer, "{\"query\": \"" + word + "\", \"category\": \"FRUMUSETE_INGRIJIRE\", \"maxPrice\": 500}")
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         Integer alertId = com.jayway.jsonpath.JsonPath.read(body, "$.id");
         mockMvc.perform(get("/api/alerts").header("Authorization", bearer(buyer)))
@@ -73,7 +73,7 @@ class AlertApiTest {
 
     private void createItem(User seller, String name, String price) throws Exception {
         post("/api/items", seller, "{\"name\": \"" + name + "\", \"description\": \"Test\", \"startPrice\": " + price
-                + ", \"durationInMinutes\": 60, \"category\": \"CEASURI_BIJUTERII\"}").andExpect(status().isOk());
+                + ", \"durationInMinutes\": 60, \"category\": \"FRUMUSETE_INGRIJIRE\"}").andExpect(status().isOk());
     }
 
     private ResultActions post(String url, User user, String json) throws Exception {

@@ -119,7 +119,7 @@ class LiveShowApiTest {
         item.setStartPrice(new BigDecimal("100"));
         item.setCurrentPrice(new BigDecimal("100"));
         item.setSeller(seller);
-        item.setCategory(Category.ALTELE);
+        item.setCategory(Category.DIVERSE);
         item.setEndTime(LocalDateTime.now().plusDays(1));
         return itemRepository.save(item);
     }

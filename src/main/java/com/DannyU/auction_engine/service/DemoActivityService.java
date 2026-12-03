@@ -122,13 +122,13 @@ public class DemoActivityService {
         // Two live shows with lots of their own (a show needs listings without bids, which the random demo bids
         // can't guarantee): one starts in two minutes, one tomorrow evening
         liveShow(demoUsers.get(0), "Seara colectionarilor", now.plusMinutes(2), 4, random, new Object[][]{
-                {"Ceas de buzunar argintat, 1920", "Mecanism elvetian, capac gravat, merge perfect.", Category.CEASURI_BIJUTERII, 350, 700, DemoImagePainter.Shape.WATCH, 0x94a3b8},
-                {"Vaza Murano albastra", "Sticla suflata manual, 32 cm, fara ciobituri.", Category.ARTA_COLECTII, 280, 600, DemoImagePainter.Shape.VASE, 0x2563eb},
-                {"Moneda 100 lei 1932, argint", "Stare foarte buna, patina naturala.", Category.ARTA_COLECTII, 150, 320, DemoImagePainter.Shape.COIN, 0xd1d5db}});
+                {"Ceas de buzunar argintat, 1920", "Mecanism elvetian, capac gravat, merge perfect.", Category.IMBRACAMINTE_INCALTAMINTE, 350, 700, DemoImagePainter.Shape.WATCH, 0x94a3b8},
+                {"Vaza Murano albastra", "Sticla suflata manual, 32 cm, fara ciobituri.", Category.MOBILA_INTERIOR, 280, 600, DemoImagePainter.Shape.VASE, 0x2563eb},
+                {"Moneda 100 lei 1932, argint", "Stare foarte buna, patina naturala.", Category.TURISM_DIVERTISMENT, 150, 320, DemoImagePainter.Shape.COIN, 0xd1d5db}});
         liveShow(demoUsers.get(1), "Gadgeturi la pret de pornire", now.toLocalDate().plusDays(1).atTime(17, 0), 3, random, new Object[][]{
-                {"Drona DJI Mini 2", "Fly More Combo, 3 baterii, sub 249 g.", Category.ELECTRONICE, 900, 1700, DemoImagePainter.Shape.DRONE, 0x64748b},
-                {"Boxa JBL Charge 5", "Bluetooth, rezistenta la apa, 20 de ore de baterie.", Category.ELECTRONICE, 300, 620, DemoImagePainter.Shape.SPEAKER, 0x0ea5e9},
-                {"Nintendo Switch Lite", "Turcoaz, cu husa si 2 jocuri.", Category.ELECTRONICE, 500, 950, DemoImagePainter.Shape.GAMEPAD, 0x14b8a6}});
+                {"Drona DJI Mini 2", "Fly More Combo, 3 baterii, sub 249 g.", Category.AUDIO_VIDEO_FOTO, 900, 1700, DemoImagePainter.Shape.DRONE, 0x64748b},
+                {"Boxa JBL Charge 5", "Bluetooth, rezistenta la apa, 20 de ore de baterie.", Category.AUDIO_VIDEO_FOTO, 300, 620, DemoImagePainter.Shape.SPEAKER, 0x0ea5e9},
+                {"Nintendo Switch Lite", "Turcoaz, cu husa si 2 jocuri.", Category.AUDIO_VIDEO_FOTO, 500, 950, DemoImagePainter.Shape.GAMEPAD, 0x14b8a6}});
     }
 
     private void liveShow(User seller, String title, LocalDateTime start, int slotMinutes, Random random, Object[][] lots) {
@@ -162,7 +162,7 @@ public class DemoActivityService {
     private void sellerSide(User me, List<User> demoUsers, Random random, LocalDateTime now, List<Integer> own) {
         // 1. A busy listing: bids from demo users, one answered and one open question
         Item headphones = newItem(me, "Casti Sony WH-1000XM4", "Anulare activa a zgomotului, 30 de ore de baterie. Cutie si cablu incluse.",
-                Category.ELECTRONICE, 450, 900, now.plusDays(2), DemoImagePainter.Shape.HEADPHONES, 0x38bdf8, random);
+                Category.AUDIO_VIDEO_FOTO, 450, 900, now.plusDays(2), DemoImagePainter.Shape.HEADPHONES, 0x38bdf8, random);
         own.add(headphones.getId());
         backDatedBids(headphones, demoUsers, random, 5, now);
         question(headphones, demoUsers.get(1), "Bateria tine inca toata ziua?", "Da, cam 25 de ore cu anularea zgomotului pornita.", now.minusHours(5));
@@ -172,7 +172,7 @@ public class DemoActivityService {
 
         // 2. In the running discount campaign, with a private offer waiting for an answer
         Item watch = newItem(me, "Ceas Casio G-Shock GA-2100", "Carcasa din carbon, rezistent la apa 200 m. Purtat de cateva ori.",
-                Category.CEASURI_BIJUTERII, 300, 650, now.plusDays(4), DemoImagePainter.Shape.WATCH, 0x0f172a, random);
+                Category.IMBRACAMINTE_INCALTAMINTE, 300, 650, now.plusDays(4), DemoImagePainter.Shape.WATCH, 0x0f172a, random);
         own.add(watch.getId());
         campaignService.campaigns().stream().filter(c -> c.state().equals("RUNNING") && watch.getEndTime().isAfter(c.startsAt()))
                 .findFirst().ifPresent(c -> campaignService.enroll(me.getUsername(), c.id(), watch.getId(), Math.min(20, c.maxDiscount())));
@@ -189,7 +189,7 @@ public class DemoActivityService {
 
         // 3. A scheduled auction that starts later today
         Item bike = newItem(me, "Bicicleta pliabila Brompton", "Cadru din otel, 6 viteze, se pliaza in 20 de secunde. Revizie facuta luna trecuta.",
-                Category.SPORT, 1500, 2600, null, DemoImagePainter.Shape.BIKE, 0xef4444, random);
+                Category.SPORT_SANATATE, 1500, 2600, null, DemoImagePainter.Shape.BIKE, 0xef4444, random);
         bike.setStartTime(now.plusHours(5));
         bike.setStartNotified(false);
         bike.setEndTime(bike.getStartTime().plusDays(3));
@@ -198,7 +198,7 @@ public class DemoActivityService {
 
         // 4. Sold a few hours ago: the buyer has paid into escrow, the seller (me) has to ship it
         Item books = newItem(me, "Colectia Harry Potter, 7 volume", "Editia Arthur, cartonata. Toate volumele in stare foarte buna.",
-                Category.CARTI_MUZICA, 120, null, now.plusDays(1), DemoImagePainter.Shape.BOOK, 0x7c3aed, random);
+                Category.TURISM_DIVERTISMENT, 120, null, now.plusDays(1), DemoImagePainter.Shape.BOOK, 0x7c3aed, random);
         own.add(books.getId());
         backDatedBids(books, demoUsers, random, 5, now.minusHours(3));
         books.setEndTime(now.minusHours(3));
@@ -298,10 +298,10 @@ public class DemoActivityService {
         }
         // A saved search alert
         if (alertService.list(me.getUsername()).size() < 10) {
-            extras.add("alert:" + alertService.create(me.getUsername(), "ceas", Category.CEASURI_BIJUTERII, null, BigDecimal.valueOf(3000)).getId());
+            extras.add("alert:" + alertService.create(me.getUsername(), "ceas", Category.IMBRACAMINTE_INCALTAMINTE, null, BigDecimal.valueOf(3000)).getId());
         }
         // Views in one category, so "Pentru tine" leans towards it
-        Category favourite = Category.ELECTRONICE;
+        Category favourite = Category.AUDIO_VIDEO_FOTO;
         active.stream().filter(item -> item.getCategory() == favourite && !item.getSeller().getId().equals(me.getId())).limit(8)
                 .forEach(item -> interestService.recordView(me.getUsername(), item.getId(), true));
     }

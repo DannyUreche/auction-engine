@@ -125,7 +125,7 @@ class AccountApiTest {
         item.setStartPrice(new BigDecimal("100.00"));
         item.setCurrentPrice(new BigDecimal("100.00"));
         item.setSeller(owner);
-        item.setCategory(Category.ALTELE);
+        item.setCategory(Category.DIVERSE);
         item.setEndTime(LocalDateTime.now().plusHours(1));
         return itemRepository.save(item);
     }

@@ -59,7 +59,7 @@ class LeaderboardApiTest {
                 .andExpect(jsonPath("$.completed").value(0))
                 .andExpect(jsonPath("$.challenges.length()").value(5));
 
-        Category[] categories = {Category.MODA, Category.SPORT, Category.VEHICULE};
+        Category[] categories = {Category.IMBRACAMINTE_INCALTAMINTE, Category.SPORT_SANATATE, Category.TRANSPORT};
         for (int i = 0; i < 10; i++) {
             Item item = item(seller, categories[i % 3]);
             Bid bid = new Bid();

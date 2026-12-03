@@ -250,16 +250,16 @@ class ApiTest {
         User seller = createUser("vanzator");
 
         postJson("/api/items", bearer(seller), """
-                {"name":"Telefon","startPrice":100,"category":"ELECTRONICE"}
+                {"name":"Telefon","startPrice":100,"category":"TELEFOANE_GADGETURI"}
                 """)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.category").value("ELECTRONICE"));
+                .andExpect(jsonPath("$.category").value("TELEFOANE_GADGETURI"));
 
         postJson("/api/items", bearer(seller), """
                 {"name":"Ceva","startPrice":100}
                 """)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.category").value("ALTELE"));
+                .andExpect(jsonPath("$.category").value("DIVERSE"));
 
         postJson("/api/items", bearer(seller), """
                 {"name":"Ceva","startPrice":100,"category":"NU_EXISTA"}
@@ -272,10 +272,10 @@ class ApiTest {
     void listaCategoriilorEstePublica() throws Exception {
         mockMvc.perform(get("/api/categories"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(9))
-                .andExpect(jsonPath("$[0].code").value("ELECTRONICE"))
-                .andExpect(jsonPath("$[0].label").value("Electronice"))
-                .andExpect(jsonPath("$[8].code").value("ALTELE"));
+                .andExpect(jsonPath("$.length()").value(20))
+                .andExpect(jsonPath("$[0].code").value("TRANSPORT"))
+                .andExpect(jsonPath("$[0].label").value("Transport"))
+                .andExpect(jsonPath("$[19].code").value("DIVERSE"));
     }
 
     @Test

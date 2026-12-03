@@ -10,7 +10,7 @@ import { useT } from '../i18n.jsx'
 // It spins slowly, follows the cursor, can be dragged, and every 10-15 s (or when an item gets a live bid)
 // one card turns to the front and pops out with its price. Clicking a card opens the item.
 
-const PLACEHOLDER_CODES = ['ELECTRONICE', 'CEASURI_BIJUTERII', 'ARTA_COLECTII', 'MODA', 'SPORT', 'VEHICULE']
+const PLACEHOLDER_CODES = ['TELEFOANE_GADGETURI', 'CALCULATOARE_BIROTICA', 'IMBRACAMINTE_INCALTAMINTE', 'TURISM_DIVERTISMENT', 'SPORT_SANATATE', 'TRANSPORT']
 
 export default function ShowcaseScene({ items, onLiveBid }) {
   const t = useT()

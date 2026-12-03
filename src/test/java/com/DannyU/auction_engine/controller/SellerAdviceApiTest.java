@@ -48,7 +48,7 @@ class SellerAdviceApiTest {
             item.setStartPrice(new BigDecimal("100"));
             item.setCurrentPrice(new BigDecimal(price));
             item.setSeller(seller);
-            item.setCategory(Category.ARTA_COLECTII);
+            item.setCategory(Category.TURISM_DIVERTISMENT);
             item.setEndTime(LocalDateTime.now().minusHours(1));
             item.setActive(false);
             item.setWinner(buyer);
@@ -60,7 +60,7 @@ class SellerAdviceApiTest {
             bidRepository.save(bid);
         }
 
-        mockMvc.perform(get("/api/items/price-advice").param("name", "Vand statueta " + word).param("category", "ARTA_COLECTII"))
+        mockMvc.perform(get("/api/items/price-advice").param("name", "Vand statueta " + word).param("category", "TURISM_DIVERTISMENT"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estimate.basis").value("SIMILAR"))
                 .andExpect(jsonPath("$.estimate.median").value(1200))
@@ -69,7 +69,7 @@ class SellerAdviceApiTest {
                 .andExpect(jsonPath("$.history.length()").value(6))
                 .andExpect(jsonPath("$.history[5].sales").isNumber())
                 .andExpect(jsonPath("$.avgBids").isNumber());
-        mockMvc.perform(get("/api/items/price-advice").param("category", "ARTA_COLECTII"))
+        mockMvc.perform(get("/api/items/price-advice").param("category", "TURISM_DIVERTISMENT"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estimate").doesNotExist());
         mockMvc.perform(get("/api/items/price-advice").param("category", "NIMIC"))

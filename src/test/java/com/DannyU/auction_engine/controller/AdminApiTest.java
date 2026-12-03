@@ -201,8 +201,8 @@ class AdminApiTest {
 
         mockMvc.perform(post("/api/admin/demo-data").header("Authorization", bearer(admin)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items").value(106));
-        // The catalog fills every category with 10 listings (one of them already sold), each with photos and a description
+                .andExpect(jsonPath("$.items").value(148));
+        // The catalog puts at least two listings in every category, each with photos and a description
         // (checked in the database: the public list endpoints are paged)
         java.util.List<Item> demoActive = itemRepository.findByActiveTrueOrderByEndTimeAsc().stream()
                 .filter(item -> item.getSeller().getUsername().startsWith("demo_")).toList();
@@ -211,7 +211,7 @@ class AdminApiTest {
         for (Category category : Category.values()) {
             long listed = demoActive.stream().filter(item -> item.getCategory() == category).count()
                     + wonByAdmin.stream().filter(item -> item.getCategory() == category).count();
-            assertThat(listed).isGreaterThanOrEqualTo(9);
+            assertThat(listed).as(category.name()).isGreaterThanOrEqualTo(2);
         }
         assertThat(demoActive).noneMatch(item -> item.getImageUrl() == null);
         assertThat(demoActive.stream().filter(item -> item.getAuctionType() == com.DannyU.auction_engine.entity.AuctionType.DUTCH)).hasSize(9);
@@ -241,16 +241,16 @@ class AdminApiTest {
         mockMvc.perform(post("/api/admin/demo-data").header("Authorization", bearer(admin)))
                 .andExpect(status().isBadRequest());
 
-        // 106 listings + the 6 lots of the two demo live shows
+        // 148 listings + the 6 lots of the two demo live shows
         mockMvc.perform(delete("/api/admin/demo-data").header("Authorization", bearer(admin)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items").value(112))
+                .andExpect(jsonPath("$.items").value(154))
                 .andExpect(jsonPath("$.remaining").value(0));
         // in batches: a small batch leaves the rest for the next call
         mockMvc.perform(post("/api/admin/demo-data").header("Authorization", bearer(admin))).andExpect(status().isOk());
         mockMvc.perform(delete("/api/admin/demo-data?batch=50").header("Authorization", bearer(admin)))
                 .andExpect(jsonPath("$.items").value(50))
-                .andExpect(jsonPath("$.remaining").value(62))
+                .andExpect(jsonPath("$.remaining").value(104))
                 .andExpect(jsonPath("$.exists").value(true));
         removeExistingDemoData();
         mockMvc.perform(get("/api/admin/demo-data").header("Authorization", bearer(admin)))

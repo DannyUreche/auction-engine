@@ -15,14 +15,14 @@ class AiListingServiceTest {
     @Test
     void suggestionIsCleanedUp() {
         var listing = AiListingService.toListing(new AiListingService.Suggestion(
-                "  Ceas Seiko 5  ", "x".repeat(3000), "electronice", 0));
+                "  Ceas Seiko 5  ", "x".repeat(3000), "telefoane_gadgeturi", 0));
         assertThat(listing.name()).isEqualTo("Ceas Seiko 5");
         assertThat(listing.description()).hasSize(2000);
-        assertThat(listing.category()).isEqualTo(Category.ELECTRONICE);
+        assertThat(listing.category()).isEqualTo(Category.TELEFOANE_GADGETURI);
         assertThat(listing.startPrice()).isEqualByComparingTo(BigDecimal.ONE);
 
         assertThat(AiListingService.toListing(new AiListingService.Suggestion("A", "B", "NECUNOSCUT", 50)).category())
-                .isEqualTo(Category.ALTELE);
+                .isEqualTo(Category.DIVERSE);
     }
 
     @Test

@@ -22,7 +22,7 @@ public class SearchInterpreter {
     public record Interpretation(
             @JsonPropertyDescription("1-3 cuvinte cheie cautate in titlu/descriere, fara diacritice (marca, model, tipul obiectului). Gol daca cererea e doar o categorie, un pret sau un judet.")
             String keywords,
-            @JsonPropertyDescription("Codul categoriei sau gol, exact unul dintre: ELECTRONICE, CEASURI_BIJUTERII, ARTA_COLECTII, MODA, CASA_GRADINA, SPORT, CARTI_MUZICA, VEHICULE, ALTELE")
+            @JsonPropertyDescription("Codul categoriei sau gol, exact unul dintre: TRANSPORT, IMOBILIARE, TELEFOANE_GADGETURI, CALCULATOARE_BIROTICA, CONSTRUCTII_REPARATII, IMBRACAMINTE_INCALTAMINTE, MOBILA_INTERIOR, AUDIO_VIDEO_FOTO, AGRICULTURA, ANIMALE_PLANTE, SPORT_SANATATE, FRUMUSETE_INGRIJIRE, TURISM_DIVERTISMENT, BUSINESS, INSTRUMENTE_MUZICALE, TEHNICA_UZ_CASNIC, SARBATORI, LUMEA_COPIILOR, CASA_OFICIU, DIVERSE")
             String category,
             @JsonPropertyDescription("Judetul din Romania (sau Bucuresti) daca utilizatorul cere o zona, altfel gol. Un oras se transforma in judetul lui (Cluj-Napoca -> Cluj, Iasi -> Iasi).")
             String county,

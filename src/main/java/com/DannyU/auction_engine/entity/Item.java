@@ -68,7 +68,7 @@ public class Item {
     // Categoria obiectului (pentru filtrele de pe pagina principala)
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
-    private Category category = Category.ALTELE;
+    private Category category = Category.DIVERSE;
 
     // Pret optional "Cumpara acum" (null = obiectul se vinde doar prin licitatie)
     @Column(name = "buy_now_price")

@@ -42,7 +42,7 @@ class RecommendationEngineTest {
     private EntityManager entityManager;
 
     static boolean sportClothing(Item item) {
-        return (item.getCategory().name().equals("MODA") || item.getCategory().name().equals("SPORT"))
+        return (item.getCategory().name().equals("IMBRACAMINTE_INCALTAMINTE") || item.getCategory().name().equals("SPORT_SANATATE"))
                 && InterestService.tokens(item.getName()).stream().anyMatch(SPORT_CLOTHING::contains);
     }
 

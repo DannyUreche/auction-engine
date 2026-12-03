@@ -50,10 +50,10 @@ class ItemSearchApiTest {
 
     @Test
     void filtersCountsAndPages() throws Exception {
-        item("Ceas " + word, Category.CEASURI_BIJUTERII, "300", null);
-        item("Telefon " + word, Category.ELECTRONICE, "900", "1500");
-        item("Laptop " + word, Category.ELECTRONICE, "2500", null);
-        Item closed = item("Vechi " + word, Category.ELECTRONICE, "50", null);
+        item("Ceas " + word, Category.FRUMUSETE_INGRIJIRE, "300", null);
+        item("Telefon " + word, Category.TELEFOANE_GADGETURI, "900", "1500");
+        item("Laptop " + word, Category.TELEFOANE_GADGETURI, "2500", null);
+        Item closed = item("Vechi " + word, Category.TELEFOANE_GADGETURI, "50", null);
         closed.setActive(false);
         itemRepository.save(closed);
 
@@ -61,14 +61,14 @@ class ItemSearchApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(3))
                 .andExpect(jsonPath("$.allCategories").value(3))
-                .andExpect(jsonPath("$.categoryCounts.ELECTRONICE").value(2))
-                .andExpect(jsonPath("$.categoryCounts.CEASURI_BIJUTERII").value(1));
+                .andExpect(jsonPath("$.categoryCounts.TELEFOANE_GADGETURI").value(2))
+                .andExpect(jsonPath("$.categoryCounts.FRUMUSETE_INGRIJIRE").value(1));
 
         // The category filter narrows the list but not the per-category counts
-        mockMvc.perform(get("/api/items/search").param("q", word).param("cat", "ELECTRONICE").param("sort", "price-desc"))
+        mockMvc.perform(get("/api/items/search").param("q", word).param("cat", "TELEFOANE_GADGETURI").param("sort", "price-desc"))
                 .andExpect(jsonPath("$.total").value(2))
                 .andExpect(jsonPath("$.items[0].name").value("Laptop " + word))
-                .andExpect(jsonPath("$.categoryCounts.CEASURI_BIJUTERII").value(1));
+                .andExpect(jsonPath("$.categoryCounts.FRUMUSETE_INGRIJIRE").value(1));
 
         mockMvc.perform(get("/api/items/search").param("q", word).param("max", "1000").param("sort", "price-asc"))
                 .andExpect(jsonPath("$.total").value(2))
@@ -85,13 +85,13 @@ class ItemSearchApiTest {
 
     @Test
     void dutchAndScheduledTypes() throws Exception {
-        Item dutch = item("Olandez " + word, Category.ALTELE, "500", null);
+        Item dutch = item("Olandez " + word, Category.DIVERSE, "500", null);
         dutch.setAuctionType(AuctionType.DUTCH);
         dutch.setFloorPrice(new BigDecimal("100"));
         dutch.setPriceDrop(new BigDecimal("1"));
         dutch.setStartTime(LocalDateTime.now().minusMinutes(5));
         itemRepository.save(dutch);
-        Item later = item("Programat " + word, Category.ALTELE, "200", null);
+        Item later = item("Programat " + word, Category.DIVERSE, "200", null);
         later.setStartTime(LocalDateTime.now().plusHours(3));
         itemRepository.save(later);
 
@@ -108,10 +108,10 @@ class ItemSearchApiTest {
 
     @Test
     void countyFilterAndCountyList() throws Exception {
-        Item here = item("Bicicleta " + word, Category.SPORT, "500", null);
+        Item here = item("Bicicleta " + word, Category.SPORT_SANATATE, "500", null);
         here.setCounty("Caras-Severin");
         itemRepository.save(here);
-        item("Minge " + word, Category.SPORT, "50", null);
+        item("Minge " + word, Category.SPORT_SANATATE, "50", null);
 
         // Any spelling of the county works
         mockMvc.perform(get("/api/items/search").param("q", word).param("county", "caraș severin"))

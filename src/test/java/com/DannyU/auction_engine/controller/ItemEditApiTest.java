@@ -30,7 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ItemEditApiTest {
 
     private static final String EDITARE = """
-            {"name": "Ceas nou", "description": "Descriere noua", "category": "CEASURI_BIJUTERII",
+            {"name": "Ceas nou", "description": "Descriere noua", "category": "FRUMUSETE_INGRIJIRE",
              "startPrice": 150, "buyNowPrice": 400}""";
 
     @Autowired
@@ -52,7 +52,7 @@ class ItemEditApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Ceas nou"))
                 .andExpect(jsonPath("$.description").value("Descriere noua"))
-                .andExpect(jsonPath("$.category").value("CEASURI_BIJUTERII"))
+                .andExpect(jsonPath("$.category").value("FRUMUSETE_INGRIJIRE"))
                 .andExpect(jsonPath("$.startPrice").value(150))
                 .andExpect(jsonPath("$.currentPrice").value(150))
                 .andExpect(jsonPath("$.buyNowPrice").value(400));

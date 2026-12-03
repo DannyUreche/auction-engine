@@ -81,7 +81,7 @@ class PricePredictionApiTest {
         item.setStartPrice(new BigDecimal("100"));
         item.setCurrentPrice(new BigDecimal(price));
         item.setSeller(seller);
-        item.setCategory(Category.CARTI_MUZICA);
+        item.setCategory(Category.INSTRUMENTE_MUZICALE);
         item.setEndTime(end);
         return itemRepository.save(item);
     }

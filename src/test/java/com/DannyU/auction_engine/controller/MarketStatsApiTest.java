@@ -60,7 +60,7 @@ class MarketStatsApiTest {
         item.setStartPrice(new BigDecimal("100"));
         item.setCurrentPrice(new BigDecimal("400"));
         item.setSeller(seller);
-        item.setCategory(Category.SPORT);
+        item.setCategory(Category.SPORT_SANATATE);
         item.setEndTime(LocalDateTime.now().minusMinutes(5));
         item.setActive(false);
         item.setWinner(b);
@@ -87,7 +87,7 @@ class MarketStatsApiTest {
 
         mockMvc.perform(get("/api/market"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.categories[*].category", hasItem("SPORT")))
+                .andExpect(jsonPath("$.categories[*].category", hasItem("SPORT_SANATATE")))
                 .andExpect(jsonPath("$.heatmap.bids.length()").value(7))
                 .andExpect(jsonPath("$.heatmap.bids[0].length()").value(24));
     }

@@ -176,7 +176,7 @@ class CampaignApiTest {
         item.setCurrentPrice(new BigDecimal("100"));
         item.setBuyNowPrice(buyNow == null ? null : new BigDecimal(buyNow));
         item.setSeller(seller);
-        item.setCategory(Category.ALTELE);
+        item.setCategory(Category.DIVERSE);
         item.setEndTime(LocalDateTime.now().plusDays(3));
         return itemRepository.save(item);
     }

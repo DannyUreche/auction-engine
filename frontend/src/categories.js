@@ -29,7 +29,7 @@ export function useCategories() {
   return categories
 }
 
-// "ELECTRONICE" -> { code, label, icon } (sau un rezultat de rezerva cat timp lista nu s-a incarcat)
+// "TELEFOANE_GADGETURI" -> { code, label, icon } (sau un rezultat de rezerva cat timp lista nu s-a incarcat)
 export function findCategory(categories, code) {
-  return categories.find((c) => c.code === code) ?? { code, label: code === 'ALTELE' ? 'Altele' : code, icon: '📦' }
+  return categories.find((c) => c.code === code) ?? { code, label: code === 'DIVERSE' ? 'Diverse' : code, icon: '📦' }
 }

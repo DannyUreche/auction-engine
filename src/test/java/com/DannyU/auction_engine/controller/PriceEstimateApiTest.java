@@ -83,7 +83,7 @@ class PriceEstimateApiTest {
         item.setStartPrice(new BigDecimal(price));
         item.setCurrentPrice(new BigDecimal(price));
         item.setSeller(seller);
-        item.setCategory(Category.ELECTRONICE);
+        item.setCategory(Category.TELEFOANE_GADGETURI);
         item.setEndTime(LocalDateTime.now().plusDays(1));
         return itemRepository.save(item);
     }

@@ -4,7 +4,7 @@ import com.DannyU.auction_engine.entity.Category;
 
 import java.util.List;
 
-// Demo catalog: 10 listings per category with full details. In every category the 9th listing is a
+// Demo catalog: 90 listings in blocks of 10 (written per older category). In every block the 9th listing is a
 // Dutch auction (buyNow = floor price) and the 10th is a scheduled auction that opens a few hours later.
 // Pictures are drawn by DemoImagePainter from the shape and color of each listing.
 final class DemoCatalog {
@@ -20,30 +20,32 @@ final class DemoCatalog {
 
     private static Listing en(String name, String description, Category category, DemoImagePainter.Shape shape,
                               int start, int buyNow, int color) {
-        return new Listing(name, description, category, shape, start, buyNow, color, Kind.ENGLISH);
+        return new Listing(name, description, DemoCategories.byShape(shape, category), shape, start, buyNow, color, Kind.ENGLISH);
     }
 
     private static Listing dutch(String name, String description, Category category, DemoImagePainter.Shape shape,
                                  int start, int floor, int color) {
-        return new Listing(name, description, category, shape, start, floor, color, Kind.DUTCH);
+        return new Listing(name, description, DemoCategories.byShape(shape, category), shape, start, floor, color, Kind.DUTCH);
     }
 
     private static Listing later(String name, String description, Category category, DemoImagePainter.Shape shape,
                                  int start, int buyNow, int color) {
-        return new Listing(name, description, category, shape, start, buyNow, color, Kind.SCHEDULED);
+        return new Listing(name, description, DemoCategories.byShape(shape, category), shape, start, buyNow, color, Kind.SCHEDULED);
     }
 
-    private static final Category EL = Category.ELECTRONICE;
-    private static final Category CB = Category.CEASURI_BIJUTERII;
-    private static final Category AC = Category.ARTA_COLECTII;
-    private static final Category MO = Category.MODA;
-    private static final Category CG = Category.CASA_GRADINA;
-    private static final Category SP = Category.SPORT;
-    private static final Category CM = Category.CARTI_MUZICA;
-    private static final Category VE = Category.VEHICULE;
-    private static final Category AL = Category.ALTELE;
+    // Written for the older nine categories: every listing's category comes from its picture (DemoCategories.byShape),
+    // the aliases only matter for the generic BOX shape
+    private static final Category EL = Category.TELEFOANE_GADGETURI;
+    private static final Category CB = Category.IMBRACAMINTE_INCALTAMINTE;
+    private static final Category AC = Category.TURISM_DIVERTISMENT;
+    private static final Category MO = Category.IMBRACAMINTE_INCALTAMINTE;
+    private static final Category CG = Category.MOBILA_INTERIOR;
+    private static final Category SP = Category.SPORT_SANATATE;
+    private static final Category CM = Category.TURISM_DIVERTISMENT;
+    private static final Category VE = Category.TRANSPORT;
+    private static final Category AL = Category.DIVERSE;
 
-    static final List<Listing> LISTINGS = List.of(
+    private static final List<Listing> ORIGINAL = List.of(
             // ---------- Electronics
             en("Samsung Galaxy S23 Ultra 512GB", "Culoare Phantom Black, baterie la 94%. Vine cu cutia originala, husa din piele si folie aplicata de la cumparare.",
                     EL, DemoImagePainter.Shape.PHONE, 2800, 3900, 0x1e293b),
@@ -241,4 +243,56 @@ final class DemoCatalog {
                     AL, DemoImagePainter.Shape.BOX, 1400, 850, 0x0d9488),
             later("Kit de pictura in ulei profesional", "48 de culori Winsor & Newton, pensule si sevalet de masa. Nefolosit, in cutie.",
                     AL, DemoImagePainter.Shape.BOX, 280, 420, 0x7c3aed));
+
+    // One more block for the categories the older catalog didn't cover (2026-12-03): classic
+    // auctions with "buy now", drawn as a box in the listing's colour, the category given directly
+    private static final List<Listing> NEW_SECTIONS = List.of(
+            fixed("Apartament 2 camere, Iasi - Tatarasi", "52 mp, etaj 3 din 4, renovat in 2024, centrala proprie. Acte la zi, liber imediat.", Category.IMOBILIARE, 45000, 62000, 0x0f766e),
+            fixed("Teren intravilan 600 mp, Brasov", "Front stradal 18 m, utilitati la poarta, PUZ pentru casa. Acces asfaltat.", Category.IMOBILIARE, 18000, 26000, 0x65a30d),
+            fixed("Garsoniera Cluj - Marasti", "30 mp, mobilata si utilata, ideala pentru investitie. Chiriasi pana in iunie.", Category.IMOBILIARE, 38000, 49000, 0x2563eb),
+            fixed("Loc de parcare subteran, Bucuresti", "In bloc nou, zona Aviatiei, acces cu telecomanda. Pret pentru cumparare.", Category.IMOBILIARE, 9000, 13000, 0x334155),
+            fixed("Bormasina Bosch Professional GSB 18V", "Cu doua baterii de 4 Ah si incarcator rapid, in valiza L-Boxx.", Category.CONSTRUCTII_REPARATII, 550, 900, 0x1d4ed8),
+            fixed("Polizor unghiular Makita 125 mm", "1100 W, pornire lina, folosit putin. Cu disc diamantat cadou.", Category.CONSTRUCTII_REPARATII, 220, 380, 0x0d9488),
+            fixed("Nivela laser Leica Lino L2", "Linii verzi, cu suport magnetic si trepied. Calibrata recent.", Category.CONSTRUCTII_REPARATII, 650, 1050, 0xdc2626),
+            fixed("Set gresie si faianta, 24 mp", "Gresie portelanata 60x60 gri, ramasa de la renovare. Ridicare personala.", Category.CONSTRUCTII_REPARATII, 700, 1100, 0x78716c),
+            fixed("Motocoasa Stihl FS 55", "Pornire usoara, cutit si fir. Revizie facuta in primavara.", Category.AGRICULTURA, 650, 1000, 0xea580c),
+            fixed("Motosapa Honda 6,5 CP", "Freze de 90 cm, roti metalice incluse. Merge perfect.", Category.AGRICULTURA, 1800, 2700, 0xdc2626),
+            fixed("Seminte de rosii heirloom, 20 de soiuri", "Colectie de la producator local, cate 30 de seminte din fiecare soi.", Category.AGRICULTURA, 40, 90, 0x16a34a),
+            fixed("Sistem de irigatie prin picurare, 100 m", "Furtun, picuratoare, filtru si programator. Nou, in cutie.", Category.AGRICULTURA, 260, 420, 0x0ea5e9),
+            fixed("Uscator de par Dyson Supersonic", "Cu toate cele 5 accesorii, folosit cateva luni, ca nou.", Category.FRUMUSETE_INGRIJIRE, 1200, 1800, 0xbe185d),
+            fixed("Set parfumuri de nisa, 5 x 10 ml", "Decanturi din flacoane originale: Creed, Le Labo, Byredo.", Category.FRUMUSETE_INGRIJIRE, 180, 300, 0x7c3aed),
+            fixed("Epilator IPL Philips Lumea", "Patru capete, garantie pana in 2027. Cu factura.", Category.FRUMUSETE_INGRIJIRE, 900, 1400, 0xf472b6),
+            fixed("Trusa de machiaj profesionala", "Pensule, palete si baze pentru make-up artist. Majoritatea nefolosite.", Category.FRUMUSETE_INGRIJIRE, 250, 450, 0xdb2777),
+            fixed("Casa de marcat Datecs DP-25", "Fiscalizata, cu jurnal electronic, ideala pentru magazin mic.", Category.BUSINESS, 600, 950, 0x1f2937),
+            fixed("Vitrina frigorifica 1,2 m", "Pentru cofetarie sau bacanie, functioneaza impecabil.", Category.BUSINESS, 1800, 2900, 0x0891b2),
+            fixed("Espressor profesional La Marzocco Linea", "Doua grupuri, revizuit, potrivit pentru cafenea.", Category.BUSINESS, 9000, 14000, 0xb45309),
+            fixed("Rafturi metalice pentru depozit, 10 bucati", "Inaltime 2 m, capacitate 200 kg pe polita. Demontate.", Category.BUSINESS, 900, 1500, 0x475569),
+            fixed("Robot de bucatarie Thermomix TM6", "Cu varoma, garantie si acces la retete. Folosit de cateva ori.", Category.TEHNICA_UZ_CASNIC, 4200, 5600, 0x16a34a),
+            fixed("Aspirator robot Roborock S8", "Spala si aspira, cu statie de golire automata.", Category.TEHNICA_UZ_CASNIC, 1900, 2700, 0x111827),
+            fixed("Masina de spalat Bosch 9 kg", "Clasa A, 1400 rpm, cumparata acum un an. Livrare in oras.", Category.TEHNICA_UZ_CASNIC, 1300, 2000, 0x9ca3af),
+            fixed("Espressor automat DeLonghi Magnifica", "Rasnita integrata, spumare manuala, decalcifiat recent.", Category.TEHNICA_UZ_CASNIC, 950, 1450, 0x78350f),
+            fixed("Brad artificial 2,1 m cu lumini LED", "Ramuri dese, se monteaza in 10 minute. Folosit doua sezoane.", Category.SARBATORI, 250, 420, 0x15803d),
+            fixed("Set globuri din sticla pictate manual", "24 de globuri, fiecare unic, in cutii de cadou.", Category.SARBATORI, 180, 320, 0xdc2626),
+            fixed("Costum de Mos Craciun complet", "Barba, centura, cizme si sac. Marimea L, curatat chimic.", Category.SARBATORI, 150, 260, 0xb91c1c),
+            fixed("Decor de nunta, arcada si lumini", "Arcada florala, ghirlande si 300 de lumini calde.", Category.SARBATORI, 900, 1500, 0xf9a8d4),
+            fixed("Scaun de birou ergonomic Herman Miller Aeron", "Marimea B, suport lombar reglabil, ca nou.", Category.CASA_OFICIU, 2500, 3600, 0x111827),
+            fixed("Distrugator de documente Fellowes", "Taiere in particule, 20 de coli, pentru birou mic.", Category.CASA_OFICIU, 300, 520, 0x475569),
+            fixed("Set ustensile de bucatarie Fissler", "Oale si tigai din inox, 9 piese, folosite rar.", Category.CASA_OFICIU, 700, 1100, 0x9ca3af),
+            fixed("Birou reglabil electric 160 x 80 cm", "Doua motoare, memorie de pozitii, blat alb.", Category.CASA_OFICIU, 1100, 1700, 0xf5f5f4),
+            fixed("Cutie misterioasa cu 30 de obiecte vintage", "Bric-a-brac din pod: ceasuri, carti postale, insigne.", Category.DIVERSE, 90, 180, 0x92400e),
+            fixed("Colectie de 200 de carti postale vechi", "Romania anilor 1960-1980, unele circulate.", Category.DIVERSE, 150, 300, 0xa16207),
+            fixed("Masina de scris Olivetti Lettera 32", "Functionala, cu panglica noua si husa originala.", Category.DIVERSE, 350, 600, 0x0f766e),
+            fixed("Glob pamantesc iluminat, anii '70", "Diametru 30 cm, lampa interioara functionala.", Category.DIVERSE, 200, 380, 0x1d4ed8),
+            fixed("iPhone 15 128GB", "Baterie 97%, folosit cu husa si folie din prima zi. Liber de retea.", Category.TELEFOANE_GADGETURI, 2800, 3700, 0x1e293b),
+            fixed("Smartwatch Garmin Venu 3", "GPS, masurare puls si somn, autonomie 10 zile.", Category.TELEFOANE_GADGETURI, 900, 1350, 0x111827),
+            fixed("Laptop Lenovo ThinkPad T14 Gen 4", "i7, 16 GB RAM, SSD 512 GB, garantie pana in 2027.", Category.CALCULATOARE_BIROTICA, 3200, 4300, 0x1f2937),
+            fixed("Monitor Dell UltraSharp 27 4K", "USB-C 90 W, calibrat din fabrica, fara pixeli morti.", Category.CALCULATOARE_BIROTICA, 1300, 1900, 0x334155),
+            fixed("Carucior Cybex Priam 3 in 1", "Landou, sport si scoica auto. Folosit la un singur copil.", Category.LUMEA_COPIILOR, 2400, 3500, 0x6b7280),
+            fixed("Set LEGO Technic Bugatti Chiron", "42083, complet, cu cutie si instructiuni.", Category.LUMEA_COPIILOR, 1200, 1800, 0x1d4ed8));
+
+    static final List<Listing> LISTINGS = java.util.stream.Stream.concat(ORIGINAL.stream(), NEW_SECTIONS.stream()).toList();
+
+    private static Listing fixed(String name, String description, Category category, int start, int buyNow, int color) {
+        return new Listing(name, description, category, DemoImagePainter.Shape.BOX, start, buyNow, color, Kind.ENGLISH);
+    }
 }

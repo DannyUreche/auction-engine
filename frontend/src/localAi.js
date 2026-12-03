@@ -109,21 +109,29 @@ function opaqueBox(canvas) {
 
 // ---------- Category ----------
 
-// ImageNet label words -> our categories (first match wins; the rest falls into ALTELE)
+// ImageNet label words -> our categories (first match wins; the rest falls into DIVERSE)
 export const CATEGORY_WORDS = [
-  ['CEASURI_BIJUTERII', /watch|clock|necklace|\bring\b|chain mail|stopwatch|sundial|hourglass/],
-  ['VEHICULE', /\bcar\b|sports car|\bcab\b|convertible|jeep|limousine|minivan|pickup|truck|\bvan\b|bus|scooter|moped|tractor|racer|go-kart|snowmobile|ambulance|fire engine|grille|beach wagon|car wheel|tow truck|trailer|motorcycle|recreational vehicle/],
-  ['SPORT', /bicycle|bike|unicycle|tricycle|\bball\b|basketball|volleyball|soccer|rugby|tennis|racket|golf|ski\b|dumbbell|barbell|helmet|punching bag|balance beam|parallel bars|horizontal bar|canoe|paddle|snorkel|scuba|sleeping bag/],
-  ['CARTI_MUZICA', /book|library|comic|guitar|violin|cello|piano|harp|drum|banjo|accordion|cornet|trombone|sax|flute|oboe|bassoon|harmonica|marimba|gong|maraca|chime|ocarina|panpipe|phonograph|cassette|organ/],
-  ['ELECTRONICE', /phone|cellular|laptop|notebook|computer|monitor|screen|keyboard|mouse|television|radio|camera|reflex|lens|ipod|headphone|loudspeaker|projector|printer|joystick|remote control|hard disc|modem|calculator|oscilloscope/],
-  ['MODA', /jersey|sweatshirt|cardigan|coat|suit|gown|miniskirt|jean|sock|shoe|loafer|clog|sandal|boot|sunglass|\bhat\b|sombrero|bonnet|bow tie|windsor tie|purse|backpack|wallet|umbrella|kimono|abaya|bikini|trunks|brassiere|apron|poncho|pajama|mitten|stole|vest|wig|mask/],
-  ['CASA_GRADINA', /lamp|chair|table|couch|desk|wardrobe|bookcase|cabinet|teapot|mug|cup|plate|\bpot\b|frying pan|wok|kettle|toaster|microwave|refrigerator|washer|vacuum|iron|lawn mower|shovel|hammer|screwdriver|chain saw|power drill|quilt|pillow|curtain|bathtub|vase|candle|bucket|broom|ladle|spatula|pitcher|bottle|crib|cradle|dining|stove|dishwasher|sewing|rocking|folding chair|lampshade|ashtray|fountain|bench|greenhouse|barrow|plow|hose/],
-  ['ARTA_COLECTII', /totem|throne|chest|puzzle|teddy|doll|altar|bust|statue|obelisk|pedestal|coin|medal|stamp|pinwheel|jigsaw/],
+  ['IMBRACAMINTE_INCALTAMINTE', /watch|clock|necklace|\bring\b|chain mail|stopwatch|jersey|sweatshirt|cardigan|coat|suit|gown|miniskirt|jean|sock|shoe|loafer|clog|sandal|boot|sunglass|\bhat\b|sombrero|bonnet|bow tie|windsor tie|purse|backpack|wallet|umbrella|kimono|abaya|bikini|trunks|brassiere|apron|poncho|pajama|mitten|stole|vest|wig/],
+  ['AGRICULTURA', /tractor|harvester|thresher|plow|lawn mower|barrow|hose|greenhouse|hay/],
+  ['TRANSPORT', /\bcar\b|sports car|\bcab\b|convertible|jeep|limousine|minivan|pickup|truck|\bvan\b|bus|moped|racer|go-kart|snowmobile|ambulance|fire engine|grille|beach wagon|car wheel|tow truck|trailer|motorcycle|recreational vehicle/],
+  ['SPORT_SANATATE', /bicycle|bike|unicycle|tricycle|scooter|\bball\b|basketball|volleyball|soccer|rugby|tennis|racket|golf|ski\b|dumbbell|barbell|helmet|punching bag|balance beam|parallel bars|horizontal bar|canoe|paddle|snorkel|scuba|sleeping bag/],
+  ['INSTRUMENTE_MUZICALE', /guitar|violin|cello|piano|harp|drum|banjo|accordion|cornet|trombone|sax|flute|oboe|bassoon|harmonica|marimba|gong|maraca|chime|ocarina|panpipe|organ/],
+  ['TELEFOANE_GADGETURI', /phone|cellular|ipod|hand-held computer/],
+  ['CALCULATOARE_BIROTICA', /laptop|notebook|computer|monitor|screen|keyboard|mouse|printer|hard disc|modem|calculator/],
+  ['AUDIO_VIDEO_FOTO', /television|radio|camera|reflex|lens|headphone|loudspeaker|projector|joystick|remote control|cassette|phonograph|tape player|cd player/],
+  ['TEHNICA_UZ_CASNIC', /toaster|microwave|refrigerator|washer|vacuum|\biron\b|dishwasher|stove|sewing|espresso|coffeemaker|waffle|rotisserie/],
+  ['CONSTRUCTII_REPARATII', /hammer|screwdriver|chain saw|power drill|shovel|plane|carpenter|wrench|plunger/],
+  ['LUMEA_COPIILOR', /teddy|doll|crib|cradle|puzzle|jigsaw|pinwheel|toyshop|bassinet|stroller|baby/],
+  ['FRUMUSETE_INGRIJIRE', /lipstick|perfume|lotion|hair spray|face powder|hand blower|sunscreen|hair slide/],
+  ['SARBATORI', /christmas|stocking|balloon|pinata|candle/],
+  ['TURISM_DIVERTISMENT', /book|library|comic|totem|throne|altar|bust|statue|obelisk|pedestal|coin|medal|stamp|tent|binoculars|telescope/],
+  ['MOBILA_INTERIOR', /lamp|chair|table|couch|desk|wardrobe|bookcase|cabinet|quilt|pillow|curtain|vase|lampshade|bench|rocking|fountain|bathtub/],
+  ['CASA_OFICIU', /teapot|mug|cup|plate|\bpot\b|frying pan|wok|kettle|ladle|spatula|pitcher|bottle|bucket|broom|ashtray|binder|envelope|paper towel/],
 ]
 
 export function categoryOf(label) {
   const text = label.toLowerCase()
-  return CATEGORY_WORDS.find(([, words]) => words.test(text))?.[0] ?? 'ALTELE'
+  return CATEGORY_WORDS.find(([, words]) => words.test(text))?.[0] ?? 'DIVERSE'
 }
 
 // [{ code, score (0-1), seen: the model's label }], best first

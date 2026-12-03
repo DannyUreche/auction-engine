@@ -51,7 +51,7 @@ class ConcurrentBidTest {
         item.setStartPrice(new BigDecimal("100"));
         item.setCurrentPrice(new BigDecimal("100"));
         item.setSeller(seller);
-        item.setCategory(Category.ALTELE);
+        item.setCategory(Category.DIVERSE);
         item.setEndTime(LocalDateTime.now().plusHours(1));
         item = itemRepository.save(item);
 

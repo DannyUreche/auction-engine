@@ -75,8 +75,8 @@ export default function Home() {
   const t = useT()
   const { user } = useAuth()
 
-  // Filtrele stau in adresa paginii (ex: /?cat=ELECTRONICE&max=500), ca sa poata fi trimise ca link
-  // Filtrele sunt tinute local (sursa de adevar) si copiate in adresa paginii (ex: /?cat=ELECTRONICE&max=500),
+  // Filtrele stau in adresa paginii (ex: /?cat=TELEFOANE_GADGETURI&max=500), ca sa poata fi trimise ca link
+  // Filtrele sunt tinute local (sursa de adevar) si copiate in adresa paginii (ex: /?cat=TELEFOANE_GADGETURI&max=500),
   // ca un link sa deschida aceleasi filtre. La deschiderea paginii se citesc din adresa.
   const [params, setParams] = useSearchParams()
   const [filters, setFilters] = useState(() => ({

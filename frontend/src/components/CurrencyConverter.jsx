@@ -8,7 +8,7 @@ const field =
   'w-full min-w-0 rounded-lg border-0 bg-white/10 px-2 py-1.5 text-right text-sm font-semibold text-white tabular-nums ring-1 ring-white/15 outline-none focus:ring-2 focus:ring-indigo-400'
 const picker = 'w-full min-w-0 rounded-lg border-0 bg-white/10 px-2 py-1.5 text-xs font-semibold text-white ring-1 ring-white/15 outline-none focus:ring-2 focus:ring-indigo-400'
 
-// Currency converter in the right margin of the home page (owner's design, 2026-12-03, like the one on 999.md):
+// Currency converter in the right margin of the home page (owner's design, 2026-12-03):
 // a bank (the national central bank of the user's country first, the ECB, Romanian commercial banks when the server
 // has them, every other central bank, and "Alta banca..." with a search), two fixed rows "1 EUR / 1 USD = ... in my
 // currency" and a free converter between any two currencies of that bank. The home currency comes from the user's

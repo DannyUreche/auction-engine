@@ -28,7 +28,7 @@ const TYPES = [
 ]
 const EMPTY = { q: '', cat: '', min: '', max: '', type: '', county: '', sort: 'newest', view: 'grid', cur: '' }
 
-// /cauta: search in the style of 999.md - categories menu and search bar on top, list / grid, sorting and the
+// /cauta: marketplace-style search - categories menu and search bar on top, list / grid, sorting and the
 // currency of the prices above the results, and the filters always on the right ("Filtrat dupa" chips, price
 // range in the chosen currency, auction type, county). Prices are stored in RON; the page converts the price range
 // to RON for the server and shows "≈" amounts in the chosen currency (rates from /api/fx). The filters live in the URL.

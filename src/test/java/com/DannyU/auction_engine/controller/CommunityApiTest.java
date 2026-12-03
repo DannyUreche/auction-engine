@@ -48,7 +48,7 @@ class CommunityApiTest {
     void questionsAreAskedByBuyersAndAnsweredOnceBySeller() throws Exception {
         User seller = createUser("vanzator");
         User buyer = createUser("cumparator");
-        Item item = createItem(seller, Category.MODA);
+        Item item = createItem(seller, Category.IMBRACAMINTE_INCALTAMINTE);
 
         post("/api/items/" + item.getId() + "/questions", seller, "{\"text\": \"Eu?\"}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.eroare").value("Nu poti pune intrebari la propriul obiect!"));
@@ -78,7 +78,7 @@ class CommunityApiTest {
         User admin = createUser(ADMIN, false);
         User seller = createUser("vanzator");
         User buyer = createUser("cumparator");
-        Item item = createItem(seller, Category.ALTELE);
+        Item item = createItem(seller, Category.DIVERSE);
 
         post("/api/items/" + item.getId() + "/report", buyer, "{\"reason\": \"FRAUD\", \"details\": \"Poze furate\"}")
                 .andExpect(status().isOk());
@@ -100,8 +100,8 @@ class CommunityApiTest {
     void recommendationsFollowTheCategoriesYouBidOn() throws Exception {
         User seller = createUser("vanzator");
         User buyer = createUser("cumparator");
-        Item watch = createItem(seller, Category.CEASURI_BIJUTERII);
-        Item otherWatch = createItem(seller, Category.CEASURI_BIJUTERII);
+        Item watch = createItem(seller, Category.FRUMUSETE_INGRIJIRE);
+        Item otherWatch = createItem(seller, Category.FRUMUSETE_INGRIJIRE);
         post("/api/bids", buyer, "{\"itemId\": " + watch.getId() + ", \"amount\": 110}").andExpect(status().isOk());
 
         mockMvc.perform(get("/api/items/recommended").header("Authorization", bearer(buyer)))
@@ -132,7 +132,7 @@ class CommunityApiTest {
     @Test
     void itemPagesHaveLinkPreviewTags() throws Exception {
         User seller = createUser("vanzator");
-        Item item = createItem(seller, Category.ELECTRONICE);
+        Item item = createItem(seller, Category.TELEFOANE_GADGETURI);
         mockMvc.perform(get("/items/" + item.getId()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<meta property=\"og:title\" content=\"Telefon &quot;special&quot; · Licitatii.live\">")))

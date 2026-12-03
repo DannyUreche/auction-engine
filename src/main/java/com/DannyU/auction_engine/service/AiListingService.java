@@ -54,7 +54,7 @@ public class AiListingService {
             String name,
             @JsonPropertyDescription("Descriere de 2-4 propozitii: ce este, starea vizibila in poza, detalii utile cumparatorului. Fara lucruri care nu se vad sau nu se pot deduce.")
             String description,
-            @JsonPropertyDescription("Codul categoriei, exact unul dintre: ELECTRONICE, CEASURI_BIJUTERII, ARTA_COLECTII, MODA, CASA_GRADINA, SPORT, CARTI_MUZICA, VEHICULE, ALTELE")
+            @JsonPropertyDescription("Codul categoriei, exact unul dintre: TRANSPORT, IMOBILIARE, TELEFOANE_GADGETURI, CALCULATOARE_BIROTICA, CONSTRUCTII_REPARATII, IMBRACAMINTE_INCALTAMINTE, MOBILA_INTERIOR, AUDIO_VIDEO_FOTO, AGRICULTURA, ANIMALE_PLANTE, SPORT_SANATATE, FRUMUSETE_INGRIJIRE, TURISM_DIVERTISMENT, BUSINESS, INSTRUMENTE_MUZICALE, TEHNICA_UZ_CASNIC, SARBATORI, LUMEA_COPIILOR, CASA_OFICIU, DIVERSE")
             String category,
             @JsonPropertyDescription("Pret de pornire recomandat in lei (RON), numar intreg, prudent fata de valoarea estimata la mana a doua in Romania")
             long startPrice) {
@@ -85,7 +85,7 @@ public class AiListingService {
                         + "obiect pe care un utilizator vrea sa-l vanda si completezi anuntul. Scrie in limba romana, dar FARA "
                         + "diacritice (scrie a, i, s, t simple). Descrie doar ce se vede sau se poate deduce sigur din poza; "
                         + "daca nu recunosti modelul exact, foloseste o denumire generala. Daca poza nu arata un obiect de "
-                        + "vanzare, foloseste categoria ALTELE si spune pe scurt in descriere ce se vede.")
+                        + "vanzare, foloseste categoria DIVERSE si spune pe scurt in descriere ce se vede.")
                 .outputConfig(Suggestion.class)
                 .addUserMessageOfContentBlockParams(List.of(
                         ContentBlockParam.ofImage(ImageBlockParam.builder()
@@ -122,7 +122,7 @@ public class AiListingService {
         Category category = Arrays.stream(Category.values())
                 .filter(value -> value.name().equalsIgnoreCase(String.valueOf(suggestion.category()).trim()))
                 .findFirst()
-                .orElse(Category.ALTELE);
+                .orElse(Category.DIVERSE);
         String name = trim(suggestion.name(), 100);
         String description = trim(suggestion.description(), 2000);
         long price = Math.max(1, suggestion.startPrice());
