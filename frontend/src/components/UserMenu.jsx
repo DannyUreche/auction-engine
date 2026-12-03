@@ -38,6 +38,7 @@ export default function UserMenu({ user, onLogout }) {
   }
 
   const items = [
+    { to: '/', icon: 'gavel', label: t('Licitatii active') },
     { to: '/account', icon: 'house', label: t('Profilul si contul meu') },
     { to: '/account?tab=items', icon: 'tag', label: t('Obiectele mele') },
     { to: '/account?tab=bids', icon: 'gavel', label: t('Ofertele mele') },

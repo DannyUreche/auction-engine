@@ -14,6 +14,7 @@ import InstallButton from './InstallButton.jsx'
 import NotificationBell from './NotificationBell.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
 import UserMenu from './UserMenu.jsx'
+import HistoryButtons from './HistoryButtons.jsx'
 import { LanguageToggle, useT } from '../i18n.jsx'
 
 // Header links switch pages with a short cross-fade (the header itself stays put: view-transition-name site-header)
@@ -87,9 +88,10 @@ export default function Layout() {
           <Link to="/" aria-label="Licitatii.live - pagina principala">
             <Logo compact />
           </Link>
+          <HistoryButtons />
 
           <nav className="hidden items-center gap-1 xl:flex">
-            <NavItem to="/">{t('Licitatii active')}</NavItem>
+            <NavItem to="/cauta">{t('Cauta')}</NavItem>
             <NavItem to="/sell">{t('Vinde un obiect')}</NavItem>
             <NavItem to="/live">
               <span className="inline-flex items-center gap-1.5">
@@ -145,7 +147,7 @@ export default function Layout() {
 
         {/* Navigare pe telefon */}
         <nav className="flex gap-1 overflow-x-auto border-t border-white/60 px-4 py-2 xl:hidden">
-          <NavItem to="/">{t('Active')}</NavItem>
+          <NavItem to="/cauta">{t('Cauta')}</NavItem>
           <NavItem to="/sell">{t('Vinde')}</NavItem>
           <NavItem to="/live">Live</NavItem>
           <NavItem to="/clasament">{t('Clasament')}</NavItem>
