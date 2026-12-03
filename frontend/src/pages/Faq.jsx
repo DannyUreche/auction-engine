@@ -11,6 +11,7 @@ const GROUPS = [
     title: 'Cont si siguranta',
     items: [
       ['Cum imi fac cont?', 'Apasa „Creeaza cont”, alege un nume de utilizator (litere, cifre, punct, minus si underscore), adresa de email si o parola de 6-72 de caractere. Poti intra si direct cu contul Google.'],
+      ['Pot intra fara parola?', 'Da. Poti scrie emailul in loc de username, iar pe pagina de intrare poti alege „Intra cu un cod pe email”: primesti un cod de 6 cifre, valabil 10 minute, care merge o singura data. Poti intra si cu passkey sau cu contul Google.'],
       ['Ce sunt passkey-urile?', 'Un passkey inlocuieste parola cu amprenta, fata sau PIN-ul dispozitivului. Il adaugi din Contul meu → Setari cont, apoi intri cu un singur gest, fara sa scrii parola. Nu poate fi furat prin phishing.'],
       ['Cum activez autentificarea in doi pasi?', 'Din Contul meu → Setari cont scanezi codul QR cu o aplicatie de autentificare (Google Authenticator, Microsoft Authenticator, Aegis) si primesti 8 coduri de rezerva. Pastreaza-le: fiecare merge o singura data, daca pierzi telefonul.'],
       ['Mi-am uitat parola. Ce fac?', 'Pe pagina de intrare apasa „Am uitat parola”. Primesti un link valabil 30 de minute. Dupa ce schimbi parola, toate sesiunile vechi se inchid automat.'],
