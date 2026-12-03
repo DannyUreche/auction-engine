@@ -39,8 +39,8 @@ export default function MarginPanels() {
   })
 
   const live = bids.length > 0
-  // Profiles and the account pages are about one person: no market activity at their sides
-  const quiet = /^\/(users|account)(\/|$)/.test(pathname)
+  // The side panels belong to the home page only (owner's choice, 2026-12-03); other pages keep clean margins
+  const quiet = pathname !== '/'
   // Both panels run the full height and stop above the Feedback button (left), the right one at the same height
   return (
     <>
