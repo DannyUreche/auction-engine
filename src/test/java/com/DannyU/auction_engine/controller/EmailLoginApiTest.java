@@ -2,6 +2,7 @@ package com.DannyU.auction_engine.controller;
 
 import com.DannyU.auction_engine.entity.User;
 import com.DannyU.auction_engine.repository.UserRepository;
+import com.DannyU.auction_engine.service.EmailLetter;
 import com.DannyU.auction_engine.service.EmailService;
 import com.DannyU.auction_engine.service.Totp;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
@@ -86,7 +88,7 @@ class EmailLoginApiTest {
         post("/api/auth/email-code", "{\"email\": \"nimeni_" + UUID.randomUUID().toString().substring(0, 6) + "@test.ro\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mesaj").value(SENT));
-        verify(emailService, never()).send(anyString(), anyString(), anyString());
+        verify(emailService, never()).send(anyString(), anyString(), any(EmailLetter.class));
     }
 
     @Test
@@ -137,9 +139,9 @@ class EmailLoginApiTest {
 
     // The code is the only 6-digit number in the email
     private String sentCode(User user) {
-        ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<EmailLetter> text = ArgumentCaptor.forClass(EmailLetter.class);
         verify(emailService).send(eq(user.getEmail()), anyString(), text.capture());
-        Matcher matcher = Pattern.compile("\\b(\\d{6})\\b").matcher(text.getValue());
+        Matcher matcher = Pattern.compile("\\b(\\d{6})\\b").matcher(text.getValue().text());
         org.assertj.core.api.Assertions.assertThat(matcher.find()).isTrue();
         return matcher.group(1);
     }

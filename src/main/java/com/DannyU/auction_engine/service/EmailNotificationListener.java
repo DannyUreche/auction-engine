@@ -1,6 +1,7 @@
 package com.DannyU.auction_engine.service;
 
 import com.DannyU.auction_engine.entity.Notification;
+import com.DannyU.auction_engine.repository.ItemRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -9,27 +10,33 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.util.Optional;
 
-// Trimite pe email notificarile importante: oferta depasita, licitatie castigata, obiect vandut.
-// Ruleaza dupa salvarea tranzactiei (nu trimitem email pentru o oferta anulata) si in fundal (@Async).
+// Emails the important notifications: outbid, auction won, item sold, the order steps and moderation decisions.
+// Runs after the commit (no email for a rolled-back bid) and in the background (@Async). Each email is a receipt in
+// the site's design (EmailLetter) with the item's photo, name and price when the notification is about an item.
 @Component
 @RequiredArgsConstructor
 public class EmailNotificationListener {
 
     private final EmailService emailService;
+    private final ItemRepository itemRepository;
 
-    public record Email(String subject, String text) {
+    public record Email(String subject, EmailLetter letter) {
+        public String text() {
+            return letter.text();
+        }
     }
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onNotification(Notification notification) {
         buildEmail(notification).ifPresent(email ->
-                emailService.send(notification.getUser().getEmail(), email.subject(), email.text()));
+                emailService.send(notification.getUser().getEmail(), email.subject(), email.letter()));
     }
 
-    // Ce email (daca e cazul) trimitem pentru o notificare; NEW_BID si UNSOLD raman doar in clopotel
+    // Which email (if any) a notification gets; NEW_BID and UNSOLD stay in the bell only
     public Optional<Email> buildEmail(Notification notification) {
-        String subject = switch (notification.getType()) {
+        Notification.Type type = notification.getType();
+        String subject = switch (type) {
             case OUTBID -> "Oferta ta a fost depasita";
             case WON -> "Felicitari, ai castigat licitatia!";
             case SOLD -> "Obiectul tau s-a vandut";
@@ -43,11 +50,43 @@ public class EmailNotificationListener {
         if (subject == null) {
             return Optional.empty();
         }
-        String link = notification.getItemId() == null ? emailService.link("/") : emailService.link("/items/" + notification.getItemId());
-        String text = "Salut, " + notification.getUser().getUsername() + "!\n\n"
-                + notification.getMessage() + "\n\n"
-                + "Vezi detaliile: " + link + "\n\n"
-                + "-- \nLicitatii.live";
-        return Optional.of(new Email(subject + " - Licitatii.live", text));
+        String stamp = switch (type) {
+            case OUTBID -> "DEPASIT";
+            case WON -> "ADJUDECAT";
+            case SOLD -> "VANDUT";
+            case ORDER_SHIPPED -> "EXPEDIAT";
+            case ORDER_COMPLETED -> "PLATIT";
+            case ORDER_DISPUTE -> "DISPUTA";
+            case ORDER_RESOLVED -> "ACTUALIZARE";
+            default -> "MODERARE";
+        };
+        Integer itemId = notification.getItemId();
+        String link = itemId == null ? emailService.link(type == Notification.Type.MODERATION ? "/account?tab=settings" : "/")
+                : emailService.link("/items/" + itemId);
+        EmailLetter letter = EmailLetter.to(notification.getUser().getUsername())
+                .kicker(type.name().startsWith("ORDER") ? "ACTUALIZARE COMANDA" : type == Notification.Type.MODERATION ? "MODERARE" : "LICITATIE")
+                .stamp(stamp)
+                .paragraph(notification.getMessage());
+        Optional<ItemRepository.MailView> item = itemId == null ? Optional.empty() : itemRepository.mailView(itemId);
+        item.ifPresent(view -> {
+            letter.title(view.getName()).photo(view.getPhoto());
+            if (type == Notification.Type.OUTBID) {
+                letter.total("Pret actual", EmailLetter.money(view.getPrice()));
+            } else if (type == Notification.Type.WON || type == Notification.Type.SOLD) {
+                letter.total("Total", EmailLetter.money(view.getPrice())).verified(view.getHash());
+            }
+        });
+        if (item.isEmpty()) {
+            letter.title(subject);
+        }
+        letter.button(itemId == null ? "Deschide contul" : type.name().startsWith("ORDER") || type == Notification.Type.WON
+                || type == Notification.Type.SOLD ? "Vezi comanda" : "Liciteaza din nou", link);
+        if (type == Notification.Type.WON) {
+            letter.note("Banii stau in escrow pana confirmi ca ai primit obiectul.");
+        } else if (type == Notification.Type.SOLD) {
+            letter.note("Banii ajung la tine dupa ce cumparatorul confirma primirea.");
+        }
+        letter.reason("Primesti acest email pentru notificarile contului tau pe Licitatii.live.");
+        return Optional.of(new Email(subject + " - Licitatii.live", letter));
     }
 }

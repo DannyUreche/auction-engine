@@ -38,10 +38,15 @@ public class EmailVerificationService {
         verification.setExpiresAt(LocalDateTime.now().plus(VALIDITY));
         tokenRepository.save(verification);
 
-        emailService.send(user.getEmail(), "Confirma adresa de email - Licitatii.live",
-                "Salut, " + user.getUsername() + "!\n\n"
-                        + "Confirma adresa de email ca sa-ti activezi contul (link valabil 48 de ore):\n"
-                        + emailService.link("/verify-email?token=" + token) + "\n\n-- \nLicitatii.live");
+        String link = emailService.link("/verify-email?token=" + token);
+        emailService.send(user.getEmail(), "Confirma adresa de email - Licitatii.live", EmailLetter.to(user.getUsername())
+                .kicker("CONFIRMARE CONT")
+                .stamp("BUN VENIT")
+                .title("Confirma adresa de email")
+                .paragraph("Confirma adresa de email ca sa-ti activezi contul si sa poti licita.")
+                .button("Confirma emailul", link)
+                .note("Linkul e valabil 48 de ore.")
+                .note("Daca butonul nu merge, deschide: " + link));
     }
 
     @Transactional

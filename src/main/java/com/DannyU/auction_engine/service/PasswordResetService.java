@@ -50,11 +50,14 @@ public class PasswordResetService {
             reset.setExpiresAt(LocalDateTime.now().plus(VALIDITY));
             tokenRepository.save(reset);
 
-            emailService.send(user.getEmail(), "Resetarea parolei - Licitatii.live",
-                    "Salut, " + user.getUsername() + "!\n\n"
-                            + "Ai cerut resetarea parolei. Deschide link-ul de mai jos (valabil 30 de minute):\n"
-                            + emailService.link("/reset-password?token=" + token) + "\n\n"
-                            + "Daca nu tu ai cerut asta, ignora acest email - parola ramane aceeasi.\n\n-- \nLicitatii.live");
+            String link = emailService.link("/reset-password?token=" + token);
+            emailService.send(user.getEmail(), "Resetarea parolei - Licitatii.live", EmailLetter.to(user.getUsername())
+                    .kicker("RESETARE PAROLA")
+                    .title("Alege o parola noua")
+                    .paragraph("Ai cerut resetarea parolei. Apasa butonul de mai jos ca sa alegi una noua.")
+                    .button("Alege parola noua", link)
+                    .note("Linkul e valabil 30 de minute si merge o singura data.")
+                    .note("Daca nu tu ai cerut asta, ignora acest email - parola ramane aceeasi."));
         });
     }
 

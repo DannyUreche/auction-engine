@@ -59,11 +59,12 @@ public class EmailLoginService {
             entityManager.createNativeQuery("INSERT INTO email_login_codes (user_id, code_hash, expires_at) VALUES (:user, :hash, :expires)")
                     .setParameter("user", user.getId()).setParameter("hash", hash(user, code))
                     .setParameter("expires", now.plus(VALIDITY)).executeUpdate();
-            emailService.send(user.getEmail(), "Codul tau de intrare - Licitatii.live",
-                    "Salut, " + user.getUsername() + "!\n\n"
-                            + "Codul tau pentru a intra in cont este:\n\n    " + code + "\n\n"
-                            + "Il poti folosi o singura data, in urmatoarele 10 minute.\n"
-                            + "Daca nu ai cerut tu codul, ignora acest email: fara el nimeni nu poate intra in cont.\n\n-- \nLicitatii.live");
+            emailService.send(user.getEmail(), "Codul tau de intrare - Licitatii.live", EmailLetter.to(user.getUsername())
+                    .kicker("COD DE INTRARE")
+                    .title("Codul tau pentru a intra in cont")
+                    .code(code)
+                    .paragraph("Il poti folosi o singura data, in urmatoarele 10 minute.")
+                    .note("Daca nu ai cerut tu codul, ignora acest email: fara el nimeni nu poate intra in cont."));
         });
     }
 

@@ -2,6 +2,7 @@ package com.DannyU.auction_engine.controller;
 
 import com.DannyU.auction_engine.entity.User;
 import com.DannyU.auction_engine.repository.UserRepository;
+import com.DannyU.auction_engine.service.EmailLetter;
 import com.DannyU.auction_engine.service.EmailService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +18,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -49,9 +51,9 @@ class PasswordResetApiTest {
                 .andExpect(jsonPath("$.mesaj").value(MESAJ));
 
         // Token-ul il gasim in textul emailului (link-ul .../reset-password?token=...)
-        ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<EmailLetter> text = ArgumentCaptor.forClass(EmailLetter.class);
         verify(emailService).send(eq(user.getEmail()), anyString(), text.capture());
-        String token = text.getValue().replaceAll("(?s).*reset-password[?]token=([A-Za-z0-9_-]+).*", "$1");
+        String token = text.getValue().text().replaceAll("(?s).*reset-password[?]token=([A-Za-z0-9_-]+).*", "$1");
 
         post("/api/auth/reset-password", "{\"token\": \"" + token + "\", \"password\": \"parolaNoua1\"}")
                 .andExpect(status().isOk());
@@ -68,7 +70,7 @@ class PasswordResetApiTest {
         post("/api/auth/forgot-password", "{\"email\": \"nimeni_" + UUID.randomUUID() + "@test.ro\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mesaj").value(MESAJ));
-        verify(emailService, never()).send(anyString(), anyString(), anyString());
+        verify(emailService, never()).send(anyString(), anyString(), any(EmailLetter.class));
 
         post("/api/auth/reset-password", "{\"token\": \"inventat\", \"password\": \"parolaNoua1\"}")
                 .andExpect(status().isBadRequest());

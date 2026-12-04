@@ -59,9 +59,15 @@ public class AdminController {
     @PostMapping("/email/test")
     public Message sendTestEmail(Authentication authentication) {
         String to = userRepository.findByUsername(authentication.getName()).orElseThrow().getEmail();
-        emailService.sendOrThrow(to, "Test Licitatii.live",
-                "Salut!\n\nAcesta este un email de test trimis din pagina de administrare.\n"
-                        + "Daca il primesti, notificarile pe email functioneaza.\n\n" + emailService.link("/"));
+        emailService.sendOrThrow(to, "Test Licitatii.live", com.DannyU.auction_engine.service.EmailLetter.to(authentication.getName())
+                .kicker("EMAIL DE TEST")
+                .stamp("FUNCTIONEAZA")
+                .title("Emailurile pleaca")
+                .paragraph("Acesta este un email de test trimis din pagina de administrare. Daca il primesti, notificarile pe email functioneaza.")
+                .row("Expeditor", emailService.from())
+                .row("Catre", to)
+                .button("Deschide site-ul", emailService.link("/"))
+                .reason("Primesti acest email pentru ca esti administrator pe Licitatii.live."));
         auditService.record(authentication.getName(), AuditEntry.Action.TEST_EMAIL, null, null, null, null);
         return new Message("Emailul de test a fost trimis la " + to + ". Verifica si folderul Spam.");
     }

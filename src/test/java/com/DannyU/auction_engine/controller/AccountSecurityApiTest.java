@@ -1,6 +1,7 @@
 package com.DannyU.auction_engine.controller;
 
 import com.DannyU.auction_engine.repository.UserRepository;
+import com.DannyU.auction_engine.service.EmailLetter;
 import com.DannyU.auction_engine.service.EmailService;
 import com.DannyU.auction_engine.service.GoogleTokenVerifier;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -44,7 +46,7 @@ class AccountSecurityApiTest {
 
     @Test
     void newAccountsMustConfirmTheirEmailBeforeLoggingIn() throws Exception {
-        doNothing().when(emailService).send(anyString(), anyString(), anyString());
+        doNothing().when(emailService).send(anyString(), anyString(), any(EmailLetter.class));
         String username = "confirm_" + UUID.randomUUID().toString().substring(0, 8);
 
         post("/api/auth/register", "{\"username\": \"" + username + "\", \"email\": \"" + username + "@test.ro\", \"password\": \"parola123\"}")
@@ -54,9 +56,9 @@ class AccountSecurityApiTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.eroare").value(org.hamcrest.Matchers.startsWith("Confirma adresa de email")));
 
-        ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<EmailLetter> text = ArgumentCaptor.forClass(EmailLetter.class);
         verify(emailService).send(eq(username + "@test.ro"), anyString(), text.capture());
-        String token = text.getValue().replaceAll("(?s).*verify-email[?]token=([A-Za-z0-9_-]+).*", "$1");
+        String token = text.getValue().text().replaceAll("(?s).*verify-email[?]token=([A-Za-z0-9_-]+).*", "$1");
 
         post("/api/auth/verify-email", "{\"token\": \"" + token + "\"}").andExpect(status().isOk());
         post("/api/auth/login", "{\"username\": \"" + username + "\", \"password\": \"parola123\"}")

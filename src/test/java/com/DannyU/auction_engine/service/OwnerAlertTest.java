@@ -20,6 +20,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -79,9 +80,10 @@ class OwnerAlertTest {
         EmailService email = Mockito.mock(EmailService.class);
         Mockito.when(email.link(anyString())).thenReturn("https://site/items/7");
         // called directly (no @Async proxy), so it runs in this test's transaction and sees the new admin account
-        new OwnerAlertService(adminAccess, userRepository, email)
+        new OwnerAlertService(adminAccess, userRepository, email, itemRepository)
                 .onPurchase(new OwnerAlertService.Purchase(3, 7, "Ceas vechi", "ana", "mihai", new BigDecimal("250.00")));
-        verify(email).send(eq(owner.getEmail()), contains("Vanzare noua: Ceas vechi"), contains("ana a cumparat \"Ceas vechi\" de la mihai"));
+        verify(email).send(eq(owner.getEmail()), contains("Vanzare noua: Ceas vechi"),
+                argThat(letter -> letter.text().contains("ana a cumparat \"Ceas vechi\" de la mihai") && letter.text().contains("Total: 250,00 RON")));
     }
 
     // ---------- Helpers ----------

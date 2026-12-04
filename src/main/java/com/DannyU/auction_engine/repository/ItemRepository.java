@@ -78,5 +78,23 @@ public interface ItemRepository extends JpaRepository<Item, Integer> {
     @Query("SELECT i.currentPrice FROM Item i WHERE i.id = :id")
     java.util.Optional<java.math.BigDecimal> currentPrice(@Param("id") Integer id);
 
+    // What an email shows about an item: name, current price, main photo (path) and the hash of its last bid. A plain
+    // read, so the background email listeners need no transaction for it.
+    interface MailView {
+        String getName();
+
+        BigDecimal getPrice();
+
+        String getPhoto();
+
+        String getHash();
+    }
+
+    @Query(value = "SELECT i.name AS name, i.current_price AS price, "
+            + "(SELECT '/api/images/' || p.image_filename FROM item_photos p WHERE p.item_id = i.id ORDER BY p.position LIMIT 1) AS photo, "
+            + "(SELECT b.hash FROM bids b WHERE b.item_id = i.id ORDER BY b.id DESC LIMIT 1) AS hash "
+            + "FROM items i WHERE i.id = :id", nativeQuery = true)
+    java.util.Optional<MailView> mailView(@Param("id") Integer id);
+
     List<Item> findByLiveShow_IdOrderByShowPositionAsc(Integer liveShowId);
 }
