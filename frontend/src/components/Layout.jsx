@@ -9,6 +9,7 @@ import { Icon } from './icons.jsx'
 import MarginPanels from './MarginPanels.jsx'
 import CompareTray from './CompareTray.jsx'
 import FeedbackButton from './FeedbackButton.jsx'
+import CurrencyButton from './CurrencyButton.jsx'
 import Backdrop from './Backdrop.jsx'
 import InstallButton from './InstallButton.jsx'
 import NotificationBell from './NotificationBell.jsx'
@@ -82,6 +83,7 @@ export default function Layout() {
       <MarginPanels />
       <CompareTray />
       <FeedbackButton />
+      <CurrencyButton />
 
       <header style={{ viewTransitionName: 'site-header' }} className="sticky top-0 z-20 border-b border-white/60 bg-white/60 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 max-[359px]:gap-2 max-[359px]:px-3 sm:gap-5 sm:px-6">

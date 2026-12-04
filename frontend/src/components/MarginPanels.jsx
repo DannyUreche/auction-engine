@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router'
 import { api, formatPrice, parseDate, timeAgo } from '../api.js'
 import { themeOf, useCampaigns } from '../campaigns.js'
-import CurrencyConverter from './CurrencyConverter.jsx'
 import { useNow } from './Countdown.jsx'
 import { Icon } from './icons.jsx'
 import { useAuctionEvents } from '../events.jsx'
@@ -12,6 +11,7 @@ import { throttle } from '../throttle.js'
 // The empty margins of wide screens, from real activity (layout chosen by the owner on 2026-12-03):
 //   left   BidTape       - the latest bids sliding in like a stock-exchange tape, over the whole margin
 //   right  DealCalendar  - the running and next seasonal discount campaigns on a glowing timeline, over the whole margin
+//          (the currency converter is the floating CurrencyButton in the corner under it)
 // Wide screens (>= 1500 px, where the margins are empty) show both panels; every smaller screen (laptops, tablets,
 // phones) gets LiveDock instead: a floating LIVE button with the gavel and the last amount, which opens the same tape
 // and calendar in a drawer (a bottom sheet on phones).
@@ -53,17 +53,9 @@ export default function MarginPanels() {
               <BidTape bids={bids} last={last} />
             </div>
           )}
-          <div className="margin-column right-4 top-24 bottom-[4.5rem]">
-            <div aria-hidden="true" className="margin-card stay-dark min-h-0 flex-1">
-              <DealCalendar />
-            </div>
-            <section aria-label="Convertor valutar" className="margin-card margin-scroll stay-dark shrink-0">
-              <p className="flex items-center gap-2 px-3 pt-3 pb-2 text-[11px] font-bold tracking-widest text-indigo-200 uppercase">
-                <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
-                Convertor valutar
-              </p>
-              <CurrencyConverter />
-            </section>
+          {/* the currency converter is the floating CurrencyButton under it */}
+          <div aria-hidden="true" className="margin-panel stay-dark right-4 top-24 bottom-[4.5rem]">
+            <DealCalendar />
           </div>
         </div>
       )}
@@ -182,8 +174,8 @@ function BidTape({ bids, last, focusable = false }) {
         </span>
         Oferte live
       </p>
-      <div className="tape-mask flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden px-2 pb-2">
-        {bids.slice(0, 24).map((bid, i) => {
+      <div className="margin-scroll flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-2 pb-2">
+        {bids.slice(0, 40).map((bid, i) => {
           const isNew = i === 0 && fresh && Number(fresh.amount) === Number(bid.amount)
           return (
             <Link
@@ -232,7 +224,7 @@ function DealCalendar({ focusable = false }) {
         Calendarul reducerilor
       </p>
       {campaigns && list.length === 0 && <p className="px-3 text-xs text-slate-400">Nicio reducere programata acum.</p>}
-      <ol className="deal-line tape-mask relative min-h-0 flex-1 overflow-hidden px-3 pt-2 pb-2">
+      <ol className="deal-line margin-scroll relative min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-2">
         {list.map((campaign) => {
           const theme = themeOf(campaign.theme)
           const start = parseDate(campaign.startsAt).getTime()
