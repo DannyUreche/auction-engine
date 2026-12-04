@@ -25,6 +25,9 @@ services:
       # Fara ele, aplicatia merge normal, doar ca nu trimite emailuri.
       - key: MAIL_HOST
         sync: false
+      # The free plan blocks outbound SMTP on ports 25, 465 and 587; Brevo also listens on 2525
+      - key: MAIL_PORT
+        value: "2525"
       - key: MAIL_USERNAME
         sync: false
       - key: MAIL_PASSWORD
