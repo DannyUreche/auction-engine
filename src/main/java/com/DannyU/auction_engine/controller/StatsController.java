@@ -22,10 +22,21 @@ public class StatsController {
     public record PublicStats(long users, long activeItems, long bids, long soldItems, BigDecimal soldValue, int online) {
     }
 
+    // Every visit asks for these counters and every open tab asks again after a live bid, so the six COUNT/SUM
+    // queries are shared for 10 s; "online" is always live
+    private static final long CACHE_MILLIS = 10_000;
+    private volatile AdminDtos.Stats cached;
+    private volatile long cachedAt;
+
     @io.swagger.v3.oas.annotations.Operation(summary = "Contoarele de pe prima pagina")
     @GetMapping("/api/stats")
     public PublicStats stats() {
-        AdminDtos.Stats stats = adminService.stats();
+        AdminDtos.Stats stats = cached;
+        if (stats == null || System.currentTimeMillis() - cachedAt > CACHE_MILLIS) {
+            stats = adminService.stats();
+            cached = stats;
+            cachedAt = System.currentTimeMillis();
+        }
         return new PublicStats(stats.users(), stats.activeItems(), stats.bids(), stats.soldItems(), stats.soldValue(),
                 auctionEventService.connectedClients());
     }
