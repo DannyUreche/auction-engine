@@ -12,6 +12,9 @@ import { reducedMotion, useLite } from '../perf.js'
 // one card turns to the front and pops out with its price. Clicking a card opens the item.
 
 const PLACEHOLDER_CODES = ['TELEFOANE_GADGETURI', 'CALCULATOARE_BIROTICA', 'IMBRACAMINTE_INCALTAMINTE', 'TURISM_DIVERTISMENT', 'SPORT_SANATATE', 'TRANSPORT']
+// Auto-rotation: 0.09 degrees per frame at 60 fps, i.e. one full turn in about 67 s
+const CRUISE_STEP = 0.09
+const CRUISE_MS = (360 / CRUISE_STEP / 60) * 1000
 
 export default function ShowcaseScene({ items, onLiveBid }) {
   const t = useT()
@@ -19,7 +22,7 @@ export default function ShowcaseScene({ items, onLiveBid }) {
   const categories = useCategories()
   const stageRef = useRef(null)
   const ringRef = useRef(null)
-  const faceRefs = useRef([])
+  const veilRefs = useRef([])
   const [featured, setFeatured] = useState(null)
   const [compact, setCompact] = useState(() => window.innerWidth < 640)
 
@@ -52,13 +55,12 @@ export default function ShowcaseScene({ items, onLiveBid }) {
     let featureTimer
     featureRef.current = (index) => {
       clearTimeout(releaseTimer)
-      const diff = ((((-index * stepDeg - st.angle) % 360) + 540) % 360) - 180
-      st.target = st.angle + diff
-      kickRef.current()
       setFeatured(index)
+      turnRef.current((angle) => angle + ((((-index * stepDeg - angle) % 360) + 540) % 360) - 180)
       releaseTimer = setTimeout(() => {
         setFeatured(null)
         st.target = null
+        kickRef.current()
       }, 4500)
     }
     const schedule = (delay) => {
@@ -79,17 +81,90 @@ export default function ShowcaseScene({ items, onLiveBid }) {
     }
   }, [stepDeg, onLiveBid, lite])
 
-  // Animation loop: auto-rotation (or easing to the featured card), cursor tilt, dimming of the back cards.
-  // It runs only while the carousel is on screen; in economy / reduced-motion mode there is no auto-rotation and
-  // the loop stops as soon as the carousel stands still (a drag starts it again).
+  // Motion. The slow auto-rotation ("cruise", one turn per CRUISE_MS) and the turn to a featured card run as Web
+  // Animations on transform and opacity, which the compositor plays without the main thread, so a carousel nobody
+  // touches costs nothing there. The cursor tilt, dragging and its inertia need a JS loop: any interaction reads the
+  // current angle back from the running animation and the loop takes over until things are still again. Off screen
+  // everything stops; in economy / reduced-motion mode there is no auto-rotation at all.
   const kickRef = useRef(() => {})
+  const turnRef = useRef(() => {})
   useEffect(() => {
     const st = state.current
     const still = reducedMotion()
     let frame = 0
     let visible = true
+    let motion = null // the running Web Animations: { animations, from, to } (angles include the tilt)
     const shades = []
+    const ringTransform = (angle) => `translateZ(${-radius}px) rotateX(${st.tiltX}deg) rotateY(${angle}deg)`
+    // Back cards get darker: a black veil with opacity (1 - cos(angle from the front)) / 2
+    const shadeAt = (i, angle) => ((1 - Math.cos(((i * stepDeg + angle) * Math.PI) / 180)) * 0.5).toFixed(2)
+
+    // Ring from one angle to another, the veils following it (sampled every ~10 degrees)
+    const animate = (from, to, timing) => {
+      const ring = ringRef.current
+      if (!ring) return null
+      const animations = [ring.animate([{ transform: ringTransform(from) }, { transform: ringTransform(to) }], timing)]
+      const steps = Math.max(2, Math.ceil(Math.abs(to - from) / 10))
+      for (let i = 0; i < count; i++) {
+        const veil = veilRefs.current[i]
+        if (!veil) continue
+        const frames = []
+        for (let k = 0; k <= steps; k++) frames.push({ opacity: shadeAt(i, from + ((to - from) * k) / steps), offset: k / steps })
+        animations.push(veil.animate(frames, timing))
+      }
+      return { animations, from, to }
+    }
+    const startCruise = () => {
+      if (motion) return
+      const from = st.angle + st.tiltY
+      motion = animate(from, from + 360, { duration: CRUISE_MS, iterations: Infinity, easing: 'linear' })
+    }
+    // Where the running animation has the ring now (progress includes the easing), then hand over to the inline style
+    const stopMotion = () => {
+      if (!motion) return
+      const progress = motion.animations[0].effect.getComputedTiming().progress ?? 1
+      st.angle = motion.from + (motion.to - motion.from) * progress - st.tiltY
+      motion.animations.forEach((animation) => animation.cancel())
+      motion = null
+      shades.length = 0
+      paint()
+    }
+    // Turn to the angle chosen by pick(current angle): eased by the compositor, unless the JS loop is busy anyway
+    turnRef.current = (pick) => {
+      const looping = frame !== 0
+      stopMotion()
+      st.target = pick(st.angle)
+      if (looping || st.dragging || !visible) {
+        kick()
+        return
+      }
+      const from = st.angle + st.tiltY
+      motion = animate(from, st.target + st.tiltY, { duration: 1800, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)', fill: 'forwards' })
+      const current = motion
+      if (current) {
+        current.animations[0].onfinish = () => {
+          if (motion !== current) return
+          motion.animations.forEach((animation) => animation.cancel())
+          motion = null
+          st.angle = st.target ?? st.angle
+          shades.length = 0
+          paint()
+        }
+      }
+    }
+    const paint = () => {
+      if (ringRef.current) ringRef.current.style.transform = ringTransform(st.angle + st.tiltY)
+      for (let i = 0; i < count; i++) {
+        const shade = shadeAt(i, st.angle + st.tiltY)
+        // only touch the style when the shade visibly changes
+        if (shades[i] !== shade && veilRefs.current[i]) {
+          shades[i] = shade
+          veilRefs.current[i].style.opacity = shade
+        }
+      }
+    }
     const kick = () => {
+      stopMotion()
       if (!frame && visible) frame = requestAnimationFrame(loop)
     }
     kickRef.current = kick
@@ -98,33 +173,35 @@ export default function ShowcaseScene({ items, onLiveBid }) {
       if (!st.dragging) {
         if (st.target != null) st.angle += (st.target - st.angle) * 0.07
         else {
-          st.angle += (still ? 0 : 0.09) + st.velocity
+          st.angle += st.velocity
           st.velocity *= 0.94
         }
       }
       st.tiltX += (st.targetTiltX - st.tiltX) * 0.06
       st.tiltY += (st.targetTiltY - st.tiltY) * 0.06
-      if (ringRef.current) {
-        ringRef.current.style.transform = `translateZ(${-radius}px) rotateX(${st.tiltX}deg) rotateY(${st.angle + st.tiltY}deg)`
+      paint()
+      const moving = st.dragging || Math.abs(st.velocity) >= 0.002
+        || Math.abs(st.targetTiltX - st.tiltX) >= 0.05 || Math.abs(st.targetTiltY - st.tiltY) >= 0.05
+        || (st.target != null && Math.abs(st.target - st.angle) >= 0.05)
+      if (moving) {
+        // the auto-rotation goes on while the cursor tilts the ring
+        if (!still && st.target == null && !st.dragging) st.angle += CRUISE_STEP
+        frame = requestAnimationFrame(loop)
+      } else if (!still && st.target == null && visible) {
+        startCruise()
       }
-      for (let i = 0; i < count; i++) {
-        const relative = ((((i * stepDeg + st.angle + st.tiltY) % 360) + 540) % 360) - 180
-        const front = Math.cos((relative * Math.PI) / 180).toFixed(2)
-        // only touch the style when the shade visibly changes (fewer style recalculations per frame)
-        if (shades[i] !== front) {
-          shades[i] = front
-          faceRefs.current[i]?.style.setProperty('--front', front)
-        }
-      }
-      const settled = st.target == null && Math.abs(st.velocity) < 0.002
-        && Math.abs(st.targetTiltX - st.tiltX) < 0.05 && Math.abs(st.targetTiltY - st.tiltY) < 0.05
-      if (!(still && settled && !st.dragging)) kick()
+      // else: the featured card stays in front until featureRef releases it (and kicks the loop)
     }
     kick()
     // Off screen (scrolled past the hero): no frames at all
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting
       if (visible) kick()
+      else {
+        stopMotion()
+        cancelAnimationFrame(frame)
+        frame = 0
+      }
     })
     if (stageRef.current) observer.observe(stageRef.current)
 
@@ -142,6 +219,8 @@ export default function ShowcaseScene({ items, onLiveBid }) {
     window.addEventListener('resize', onResize)
     return () => {
       cancelAnimationFrame(frame)
+      motion?.animations.forEach((animation) => animation.cancel())
+      turnRef.current = () => {}
       observer.disconnect()
       kickRef.current = () => {}
       window.removeEventListener('pointermove', onMove)
@@ -210,9 +289,6 @@ export default function ShowcaseScene({ items, onLiveBid }) {
               >
                 <div
                   data-card={i}
-                  ref={(el) => {
-                    faceRefs.current[i] = el
-                  }}
                   className={`absolute inset-0 overflow-hidden rounded-2xl bg-slate-900 shadow-2xl [backface-visibility:hidden] [&_img]:pointer-events-none ${
                     isFeatured ? 'ring-2 ring-amber-300 shadow-[0_0_40px_rgba(252,211,77,0.45)]' : 'ring-1 ring-white/15'
                   }`}
@@ -236,7 +312,13 @@ export default function ShowcaseScene({ items, onLiveBid }) {
                     )}
                   </div>
                   {/* Cards turning away get darker */}
-                  <div className="pointer-events-none absolute inset-0 bg-slate-950" style={{ opacity: 'calc((1 - var(--front, 1)) * 0.5)' }} />
+                  <div
+                    ref={(el) => {
+                      veilRefs.current[i] = el
+                    }}
+                    className="pointer-events-none absolute inset-0 bg-slate-950"
+                    style={{ opacity: ((1 - Math.cos((i * stepDeg * Math.PI) / 180)) * 0.5).toFixed(2) }}
+                  />
                 </div>
                 <div className="absolute inset-0 grid place-items-center rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-700 to-fuchsia-700 ring-1 ring-white/10 [backface-visibility:hidden] [transform:rotateY(180deg)]">
                   <Icon name="gavel" size={compact ? 34 : 44} mono className="text-white/60" />
