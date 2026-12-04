@@ -2,7 +2,8 @@ import AiSearch from '../components/AiSearch.jsx'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api } from '../api.js'
-import { useCategories } from '../categories.js'
+import { locateSubcategory, useCategories, useCategoryTree } from '../categories.js'
+import { CategoryMenuButton, MultiChoiceButton } from '../components/CategoryMenu.jsx'
 import ItemCard from '../components/ItemCard.jsx'
 import CountUp from '../components/CountUp.jsx'
 import FeaturedAuction from '../components/FeaturedAuction.jsx'
@@ -13,7 +14,7 @@ import HowItWorks from '../components/HowItWorks.jsx'
 import { magnetic } from '../motion.js'
 import { ActivityToasts, RoomBackdrop } from '../components/AuctionRoom.jsx'
 import Recommendations from '../components/Recommendations.jsx'
-import { CategoryIcon, Icon } from '../components/icons.jsx'
+import { Icon } from '../components/icons.jsx'
 import { Alert, Button, CardSkeleton, EmptyState, Input, Select } from '../components/ui.jsx'
 import { isItemChange, useAuctionEvents } from '../events.jsx'
 import { throttle } from '../throttle.js'
@@ -31,7 +32,6 @@ const SORTS = {
 
 // Auction type filter: [key, label, icon]
 const TYPES = [
-  ['', 'Toate tipurile', null],
   ['buy', 'Cu Cumpara acum', 'bolt'],
   ['dutch', 'Olandeze', 'trendDown'],
   ['today', 'Se termina azi', 'hourglass'],
@@ -46,8 +46,9 @@ const PAGE_SIZE = 12
 // /items/search URL for the filters and one page of results (the server does the filtering, see ItemSearchService)
 function searchUrl(filters, page, size = PAGE_SIZE) {
   const params = new URLSearchParams({ page, size })
-  const { cat, q, min, max, county, type, sort } = filters
+  const { cat, sub, q, min, max, county, type, sort } = filters
   if (cat) params.set('cat', cat)
+  if (sub) params.set('sub', sub)
   if (county) params.set('county', county)
   if (q.trim()) params.set('q', q.trim())
   if (min) params.set('min', min)
@@ -72,6 +73,7 @@ export default function Home() {
   }, [])
   const [error, setError] = useState('')
   const categories = useCategories()
+  const tree = useCategoryTree()
   const t = useT()
   const { user } = useAuth()
 
@@ -81,14 +83,18 @@ export default function Home() {
   const [params, setParams] = useSearchParams()
   const [filters, setFilters] = useState(() => ({
     cat: params.get('cat') ?? '',
+    sub: params.get('sub') ?? '',
     q: params.get('q') ?? '',
     min: params.get('min') ?? '',
     max: params.get('max') ?? '',
     county: params.get('county') ?? '',
-    type: TYPES.some(([key]) => key === params.get('type')) ? params.get('type') : '',
+    // several types at once: "buy,dutch"
+    type: (params.get('type') ?? '').split(',').filter((key) => TYPES.some(([k]) => k === key)).join(','),
     sort: SORTS[params.get('sort')] ? params.get('sort') : 'ending',
   }))
-  const { cat: category, q: search, min: minPrice, max: maxPrice, county, type, sort } = filters
+  const { cat: category, sub, q: search, min: minPrice, max: maxPrice, county, type, sort } = filters
+  const types = type ? type.split(',') : []
+  const place = locateSubcategory(tree, sub)
 
   useEffect(() => {
     const next = new URLSearchParams()
@@ -100,7 +106,7 @@ export default function Home() {
   }, [filters, setParams])
 
   const setFilter = (name, value) => setFilters((current) => ({ ...current, [name]: value }))
-  const clearFilters = () => setFilters((current) => ({ cat: '', q: '', min: '', max: '', county: '', type: '', sort: current.sort }))
+  const clearFilters = () => setFilters((current) => ({ cat: '', sub: '', q: '', min: '', max: '', county: '', type: '', sort: current.sort }))
 
   // Typing in the search or price fields waits a moment before asking the server
   const [query, setQuery] = useState(filters)
@@ -204,7 +210,6 @@ export default function Home() {
   itemsRef.current = [...(items ?? []), ...(heroItems ?? [])]
   const visible = items ?? []
   const total = result?.total ?? 0
-  const countFor = (code) => result?.categoryCounts?.[code] ?? 0
   const term = search.trim()
   const hasFilters = Boolean(category || term || minPrice || maxPrice || county || type)
 
@@ -297,9 +302,10 @@ export default function Home() {
       {/* Filters: one highlighted panel (search, categories, auction type, price, sorting) */}
       <section
         id="licitatii"
-        className="relative mt-10 scroll-mt-24 overflow-hidden rounded-3xl bg-white/90 p-4 shadow-xl ring-1 shadow-indigo-500/10 ring-indigo-200/70 backdrop-blur sm:p-6"
+        className="relative z-10 mt-10 scroll-mt-24 rounded-3xl bg-white/90 p-4 shadow-xl ring-1 shadow-indigo-500/10 ring-indigo-200/70 backdrop-blur sm:p-6"
       >
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500" />
+        {/* no overflow-hidden on the section: the Categorii / Tip licitatie menus open below it */}
+        <div className="pointer-events-none absolute inset-x-6 top-0 h-1 rounded-b-full bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500" />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900 sm:text-xl">
             <Icon name="filter" size={24} /> {t('Gaseste ce cauti')}
@@ -335,6 +341,7 @@ export default function Home() {
           onApply={(found) =>
             setFilters((current) => ({
               cat: found.cat ?? '',
+              sub: '',
               q: found.q ?? '',
               min: found.min != null ? String(found.min) : '',
               max: found.max != null ? String(found.max) : '',
@@ -345,38 +352,20 @@ export default function Home() {
           }
         />
 
-        {/* Categories */}
-        <p className="mt-5 text-xs font-semibold tracking-wide text-slate-500 uppercase">{t('Categorii')}</p>
-        <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-          <CategoryChip active={!category} onClick={() => setFilter('cat', '')}>
-            {t('Toate')} <span className="opacity-80">{result?.allCategories ?? 0}</span>
-          </CategoryChip>
-          {categories.map((c) => (
-            <CategoryChip key={c.code} active={category === c.code} onClick={() => setFilter('cat', c.code)}>
-              <CategoryIcon category={c} size={18} /> {t(c.label)} <span className="opacity-80">{countFor(c.code)}</span>
-            </CategoryChip>
-          ))}
-        </div>
-
-        {/* Auction type, price, sorting */}
+        {/* Categories (menu with groups and subcategories) and auction types (several at once); "Toate" by default */}
         <div className="mt-5 grid gap-4">
-          <div>
-            <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">{t('Tip de licitatie')}</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {TYPES.map(([key, label, icon]) => (
-                <button
-                  key={key}
-                  onClick={() => setFilter('type', key)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-medium transition ${
-                    type === key
-                      ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/25'
-                      : 'bg-white text-slate-700 shadow-sm ring-1 ring-slate-300 hover:text-indigo-700 hover:ring-indigo-400'
-                  }`}
-                >
-                  {icon && <Icon name={icon} size={16} mono={type === key} />} {t(label)}
-                </button>
-              ))}
-            </div>
+          <div className="flex flex-wrap gap-2">
+            <CategoryMenuButton
+              tree={tree}
+              categories={categories}
+              cat={category}
+              sub={sub}
+              counts={result?.categoryCounts}
+              subCounts={result?.subcategoryCounts}
+              onPick={(cat, slug) => setFilters((current) => ({ ...current, cat, sub: slug }))}
+              label={place ? (place.leaf ?? place.group).name : category ? t(categories.find((c) => c.code === category)?.label ?? category) : `${t('Toate')} (${result?.allCategories ?? 0})`}
+            />
+            <MultiChoiceButton title="Tip licitatie" options={TYPES} value={types} onChange={(keys) => setFilter('type', keys.join(','))} t={t} />
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-[12rem_9rem_9rem_14rem]">
             <div className="col-span-2 sm:col-span-1">
@@ -407,10 +396,15 @@ export default function Home() {
         {hasFilters && (
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
             {category && (
-              <FilterPill onRemove={() => setFilter('cat', '')}>{t(categories.find((c) => c.code === category)?.label ?? category)}</FilterPill>
+              <FilterPill onRemove={() => setFilters((current) => ({ ...current, cat: '', sub: '' }))}>{t(categories.find((c) => c.code === category)?.label ?? category)}</FilterPill>
             )}
+            {place && <FilterPill onRemove={() => setFilter('sub', '')}>{(place.leaf ?? place.group).name}</FilterPill>}
             {term && <FilterPill onRemove={() => setFilter('q', '')}>„{search.trim()}”</FilterPill>}
-            {type && <FilterPill onRemove={() => setFilter('type', '')}>{t(TYPES.find(([key]) => key === type)[1])}</FilterPill>}
+            {types.map((key) => (
+              <FilterPill key={key} onRemove={() => setFilter('type', types.filter((k) => k !== key).join(','))}>
+                {t(TYPES.find(([k]) => k === key)?.[1] ?? key)}
+              </FilterPill>
+            ))}
             {minPrice && <FilterPill onRemove={() => setFilter('min', '')}>{t('de la')} {minPrice} RON</FilterPill>}
             {maxPrice && <FilterPill onRemove={() => setFilter('max', '')}>{t('pana la')} {maxPrice} RON</FilterPill>}
             {county && <FilterPill onRemove={() => setFilter('county', '')}>{t('jud.')} {county}</FilterPill>}
@@ -479,22 +473,6 @@ function HeroStat({ label, value, format }) {
       </dd>
       <dt className="mt-0.5 text-xs text-indigo-200/70">{label}</dt>
     </div>
-  )
-}
-
-function CategoryChip({ active, onClick, children }) {
-  return (
-    <button
-      onClick={onClick}
-      aria-pressed={active}
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold whitespace-nowrap transition ${
-        active
-          ? 'scale-[1.03] bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/30'
-          : 'bg-white text-slate-700 shadow-sm ring-1 ring-slate-300 hover:-translate-y-0.5 hover:text-indigo-700 hover:shadow-md hover:ring-indigo-400'
-      }`}
-    >
-      {children}
-    </button>
   )
 }
 

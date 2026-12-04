@@ -70,6 +70,10 @@ public class Item {
     @Column(nullable = false, length = 30)
     private Category category = Category.DIVERSE;
 
+    // Optional: the group or subcategory (Subcategory, levels 2-3) inside the category
+    @Column(name = "subcategory_id")
+    private Integer subcategoryId;
+
     // Pret optional "Cumpara acum" (null = obiectul se vinde doar prin licitatie)
     @Column(name = "buy_now_price")
     private BigDecimal buyNowPrice;

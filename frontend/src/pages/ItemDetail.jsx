@@ -14,7 +14,7 @@ import {
   uploadItemImage,
 } from '../api.js'
 import { useAuth } from '../auth.jsx'
-import { findCategory, useCategories } from '../categories.js'
+import { findCategory, locateSubcategory, useCategories, useCategoryTree } from '../categories.js'
 import Countdown, { CountdownTiles, useNow } from '../components/Countdown.jsx'
 import { useWallet } from '../wallet.js'
 import EditItemForm from '../components/EditItemForm.jsx'
@@ -55,6 +55,7 @@ export default function ItemDetail() {
   const { id } = useParams()
   const { user } = useAuth()
   const categories = useCategories()
+  const tree = useCategoryTree()
   // Mesaj venit de pe pagina "Vinde un obiect" (ex: imaginea nu s-a putut incarca)
   const location = useLocation()
   const warning = location.state?.warning
@@ -155,14 +156,34 @@ export default function ItemDetail() {
 
   const isSeller = item.seller?.id === user?.id
   const category = findCategory(categories, item.category)
+  const place = locateSubcategory(tree, item.subcategoryId)
+  const trail = [
+    [`/cauta?cat=${item.category}`, category.label],
+    place && [`/cauta?cat=${item.category}&sub=${place.group.slug}`, place.group.name],
+    place?.leaf && [`/cauta?cat=${item.category}&sub=${place.leaf.slug}`, place.leaf.name],
+  ].filter(Boolean)
   const leadingBid = bids[0]
 
   return (
     <div>
-      <div className="flex items-center justify-between">
-        <Link to="/" className="text-sm font-medium text-slate-500 hover:text-slate-900">
-          ← Inapoi la licitatii
-        </Link>
+      <div className="flex items-center justify-between gap-3">
+        <nav aria-label="Categorii" className="min-w-0 text-sm">
+          <ol className="flex flex-wrap items-center gap-1 font-medium text-slate-600">
+            <li>
+              <Link to="/" className="hover:text-slate-900 hover:underline">
+                Licitatii
+              </Link>
+            </li>
+            {trail.map(([to, text]) => (
+              <li key={to} className="flex items-center gap-1">
+                <span aria-hidden="true">›</span>
+                <Link to={to} className="hover:text-slate-900 hover:underline">
+                  {text}
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </nav>
         {item.active && <LiveBadge connected={live} />}
       </div>
 
@@ -246,6 +267,7 @@ export default function ItemDetail() {
                 value={
                   <span className="inline-flex items-center gap-1.5">
                     <CategoryIcon category={category} size={18} /> {category.label}
+                    {place && ` › ${(place.leaf ?? place.group).name}`}
                   </span>
                 }
               />

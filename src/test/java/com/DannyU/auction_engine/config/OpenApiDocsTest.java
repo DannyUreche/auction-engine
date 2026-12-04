@@ -43,7 +43,7 @@ class OpenApiDocsTest {
             }
         }));
         assertThat(undocumented).as("operations without summary or tag").isEmpty();
-        assertThat(publicGets).contains("/api/items/search", "/api/market", "/api/categories");
+        assertThat(publicGets).contains("/api/items/search", "/api/market", "/api/categories", "/api/categories/tree");
 
         // Swagger says "no token needed": the server must agree
         for (String path : publicGets) {

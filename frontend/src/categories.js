@@ -33,3 +33,51 @@ export function useCategories() {
 export function findCategory(categories, code) {
   return categories.find((c) => c.code === code) ?? { code, label: code === 'DIVERSE' ? 'Diverse' : code, icon: '📦' }
 }
+
+// The category tree from GET /api/categories/tree, loaded once per tab:
+// [{ code, label, groups: [{ id, slug, name, children: [{ id, slug, name }] }] }]
+let treeCache = null
+
+function loadTree() {
+  if (!treeCache) {
+    treeCache = api('/categories/tree', { auth: false }).catch((err) => {
+      treeCache = null
+      throw err
+    })
+  }
+  return treeCache
+}
+
+export function useCategoryTree() {
+  const [tree, setTree] = useState([])
+  useEffect(() => {
+    let active = true
+    loadTree()
+      .then((list) => active && setTree(list))
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
+  return tree
+}
+
+// Where a subcategory sits: { category, group, leaf } (leaf is null for a group); null when unknown.
+// `key` is an id (number) or a slug (string).
+export function locateSubcategory(tree, key) {
+  if (key == null || key === '') return null
+  const match = (node) => (typeof key === 'number' ? node.id === key : node.slug === key)
+  for (const category of tree) {
+    for (const group of category.groups) {
+      if (match(group)) return { category, group, leaf: null }
+      const leaf = group.children.find(match)
+      if (leaf) return { category, group, leaf }
+    }
+  }
+  return null
+}
+
+// Listings in a group = its own + its subcategories' (the server counts by the subcategory a listing has)
+export function groupCount(group, counts) {
+  return (counts?.[group.id] ?? 0) + group.children.reduce((sum, leaf) => sum + (counts?.[leaf.id] ?? 0), 0)
+}

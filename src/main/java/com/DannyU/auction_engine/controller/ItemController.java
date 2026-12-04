@@ -51,6 +51,7 @@ public class ItemController {
     private final com.DannyU.auction_engine.service.SellerAdviceService sellerAdviceService;
     private final com.DannyU.auction_engine.service.PricePredictionService pricePredictionService;
     private final com.DannyU.auction_engine.service.CampaignService campaignService;
+    private final com.DannyU.auction_engine.service.TaxonomyService taxonomyService;
 
     // "Cumpara acum": utilizatorul logat plateste pretul fix si castiga imediat
     @io.swagger.v3.oas.annotations.Operation(summary = "Cumpara acum (sau la pretul curent, la licitatia olandeza)")
@@ -146,11 +147,13 @@ public class ItemController {
     }
 
     // Search with filters and pages, done on the server (the home page list). Public.
-    // type: buy | dutch | today | soon; sort: ending (default) | price-asc | price-desc | newest | oldest
+    // sub: subcategory slug (a group includes its subcategories); type: one or more of buy | dutch | today | soon,
+    // comma separated; sort: ending (default) | price-asc | price-desc | newest | oldest
     @io.swagger.v3.oas.annotations.Operation(summary = "Cautare cu filtre, sortare si pagini")
     @GetMapping("/search")
     public ItemSearchService.Page search(@RequestParam(required = false) String q,
                                          @RequestParam(required = false) String cat,
+                                         @RequestParam(required = false) String sub,
                                          @RequestParam(required = false) String county,
                                          @RequestParam(required = false) BigDecimal min,
                                          @RequestParam(required = false) BigDecimal max,
@@ -166,7 +169,15 @@ public class ItemController {
                 throw new IllegalArgumentException("Categorie necunoscuta: " + cat);
             }
         }
-        return itemSearchService.search(new ItemSearchService.Filters(q, category, county, min, max, type, sort), page, size);
+        java.util.Set<Integer> subIds = null;
+        if (sub != null && !sub.isBlank()) {
+            var node = taxonomyService.bySlug(sub).orElseThrow(() -> new IllegalArgumentException("Subcategorie necunoscuta: " + sub));
+            if (category == null) {
+                category = node.getCategory();
+            }
+            subIds = taxonomyService.withDescendants(sub);
+        }
+        return itemSearchService.search(new ItemSearchService.Filters(q, category, subIds, county, min, max, type, sort), page, size);
     }
 
     // What similar items sold for (public); 204 when there are not enough sales to compare
@@ -267,6 +278,7 @@ public class ItemController {
 
         // The category is optional: "Diverse" by default
         newItem.setCategory(request.getCategory() != null ? request.getCategory() : Category.DIVERSE);
+        newItem.setSubcategoryId(subcategoryFor(newItem.getCategory(), request.getSubcategoryId(), request.getName()));
         newItem.setCounty(Counties.canonical(request.getCounty()));
         newItem.setDelivery(request.getDelivery() != null ? request.getDelivery() : Delivery.BOTH);
 
@@ -338,6 +350,7 @@ public class ItemController {
         item.setName(request.getName());
         item.setDescription(request.getDescription());
         item.setCategory(request.getCategory() != null ? request.getCategory() : Category.DIVERSE);
+        item.setSubcategoryId(subcategoryFor(item.getCategory(), request.getSubcategoryId(), request.getName()));
         item.setCounty(Counties.canonical(request.getCounty()));
         item.setDelivery(request.getDelivery() != null ? request.getDelivery() : Delivery.BOTH);
         item.setStartPrice(request.getStartPrice());
@@ -346,6 +359,12 @@ public class ItemController {
         item.setAiChecked(false); // the edited text is checked again
         item.setBuyNowPrice(request.getBuyNowPrice());
         return itemRepository.save(item);
+    }
+
+    // The chosen subcategory (checked against the category) or, when none was chosen, a guess from the name
+    private Integer subcategoryFor(Category category, Integer chosen, String name) {
+        Integer checked = taxonomyService.check(category, chosen);
+        return checked != null ? checked : taxonomyService.guess(category, name);
     }
 
     // Aceleasi campuri ca la creare, fara durata (data de incheiere nu se schimba)
@@ -368,6 +387,9 @@ public class ItemController {
         private BigDecimal startPrice;
 
         private Category category;
+
+        // Optional: a subcategory id from GET /api/categories/tree, of the same category
+        private Integer subcategoryId;
 
         @Positive(message = "Pretul \"Cumpara acum\" trebuie sa fie mai mare decat 0!")
         @Digits(integer = 8, fraction = 2, message = "Pretul poate avea maxim 8 cifre si 2 zecimale!")
@@ -402,6 +424,9 @@ public class ItemController {
 
         // One of the Category values (e.g. "TELEFOANE_GADGETURI"); missing = "DIVERSE"
         private Category category;
+
+        // Optional: a subcategory id from GET /api/categories/tree, of the same category; missing = guessed from the name
+        private Integer subcategoryId;
 
         // Optional: cine plateste acest pret castiga imediat
         @Positive(message = "Pretul \"Cumpara acum\" trebuie sa fie mai mare decat 0!")

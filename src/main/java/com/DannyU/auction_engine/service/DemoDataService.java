@@ -43,6 +43,7 @@ public class DemoDataService {
     private final CampaignService campaignService;
     private final DemoActivityService demoActivityService;
     private final OrderService orderService;
+    private final TaxonomyService taxonomyService;
     private final jakarta.persistence.EntityManager entityManager;
 
     private record DemoItem(String name, String description, Category category, int startPrice, Integer buyNow,
@@ -184,6 +185,7 @@ public class DemoDataService {
         if (requester != null) {
             demoActivityService.forUser(requester, users, random);
         }
+        taxonomyService.backfill(); // last: it writes with SQL, after everything else is flushed
         return ITEMS.size() + catalog;
     }
 
@@ -315,6 +317,7 @@ public class DemoDataService {
         }
         // About a third of the eligible listings join the running / next discount campaign
         campaignService.enrollDemo(sellers.stream().map(User::getId).toList(), random);
+        taxonomyService.backfill();
         return listings.size();
     }
 

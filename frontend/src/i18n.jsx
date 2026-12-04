@@ -121,6 +121,8 @@ const EN = {
   'Cauta': 'Search',
   Categorii: 'Categories',
   'Tip de licitatie': 'Auction type',
+  'Tip licitatie': 'Auction type',
+  alese: 'selected',
   'Toate tipurile': 'All types',
   'Cu Cumpara acum': 'With Buy now',
   Olandeze: 'Dutch',

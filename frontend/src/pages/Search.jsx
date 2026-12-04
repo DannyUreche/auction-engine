@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, formatPrice } from '../api.js'
 import { useAuth } from '../auth.jsx'
-import { findCategory, useCategories } from '../categories.js'
+import { findCategory, groupCount, locateSubcategory, useCategories, useCategoryTree } from '../categories.js'
+import { CategoryMegaMenu, CategoryTrail, useDismiss } from '../components/CategoryMenu.jsx'
 import { COUNTIES } from '../counties.js'
 import { convert, formatAmount, parseAmount, useFx } from '../fx.js'
 import { detectCountry, marketOf } from '../markets.js'
@@ -26,16 +27,17 @@ const TYPES = [
   ['today', 'Se termina azi'],
   ['soon', 'Incep curand'],
 ]
-const EMPTY = { q: '', cat: '', min: '', max: '', type: '', county: '', sort: 'newest', view: 'grid', cur: '' }
+const EMPTY = { q: '', cat: '', sub: '', min: '', max: '', type: '', county: '', sort: 'newest', view: 'grid', cur: '' }
 
 // /cauta: marketplace-style search - categories menu and search bar on top, list / grid, sorting and the
 // currency of the prices above the results, and the filters always on the right ("Filtrat dupa" chips, price
-// range in the chosen currency, auction type, county). Prices are stored in RON; the page converts the price range
+// range in the chosen currency, category -> group -> subcategory, auction types (several at once), county). Prices are stored in RON; the page converts the price range
 // to RON for the server and shows "≈" amounts in the chosen currency (rates from /api/fx). The filters live in the URL.
 export default function Search() {
   const [params, setParams] = useSearchParams()
   const { user } = useAuth()
   const categories = useCategories()
+  const tree = useCategoryTree()
   const fx = useFx()
   const home = marketOf(user?.country ?? detectCountry()).currency
   const [filters, setFilters] = useState(() => ({ ...EMPTY, ...Object.fromEntries(params) }))
@@ -67,6 +69,7 @@ export default function Search() {
     const p = new URLSearchParams({ size: PAGE_SIZE, sort: filters.sort })
     if (filters.q.trim()) p.set('q', filters.q.trim())
     if (filters.cat) p.set('cat', filters.cat)
+    if (filters.sub) p.set('sub', filters.sub)
     if (filters.type) p.set('type', filters.type)
     if (filters.county) p.set('county', filters.county)
     const min = parseAmount(filters.min)
@@ -105,14 +108,21 @@ export default function Search() {
   }
 
   const set = (patch) => setFilters((f) => ({ ...f, ...patch }))
+  const pickCategory = (cat, sub = '') => set({ cat, sub })
+  const place = locateSubcategory(tree, filters.sub)
+  const types = filters.type ? filters.type.split(',') : []
   const chips = [
     filters.q && { label: `„${filters.q}”`, clear: () => (setDraft(''), set({ q: '' })) },
-    filters.cat && { label: findCategory(categories, filters.cat).label, clear: () => set({ cat: '' }) },
+    filters.cat && { label: findCategory(categories, filters.cat).label, clear: () => set({ cat: '', sub: '' }) },
+    place && { label: (place.leaf ?? place.group).name, clear: () => set({ sub: '' }) },
     (filters.min || filters.max) && {
       label: `${filters.min || '0'} - ${filters.max || '∞'} ${cur}`,
       clear: () => set({ min: '', max: '' }),
     },
-    filters.type && { label: TYPES.find(([key]) => key === filters.type)?.[1], clear: () => set({ type: '' }) },
+    ...types.map((type) => ({
+      label: TYPES.find(([key]) => key === type)?.[1] ?? type,
+      clear: () => set({ type: types.filter((t) => t !== type).join(',') }),
+    })),
     filters.county && { label: `jud. ${filters.county}`, clear: () => set({ county: '' }) },
   ].filter(Boolean)
   const priceNote = (item) => {
@@ -124,8 +134,12 @@ export default function Search() {
     <div className="space-y-6">
       <SearchBar
         categories={categories}
+        tree={tree}
         category={filters.cat}
-        onCategory={(cat) => set({ cat })}
+        sub={filters.sub}
+        counts={result?.categoryCounts}
+        subCounts={result?.subcategoryCounts}
+        onCategory={pickCategory}
         draft={draft}
         onDraft={setDraft}
         onSubmit={() => set({ q: draft })}
@@ -133,6 +147,7 @@ export default function Search() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="min-w-0 space-y-4">
+          {filters.cat && <CategoryTrail place={place} category={findCategory(categories, filters.cat)} onPick={pickCategory} />}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-1" role="group" aria-label="Afisare">
               {[
@@ -205,7 +220,12 @@ export default function Search() {
           set={set}
           cur={cur}
           categories={categories}
+          tree={tree}
+          place={place}
+          pickCategory={pickCategory}
+          types={types}
           counts={result?.categoryCounts ?? {}}
+          subCounts={result?.subcategoryCounts ?? {}}
         />
       </div>
     </div>
@@ -213,20 +233,11 @@ export default function Search() {
 }
 
 // "Toate categoriile" + the search field, as one dark bar on top of the page
-function SearchBar({ categories, category, onCategory, draft, onDraft, onSubmit }) {
+function SearchBar({ categories, tree, category, sub, counts, subCounts, onCategory, draft, onDraft, onSubmit }) {
   const [open, setOpen] = useState(false)
   const holder = useRef(null)
-  useEffect(() => {
-    if (!open) return
-    const outside = (event) => !holder.current?.contains(event.target) && setOpen(false)
-    const escape = (event) => event.key === 'Escape' && setOpen(false)
-    document.addEventListener('pointerdown', outside)
-    document.addEventListener('keydown', escape)
-    return () => {
-      document.removeEventListener('pointerdown', outside)
-      document.removeEventListener('keydown', escape)
-    }
-  }, [open])
+  useDismiss(open, setOpen, holder)
+  const place = locateSubcategory(tree, sub)
 
   return (
     <section className="stay-dark relative z-10 rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-950 p-4 shadow-xl sm:p-5">
@@ -243,7 +254,7 @@ function SearchBar({ categories, category, onCategory, draft, onDraft, onSubmit 
               <span key={i} className="h-1 w-1 rounded-full bg-white" />
             ))}
           </span>
-          {category ? findCategory(categories, category).label : 'Toate categoriile'}
+          {place ? (place.leaf ?? place.group).name : category ? findCategory(categories, category).label : 'Toate categoriile'}
         </button>
         <form
           role="search"
@@ -277,32 +288,17 @@ function SearchBar({ categories, category, onCategory, draft, onDraft, onSubmit 
         </Link>
 
         {open && (
-          <div className="absolute top-full left-0 z-30 mt-2 w-full max-w-3xl rounded-2xl bg-slate-900 p-3 shadow-2xl ring-1 ring-white/10">
-            <div className="grid gap-1 sm:grid-cols-2 md:grid-cols-3">
-              <button
-                type="button"
-                onClick={() => {
-                  onCategory('')
-                  setOpen(false)
-                }}
-                className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition hover:bg-white/10 ${!category ? 'bg-white/10 text-white' : 'text-slate-200'}`}
-              >
-                <Icon name="columns" size={18} /> Toate categoriile
-              </button>
-              {categories.map((c) => (
-                <button
-                  key={c.code}
-                  type="button"
-                  onClick={() => {
-                    onCategory(c.code)
-                    setOpen(false)
-                  }}
-                  className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition hover:bg-white/10 ${category === c.code ? 'bg-white/10 text-white' : 'text-slate-200'}`}
-                >
-                  <CategoryIcon category={c} size={18} /> {c.label}
-                </button>
-              ))}
-            </div>
+          <div className="absolute top-full left-0 z-30 mt-2 w-full max-w-5xl">
+            <CategoryMegaMenu
+              tree={tree}
+              categories={categories}
+              cat={category}
+              sub={sub}
+              counts={counts}
+              subCounts={subCounts}
+              onPick={onCategory}
+              onClose={() => setOpen(false)}
+            />
           </div>
         )}
       </div>
@@ -431,7 +427,9 @@ function CurrencyPicker({ home, value, rates, onChange }) {
 }
 
 // Right column: what is filtered (removable chips) and the filters themselves; sticky while the results scroll
-function FilterPanel({ chips, onReset, filters, set, cur, categories, counts }) {
+function FilterPanel({ chips, onReset, filters, set, cur, categories, tree, place, pickCategory, types, counts, subCounts }) {
+  const branch = tree.find((c) => c.code === filters.cat)
+  const openGroup = place?.group
   return (
     <aside className="space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto" aria-label="Filtre">
       <div className="rounded-2xl bg-white/85 p-4 shadow-sm ring-1 ring-slate-200/80">
@@ -481,23 +479,78 @@ function FilterPanel({ chips, onReset, filters, set, cur, categories, counts }) 
       </Section>
 
       <Section title="Categorie">
-        <div className="space-y-1">
-          {categories.map((c) => (
-            <label key={c.code} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1 text-sm text-slate-700 hover:bg-slate-50">
-              <input type="radio" name="cat" checked={filters.cat === c.code} onChange={() => set({ cat: c.code })} className="h-4 w-4 accent-indigo-600" />
-              <CategoryIcon category={c} size={16} />
-              <span className="flex-1">{c.label}</span>
-              <span className="text-xs text-slate-500">{counts[c.code] ?? 0}</span>
-            </label>
-          ))}
-        </div>
+        {branch ? (
+          <div className="space-y-1">
+            <button type="button" onClick={() => pickCategory('')} className="px-1 py-1 text-sm font-semibold text-indigo-700 hover:underline">
+              ‹ Toate categoriile
+            </button>
+            <button
+              type="button"
+              onClick={() => pickCategory(branch.code)}
+              aria-current={!filters.sub ? 'true' : undefined}
+              className={`flex w-full items-center gap-2.5 rounded-lg px-1 py-1 text-left text-sm hover:bg-slate-50 ${!filters.sub ? 'font-bold text-slate-900' : 'font-semibold text-slate-700'}`}
+            >
+              <CategoryIcon category={findCategory(categories, branch.code)} size={16} />
+              <span className="flex-1">{branch.label}</span>
+              <span className="text-xs text-slate-500">{counts[branch.code] ?? 0}</span>
+            </button>
+            <ul className="ml-3 space-y-0.5 border-l border-slate-200 pl-2">
+              {branch.groups.map((group) => (
+                <li key={group.slug}>
+                  <button
+                    type="button"
+                    onClick={() => pickCategory(branch.code, group.slug)}
+                    aria-current={filters.sub === group.slug ? 'true' : undefined}
+                    className={`flex w-full items-center rounded-lg px-1 py-1 text-left text-sm hover:bg-slate-50 ${filters.sub === group.slug ? 'font-bold text-indigo-700' : 'text-slate-700'}`}
+                  >
+                    <span className="flex-1">{group.name}</span>
+                    <span className="text-xs text-slate-500">{groupCount(group, subCounts)}</span>
+                  </button>
+                  {openGroup?.slug === group.slug && (
+                    <ul className="ml-3 space-y-0.5 border-l border-slate-200 pl-2">
+                      {group.children.map((leaf) => (
+                        <li key={leaf.slug}>
+                          <button
+                            type="button"
+                            onClick={() => pickCategory(branch.code, leaf.slug)}
+                            aria-current={filters.sub === leaf.slug ? 'true' : undefined}
+                            className={`flex w-full items-center rounded-lg px-1 py-0.5 text-left text-sm hover:bg-slate-50 ${filters.sub === leaf.slug ? 'font-bold text-indigo-700' : 'text-slate-600'}`}
+                          >
+                            <span className="flex-1">{leaf.name}</span>
+                            <span className="text-xs text-slate-500">{subCounts[leaf.id] ?? 0}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <div className="space-y-1">
+            {categories.map((c) => (
+              <label key={c.code} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1 text-sm text-slate-700 hover:bg-slate-50">
+                <input type="radio" name="cat" checked={filters.cat === c.code} onChange={() => pickCategory(c.code)} className="h-4 w-4 accent-indigo-600" />
+                <CategoryIcon category={c} size={16} />
+                <span className="flex-1">{c.label}</span>
+                <span className="text-xs text-slate-500">{counts[c.code] ?? 0}</span>
+              </label>
+            ))}
+          </div>
+        )}
       </Section>
 
       <Section title="Tip licitatie">
         <div className="space-y-1">
           {TYPES.map(([key, label]) => (
             <label key={key} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1 text-sm text-slate-700 hover:bg-slate-50">
-              <input type="checkbox" checked={filters.type === key} onChange={() => set({ type: filters.type === key ? '' : key })} className="h-4 w-4 accent-indigo-600" />
+              <input
+                type="checkbox"
+                checked={types.includes(key)}
+                onChange={() => set({ type: (types.includes(key) ? types.filter((t) => t !== key) : [...types, key]).join(',') })}
+                className="h-4 w-4 accent-indigo-600"
+              />
               {label}
             </label>
           ))}

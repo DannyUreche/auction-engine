@@ -324,3 +324,9 @@ GET {{baseUrl}}/api/items
 ### EROARE asteptata: token invalid (401)
 GET {{baseUrl}}/api/items
 Authorization: Bearer token-inventat
+
+### Category tree: categories -> groups -> subcategories (public)
+GET {{baseUrl}}/api/categories/tree
+
+### Search inside a group or subcategory (slug from the tree), several auction types at once
+GET {{baseUrl}}/api/items/search?sub=telefoane-mobile&type=buy,today&sort=price-asc
