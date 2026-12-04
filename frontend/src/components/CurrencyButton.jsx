@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { useT } from '../i18n.jsx'
+import { useDismiss } from './CategoryMenu.jsx'
 import CurrencyConverter from './CurrencyConverter.jsx'
 import { Icon } from './icons.jsx'
 
@@ -10,66 +10,53 @@ import { Icon } from './icons.jsx'
 const LISTING_PAGES = [/^\/$/, /^\/cauta/, /^\/items\//, /^\/users\//, /^\/campanii/, /^\/colectii\//, /^\/pentru-tine/, /^\/compara/, /^\/piata/]
 
 // "Curs valutar": a floating button in the bottom-right corner (like Feedback on the left) on every page with
-// listings. It opens the currency converter in a large dialog. Below 1500 px the LIVE dock sits in that corner,
-// so the button goes above it.
+// listings. A tap slides a small box out to its left with the converter (owner's request, 2026-12-04: no big
+// dialog); a tap outside, Escape or the x closes it. Below 1500 px the LIVE dock sits in that corner, so the
+// button goes above it.
 export default function CurrencyButton() {
   const t = useT()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
+  const holder = useRef(null)
+  useDismiss(open, setOpen, holder)
   useEffect(() => setOpen(false), [pathname])
-  useEffect(() => {
-    if (!open) return
-    const onKey = (event) => event.key === 'Escape' && setOpen(false)
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open])
   if (!LISTING_PAGES.some((page) => page.test(pathname))) return null
 
   return (
-    <>
+    <div ref={holder} className="fixed right-4 bottom-[4.5rem] z-30 flex items-end gap-2 min-[1500px]:bottom-4">
+      {open && (
+        <div
+          role="dialog"
+          aria-labelledby="currency-title"
+          className="stay-dark animate-slide-in w-[19rem] max-w-[calc(100vw-5.5rem)] origin-bottom-right rounded-2xl bg-slate-900 p-3 text-slate-100 shadow-2xl ring-1 ring-white/10 sm:max-w-[calc(100vw-12rem)]"
+        >
+          <div className="mb-2.5 flex items-center gap-2">
+            <Icon name="coins" size={18} />
+            <h2 id="currency-title" className="flex-1 text-sm font-bold text-white">
+              {t('Curs valutar')}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label={t('Inchide')}
+              className="grid h-7 w-7 place-items-center rounded-full text-base text-slate-300 hover:bg-white/10 hover:text-white"
+            >
+              ×
+            </button>
+          </div>
+          <CurrencyConverter />
+        </div>
+      )}
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => setOpen((value) => !value)}
         aria-label={t('Curs valutar')}
-        className="fixed right-4 bottom-[4.5rem] z-30 inline-flex items-center gap-2 rounded-full bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-lg ring-1 ring-slate-300 transition hover:-translate-y-0.5 hover:ring-indigo-400 min-[1500px]:bottom-4"
+        aria-expanded={open}
+        className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-lg ring-1 ring-slate-300 transition hover:-translate-y-0.5 hover:ring-indigo-400"
       >
         <Icon name="coins" size={18} mono />
         <span className="hidden sm:inline">{t('Curs valutar')}</span>
       </button>
-      {open &&
-        createPortal(
-          <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="currency-title"
-              onClick={(event) => event.stopPropagation()}
-              className="animate-fade-up stay-dark menu-scroll max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-slate-900 p-5 text-slate-100 shadow-2xl ring-1 ring-white/10 sm:p-7"
-            >
-              <div className="mb-5 flex items-center gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/15">
-                  <Icon name="coins" size={24} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <h2 id="currency-title" className="text-xl font-bold text-white">
-                    {t('Curs valutar')}
-                  </h2>
-                  <p className="text-sm text-slate-300">{t('Cursul zilei si un convertor intre oricare doua monede')}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setOpen(false)}
-                  aria-label={t('Inchide')}
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-lg text-white ring-1 ring-white/20 hover:bg-white/20"
-                >
-                  ×
-                </button>
-              </div>
-              <CurrencyConverter large />
-            </div>
-          </div>,
-          document.body,
-        )}
-    </>
+    </div>
   )
 }
