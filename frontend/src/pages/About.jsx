@@ -218,6 +218,7 @@ const FEATURES = [
   { icon: 'shield', title: 'Licitatii verificabile', text: 'Ofertele sunt inlantuite cu SHA-256; browserul tau verifica istoricul si iti pastreaza chitantele, deci nimic nu poate fi schimbat pe ascuns.' },
   { icon: 'eye', title: 'Accesibilitate', text: 'Verificata automat (WCAG 2.2 AA) la fiecare modificare, in ambele moduri de culoare; se poate folosi doar cu tastatura.' },
   { icon: 'bookmark', title: 'Colectii', text: 'Liste personale de licitatii (ex: cadouri), publice cu link sau private.' },
+  { icon: 'filter', title: 'Categorii si filtre', text: '20 de categorii, 98 de grupe si 299 de subcategorii, cu filtre pe caracteristici (marca, memorie, an, rulaj, marime...) ghicite din anunt cand vanzatorul nu le completeaza.' },
   { icon: 'chart', title: 'Piata in cifre', text: 'Statistici publice: pret median pe categorii, evolutia vanzarilor, cele mai disputate licitatii si orele de varf.' },
   { icon: 'gavel', title: 'Licitatii live', text: 'Vanzatorul urca pe scena mai multe obiecte, unul dupa altul, si le poate arata pe camera: video in direct, de la browser la browser (WebRTC).' },
   { icon: 'columns', title: 'Harta, comparatie, estimari', text: 'Harta Romaniei cu licitatii pe judete, comparatie intre 3 obiecte, cat s-au vandut obiectele asemanatoare si predictia pretului final.' },

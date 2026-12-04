@@ -4,12 +4,16 @@ import com.DannyU.auction_engine.entity.AuctionType;
 import com.DannyU.auction_engine.entity.Category;
 import com.DannyU.auction_engine.entity.Counties;
 import com.DannyU.auction_engine.entity.Item;
+import com.DannyU.auction_engine.entity.ItemAttribute;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.criteria.AbstractQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +24,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -38,23 +44,35 @@ public class ItemSearchService {
 
     // subcategoryIds: a subcategory with its descendants (null = any); type: one or more of buy|dutch|today|soon,
     // comma separated (an item matching any of them is shown)
+    // attributes: characteristic filters of the chosen subcategory (AND between them)
     public record Filters(String q, Category category, Set<Integer> subcategoryIds, String county, BigDecimal min, BigDecimal max,
-                          String type, String sort) {
+                          String type, String sort, List<AttributeFilter> attributes) {
         public Filters(String q, Category category, String county, BigDecimal min, BigDecimal max, String type, String sort) {
-            this(q, category, null, county, min, max, type, sort);
+            this(q, category, null, county, min, max, type, sort, List.of());
         }
+    }
+
+    // values: any of them (a list characteristic); min / max: a range (a number characteristic)
+    public record AttributeFilter(String key, Set<String> values, BigDecimal min, BigDecimal max) {
     }
 
     public static final Set<String> TYPES = Set.of("buy", "dutch", "today", "soon");
 
     public record Page(List<Item> items, long total, int page, int size, int totalPages,
-                       Map<Category, Long> categoryCounts, long allCategories, Map<Integer, Long> subcategoryCounts) {
+                       Map<Category, Long> categoryCounts, long allCategories, Map<Integer, Long> subcategoryCounts,
+                       Map<String, Map<String, Long>> attributeCounts) {
     }
 
     private enum Scope { ALL, NO_CATEGORY, NO_SUBCATEGORY }
 
     @Transactional(readOnly = true)
     public Page search(Filters filters, int page, int size) {
+        return search(filters, page, size, List.of());
+    }
+
+    // countKeys: the list characteristics to count the matches of, per value (each ignoring its own filter)
+    @Transactional(readOnly = true)
+    public Page search(Filters filters, int page, int size, List<String> countKeys) {
         int safeSize = Math.clamp(size, 1, MAX_PAGE_SIZE);
         int safePage = Math.max(page, 0);
         LocalDateTime now = LocalDateTime.now();
@@ -62,7 +80,7 @@ public class ItemSearchService {
 
         CriteriaQuery<Item> query = cb.createQuery(Item.class);
         Root<Item> item = query.from(Item.class);
-        query.select(item).where(predicates(cb, item, filters, now, Scope.ALL)).orderBy(order(cb, item, filters.sort()));
+        query.select(item).where(predicates(cb, query, item, filters, now, Scope.ALL, null)).orderBy(order(cb, item, filters.sort()));
         List<Item> items = entityManager.createQuery(query)
                 .setFirstResult(safePage * safeSize)
                 .setMaxResults(safeSize)
@@ -70,13 +88,13 @@ public class ItemSearchService {
 
         CriteriaQuery<Long> countQuery = cb.createQuery(Long.class);
         Root<Item> counted = countQuery.from(Item.class);
-        countQuery.select(cb.count(counted)).where(predicates(cb, counted, filters, now, Scope.ALL));
+        countQuery.select(cb.count(counted)).where(predicates(cb, countQuery, counted, filters, now, Scope.ALL, null));
         long total = entityManager.createQuery(countQuery).getSingleResult();
 
         CriteriaQuery<Object[]> perCategory = cb.createQuery(Object[].class);
         Root<Item> grouped = perCategory.from(Item.class);
         perCategory.multiselect(grouped.get("category"), cb.count(grouped))
-                .where(predicates(cb, grouped, filters, now, Scope.NO_CATEGORY))
+                .where(predicates(cb, perCategory, grouped, filters, now, Scope.NO_CATEGORY, null))
                 .groupBy(grouped.get("category"));
         Map<Category, Long> counts = new EnumMap<>(Category.class);
         long all = 0;
@@ -89,14 +107,37 @@ public class ItemSearchService {
             CriteriaQuery<Object[]> perSub = cb.createQuery(Object[].class);
             Root<Item> bySub = perSub.from(Item.class);
             perSub.multiselect(bySub.get("subcategoryId"), cb.count(bySub))
-                    .where(cb.and(predicates(cb, bySub, filters, now, Scope.NO_SUBCATEGORY)), cb.isNotNull(bySub.get("subcategoryId")))
+                    .where(cb.and(predicates(cb, perSub, bySub, filters, now, Scope.NO_SUBCATEGORY, null)), cb.isNotNull(bySub.get("subcategoryId")))
                     .groupBy(bySub.get("subcategoryId"));
             for (Object[] row : entityManager.createQuery(perSub).getResultList()) {
                 subCounts.put((Integer) row[0], (Long) row[1]);
             }
         }
+        Map<String, Map<String, Long>> attributeCounts = new LinkedHashMap<>();
+        countKeys.forEach(key -> attributeCounts.put(key, new LinkedHashMap<>()));
+        Set<String> filtered = new HashSet<>();
+        filters.attributes().forEach(f -> filtered.add(f.key()));
+        // keys without a filter of their own: one query; each filtered key: a query without its own filter
+        List<String> plain = countKeys.stream().filter(key -> !filtered.contains(key)).toList();
+        if (!plain.isEmpty()) {
+            countValues(cb, filters, now, plain, null, attributeCounts);
+        }
+        countKeys.stream().filter(filtered::contains).forEach(key -> countValues(cb, filters, now, List.of(key), key, attributeCounts));
         int totalPages = (int) Math.ceil(total / (double) safeSize);
-        return new Page(items, total, safePage, safeSize, totalPages, counts, all, subCounts);
+        return new Page(items, total, safePage, safeSize, totalPages, counts, all, subCounts, attributeCounts);
+    }
+
+    private void countValues(CriteriaBuilder cb, Filters filters, LocalDateTime now, List<String> keys, String skip,
+                             Map<String, Map<String, Long>> into) {
+        CriteriaQuery<Object[]> query = cb.createQuery(Object[].class);
+        Root<Item> item = query.from(Item.class);
+        Join<Item, ItemAttribute> attribute = item.join("attributeValues");
+        query.multiselect(attribute.get("attrKey"), attribute.get("value"), cb.count(item))
+                .where(cb.and(predicates(cb, query, item, filters, now, Scope.ALL, skip)), attribute.get("attrKey").in(keys))
+                .groupBy(attribute.get("attrKey"), attribute.get("value"));
+        for (Object[] row : entityManager.createQuery(query).getResultList()) {
+            into.get((String) row[0]).put((String) row[1], (Long) row[2]);
+        }
     }
 
     public record CountyCount(String county, long items) {
@@ -114,7 +155,9 @@ public class ItemSearchService {
         return Counties.ALL.stream().map(county -> new CountyCount(county, counts.getOrDefault(county, 0L))).toList();
     }
 
-    private Predicate[] predicates(CriteriaBuilder cb, Root<Item> item, Filters filters, LocalDateTime now, Scope scope) {
+    // skipAttribute: the characteristic whose own filter is left out (for its counts); null = none
+    private Predicate[] predicates(CriteriaBuilder cb, AbstractQuery<?> query, Root<Item> item, Filters filters, LocalDateTime now,
+                                   Scope scope, String skipAttribute) {
         List<Predicate> list = new ArrayList<>();
         list.add(cb.isTrue(item.get("active")));
         if (filters.q() != null && !filters.q().isBlank()) {
@@ -128,6 +171,27 @@ public class ItemSearchService {
         }
         if (scope == Scope.ALL && filters.subcategoryIds() != null && !filters.subcategoryIds().isEmpty()) {
             list.add(item.get("subcategoryId").in(filters.subcategoryIds()));
+        }
+        for (AttributeFilter filter : filters.attributes() == null ? List.<AttributeFilter>of() : filters.attributes()) {
+            if (filter.key().equals(skipAttribute)) {
+                continue;
+            }
+            Subquery<Integer> exists = query.subquery(Integer.class);
+            Root<Item> same = exists.correlate(item);
+            Join<Item, ItemAttribute> attribute = same.join("attributeValues");
+            List<Predicate> match = new ArrayList<>();
+            match.add(cb.equal(attribute.get("attrKey"), filter.key()));
+            if (filter.values() != null && !filter.values().isEmpty()) {
+                match.add(attribute.get("value").in(filter.values()));
+            }
+            if (filter.min() != null) {
+                match.add(cb.greaterThanOrEqualTo(attribute.get("num"), filter.min()));
+            }
+            if (filter.max() != null) {
+                match.add(cb.lessThanOrEqualTo(attribute.get("num"), filter.max()));
+            }
+            exists.select(cb.literal(1)).where(match.toArray(Predicate[]::new));
+            list.add(cb.exists(exists));
         }
         if (filters.county() != null && !filters.county().isBlank()) {
             list.add(cb.equal(item.get("county"), Counties.canonical(filters.county())));

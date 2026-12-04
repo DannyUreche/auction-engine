@@ -14,7 +14,7 @@ import {
   uploadItemImage,
 } from '../api.js'
 import { useAuth } from '../auth.jsx'
-import { findCategory, locateSubcategory, useCategories, useCategoryTree } from '../categories.js'
+import { attributeText, findCategory, locateSubcategory, useAttributes, useCategories, useCategoryTree } from '../categories.js'
 import Countdown, { CountdownTiles, useNow } from '../components/Countdown.jsx'
 import { useWallet } from '../wallet.js'
 import EditItemForm from '../components/EditItemForm.jsx'
@@ -64,6 +64,9 @@ export default function ItemDetail() {
     const preview = location.state?.preview
     return preview && String(preview.id) === String(id) ? preview : null
   })
+  // hooks run on every render, also while the item loads: the characteristics of its group / subcategory
+  const itemPlace = locateSubcategory(tree, item?.subcategoryId)
+  const definitions = useAttributes((itemPlace?.leaf ?? itemPlace?.group)?.slug)
   const [bids, setBids] = useState([])
   const [error, setError] = useState('')
 
@@ -271,6 +274,11 @@ export default function ItemDetail() {
                   </span>
                 }
               />
+              {definitions
+                .filter((d) => item.attributes?.[d.key])
+                .map((d) => (
+                  <Detail key={d.key} label={d.label} value={attributeText(d, item.attributes[d.key])} />
+                ))}
               <Detail label="Livrare" value={<span className="flex items-center gap-1.5">{item.county && <><Icon name="pin" size={16} /> jud. {item.county} · </>}{deliveryLabel(item.delivery)}</span>} />
               <Detail label={t('Pret de pornire')} value={formatPrice(item.startPrice)} />
               <Detail label={item.active ? 'Se termina' : 'S-a terminat'} value={formatDate(item.endTime)} />

@@ -69,6 +69,10 @@ public class TaxonomyService {
                         .toList())).toList();
     }
 
+    public Optional<Subcategory> byId(Integer id) {
+        return id == null ? Optional.empty() : all().stream().filter(s -> s.getId().equals(id)).findFirst();
+    }
+
     public Optional<Subcategory> bySlug(String slug) {
         return all().stream().filter(s -> s.getSlug().equals(slug)).findFirst();
     }
@@ -136,6 +140,7 @@ public class TaxonomyService {
     }
 
     @EventListener(ApplicationReadyEvent.class)
+    @org.springframework.core.annotation.Order(1) // before AttributeService places the characteristics
     public void backfillAtStartup() {
         try {
             // called from inside the class, so @Transactional on backfill() would not apply

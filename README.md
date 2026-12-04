@@ -28,8 +28,8 @@ the winner and open the order; buyers and sellers hear about everything in the a
 
 | | |
 |---|---|
-| **185** REST endpoints, all documented in Swagger | **53** Flyway database migrations |
-| **195** backend integration tests on a real PostgreSQL | **53** frontend unit tests + **9** browser tests (Playwright) |
+| **186** REST endpoints, all documented in Swagger | **54** Flyway database migrations |
+| **200** backend integration tests on a real PostgreSQL | **53** frontend unit tests + **9** browser tests (Playwright) |
 | **0** chart, animation or 3D libraries: plain SVG, CSS and canvas | Security scan (OWASP ZAP), CodeQL and Lighthouse on every push |
 
 ## Screenshots
@@ -202,7 +202,7 @@ src/main/java/.../auction_engine
   service/           business logic: bids, wallet, orders, campaigns, feed, moderation...
   entity/ repository/ JPA model and queries
   config/            security, CSP, OpenAPI
-src/main/resources/db/migration   Flyway migrations V1..V53
+src/main/resources/db/migration   Flyway migrations V1..V54
 src/test/java/                     integration tests (real PostgreSQL)
 frontend/src/
   pages/             one file per route

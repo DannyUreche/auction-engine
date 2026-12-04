@@ -74,6 +74,14 @@ public class Item {
     @Column(name = "subcategory_id")
     private Integer subcategoryId;
 
+    // Characteristics (item_attributes, V54), checked against the subcategory by AttributeService.
+    // In JSON as "attributes": {key: value}
+    @JsonIgnore
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "item_attributes", joinColumns = @JoinColumn(name = "item_id"))
+    @Fetch(FetchMode.SUBSELECT)
+    private List<ItemAttribute> attributeValues = new ArrayList<>();
+
     // Pret optional "Cumpara acum" (null = obiectul se vinde doar prin licitatie)
     @Column(name = "buy_now_price")
     private BigDecimal buyNowPrice;
@@ -152,6 +160,13 @@ public class Item {
     // Poza principala (cea de pe card); null daca obiectul nu are poze
     public String getImageUrl() {
         return imageFilenames.isEmpty() ? null : "/api/images/" + imageFilenames.getFirst();
+    }
+
+    // {"memorie": "128 GB", "stare": "Ca nou"}, in the order they were saved
+    public java.util.Map<String, String> getAttributes() {
+        java.util.Map<String, String> map = new java.util.LinkedHashMap<>();
+        attributeValues.forEach(attribute -> map.put(attribute.getAttrKey(), attribute.getValue()));
+        return map;
     }
 
     // Cea mai mica oferta acceptata acum (pretul curent + pasul minim) - afisata in interfata

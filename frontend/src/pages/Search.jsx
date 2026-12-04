@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, formatPrice } from '../api.js'
 import { useAuth } from '../auth.jsx'
-import { findCategory, groupCount, locateSubcategory, useCategories, useCategoryTree } from '../categories.js'
+import { attributeText, findCategory, groupCount, locateSubcategory, useAttributes, useCategories, useCategoryTree } from '../categories.js'
 import { CategoryMegaMenu, CategoryTrail, useDismiss } from '../components/CategoryMenu.jsx'
 import { COUNTIES } from '../counties.js'
 import { convert, formatAmount, parseAmount, useFx } from '../fx.js'
@@ -31,7 +31,8 @@ const EMPTY = { q: '', cat: '', sub: '', min: '', max: '', type: '', county: '',
 
 // /cauta: marketplace-style search - categories menu and search bar on top, list / grid, sorting and the
 // currency of the prices above the results, and the filters always on the right ("Filtrat dupa" chips, price
-// range in the chosen currency, category -> group -> subcategory, auction types (several at once), county). Prices are stored in RON; the page converts the price range
+// range in the chosen currency, category -> group -> subcategory, auction types (several at once), county, and the
+// characteristics of the chosen group / subcategory: a.<key>=v1,v2 for lists, a.<key>.min / .max for numbers). Prices are stored in RON; the page converts the price range
 // to RON for the server and shows "≈" amounts in the chosen currency (rates from /api/fx). The filters live in the URL.
 export default function Search() {
   const [params, setParams] = useSearchParams()
@@ -41,6 +42,7 @@ export default function Search() {
   const fx = useFx()
   const home = marketOf(user?.country ?? detectCountry()).currency
   const [filters, setFilters] = useState(() => ({ ...EMPTY, ...Object.fromEntries(params) }))
+  const definitions = useAttributes(filters.sub || null)
   const [draft, setDraft] = useState(filters.q)
   const [result, setResult] = useState(null)
   const [items, setItems] = useState([])
@@ -69,7 +71,10 @@ export default function Search() {
     const p = new URLSearchParams({ size: PAGE_SIZE, sort: filters.sort })
     if (filters.q.trim()) p.set('q', filters.q.trim())
     if (filters.cat) p.set('cat', filters.cat)
-    if (filters.sub) p.set('sub', filters.sub)
+    if (filters.sub) {
+      p.set('sub', filters.sub)
+      for (const [key, value] of Object.entries(filters)) if (key.startsWith('a.') && value) p.set(key, value)
+    }
     if (filters.type) p.set('type', filters.type)
     if (filters.county) p.set('county', filters.county)
     const min = parseAmount(filters.min)
@@ -108,13 +113,29 @@ export default function Search() {
   }
 
   const set = (patch) => setFilters((f) => ({ ...f, ...patch }))
-  const pickCategory = (cat, sub = '') => set({ cat, sub })
+  // another category / subcategory: its characteristics differ, so their filters go
+  const pickCategory = (cat, sub = '') =>
+    setFilters((f) => ({ ...Object.fromEntries(Object.entries(f).filter(([key]) => !key.startsWith('a.'))), cat, sub }))
   const place = locateSubcategory(tree, filters.sub)
   const types = filters.type ? filters.type.split(',') : []
   const chips = [
     filters.q && { label: `„${filters.q}”`, clear: () => (setDraft(''), set({ q: '' })) },
     filters.cat && { label: findCategory(categories, filters.cat).label, clear: () => set({ cat: '', sub: '' }) },
-    place && { label: (place.leaf ?? place.group).name, clear: () => set({ sub: '' }) },
+    place && { label: (place.leaf ?? place.group).name, clear: () => pickCategory(filters.cat) },
+    ...definitions.flatMap((d) => {
+      if (d.kind === 'SELECT') {
+        const chosen = filters[`a.${d.key}`] ? filters[`a.${d.key}`].split(',') : []
+        return chosen.map((value) => ({
+          label: `${d.label}: ${value}`,
+          clear: () => set({ [`a.${d.key}`]: chosen.filter((v) => v !== value).join(',') }),
+        }))
+      }
+      const from = filters[`a.${d.key}.min`]
+      const to = filters[`a.${d.key}.max`]
+      return from || to
+        ? [{ label: `${d.label}: ${from || '…'} - ${to || '…'}${d.unit ? ` ${d.unit}` : ''}`, clear: () => set({ [`a.${d.key}.min`]: '', [`a.${d.key}.max`]: '' }) }]
+        : []
+    }),
     (filters.min || filters.max) && {
       label: `${filters.min || '0'} - ${filters.max || '∞'} ${cur}`,
       clear: () => set({ min: '', max: '' }),
@@ -224,6 +245,8 @@ export default function Search() {
           place={place}
           pickCategory={pickCategory}
           types={types}
+          definitions={definitions}
+          attributeCounts={result?.attributeCounts ?? {}}
           counts={result?.categoryCounts ?? {}}
           subCounts={result?.subcategoryCounts ?? {}}
         />
@@ -427,7 +450,7 @@ function CurrencyPicker({ home, value, rates, onChange }) {
 }
 
 // Right column: what is filtered (removable chips) and the filters themselves; sticky while the results scroll
-function FilterPanel({ chips, onReset, filters, set, cur, categories, tree, place, pickCategory, types, counts, subCounts }) {
+function FilterPanel({ chips, onReset, filters, set, cur, categories, tree, place, pickCategory, types, definitions, attributeCounts, counts, subCounts }) {
   const branch = tree.find((c) => c.code === filters.cat)
   const openGroup = place?.group
   return (
@@ -557,6 +580,12 @@ function FilterPanel({ chips, onReset, filters, set, cur, categories, tree, plac
         </div>
       </Section>
 
+      {definitions
+        .filter((d) => d.kind !== 'TEXT')
+        .map((d) => (
+          <AttributeFilter key={d.key} definition={d} filters={filters} set={set} counts={attributeCounts[d.key] ?? {}} />
+        ))}
+
       <Section title="Judet">
         <select
           value={filters.county}
@@ -573,6 +602,62 @@ function FilterPanel({ chips, onReset, filters, set, cur, categories, tree, plac
         </select>
       </Section>
     </aside>
+  )
+}
+
+// One characteristic of the chosen group / subcategory: checkboxes with counts (lists; values without listings
+// stay hidden behind "Arata toate") or a from-to range (numbers, in the characteristic's unit)
+function AttributeFilter({ definition, filters, set, counts }) {
+  const [all, setAll] = useState(false)
+  const name = `a.${definition.key}`
+  if (definition.kind === 'NUMBER') {
+    const input =
+      'rounded-xl border-0 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none'
+    return (
+      <Section title={definition.unit ? `${definition.label} (${definition.unit})` : definition.label}>
+        <div className="grid grid-cols-2 gap-2">
+          <input
+            value={filters[`${name}.min`] ?? ''}
+            onChange={(event) => set({ [`${name}.min`]: event.target.value })}
+            inputMode="decimal"
+            placeholder="de la"
+            aria-label={`${definition.label} minim`}
+            className={input}
+          />
+          <input
+            value={filters[`${name}.max`] ?? ''}
+            onChange={(event) => set({ [`${name}.max`]: event.target.value })}
+            inputMode="decimal"
+            placeholder="pana la"
+            aria-label={`${definition.label} maxim`}
+            className={input}
+          />
+        </div>
+      </Section>
+    )
+  }
+  const chosen = filters[name] ? filters[name].split(',') : []
+  const toggle = (value) => set({ [name]: (chosen.includes(value) ? chosen.filter((v) => v !== value) : [...chosen, value]).join(',') })
+  const withListings = definition.options.filter((value) => (counts[value] ?? 0) > 0 || chosen.includes(value))
+  const shown = all ? definition.options : withListings
+  return (
+    <Section title={definition.label}>
+      <div className="space-y-1">
+        {shown.map((value) => (
+          <label key={value} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1 text-sm text-slate-700 hover:bg-slate-50">
+            <input type="checkbox" checked={chosen.includes(value)} onChange={() => toggle(value)} className="h-4 w-4 accent-indigo-600" />
+            <span className="flex-1">{attributeText(definition, value)}</span>
+            <span className="text-xs text-slate-500">{counts[value] ?? 0}</span>
+          </label>
+        ))}
+        {shown.length === 0 && <p className="px-1 text-sm text-slate-600">Niciun anunt nu are inca aceasta caracteristica</p>}
+        {withListings.length < definition.options.length && (
+          <button type="button" onClick={() => setAll((v) => !v)} className="px-1 pt-1 text-sm font-semibold text-indigo-700 hover:underline">
+            {all ? 'Arata doar cele cu anunturi' : `Arata toate (${definition.options.length})`}
+          </button>
+        )}
+      </div>
+    </Section>
   )
 }
 

@@ -330,3 +330,9 @@ GET {{baseUrl}}/api/categories/tree
 
 ### Search inside a group or subcategory (slug from the tree), several auction types at once
 GET {{baseUrl}}/api/items/search?sub=telefoane-mobile&type=buy,today&sort=price-asc
+
+### Characteristics of a group / subcategory (sell form fields and search filters)
+GET {{baseUrl}}/api/categories/attributes?sub=telefoane-mobile
+
+### Search by characteristics: lists a.<key>=v1,v2, numbers a.<key>.min / a.<key>.max
+GET {{baseUrl}}/api/items/search?sub=autoturisme&a.marca=Dacia,Skoda&a.an.min=2015&a.rulaj.max=150000

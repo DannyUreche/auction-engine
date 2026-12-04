@@ -3,6 +3,7 @@ import { api } from '../api.js'
 import { useCategories } from '../categories.js'
 import CategoryPicker from './CategoryPicker.jsx'
 import SubcategoryFields from './SubcategoryFields.jsx'
+import AttributeFields from './AttributeFields.jsx'
 import { Alert, Button, Card, Field, Input, Textarea } from './ui.jsx'
 import LocationFields from './LocationFields.jsx'
 
@@ -15,6 +16,7 @@ export default function EditItemForm({ item, onSaved, onCancel }) {
     description: item.description ?? '',
     category: item.category,
     subcategoryId: item.subcategoryId ?? '',
+    attributes: item.attributes ?? {},
     startPrice: String(item.startPrice),
     buyNowPrice: item.buyNowPrice != null ? String(item.buyNowPrice) : '',
     county: item.county ?? '',
@@ -37,6 +39,7 @@ export default function EditItemForm({ item, onSaved, onCancel }) {
           description: form.description,
           category: form.category,
           subcategoryId: form.subcategoryId === '' ? null : form.subcategoryId,
+          attributes: form.subcategoryId === '' ? {} : form.attributes,
           startPrice: Number(form.startPrice),
           buyNowPrice: form.buyNowPrice ? Number(form.buyNowPrice) : null,
           county: form.county || null,
@@ -70,10 +73,12 @@ export default function EditItemForm({ item, onSaved, onCancel }) {
 
         <div>
           <span className="mb-1.5 block text-sm font-medium text-slate-700">Categorie</span>
-          <CategoryPicker categories={categories} value={form.category} onChange={(category) => setForm({ ...form, category, subcategoryId: category === form.category ? form.subcategoryId : '' })} />
+          <CategoryPicker categories={categories} value={form.category} onChange={(category) => setForm({ ...form, category, subcategoryId: category === form.category ? form.subcategoryId : '', attributes: category === form.category ? form.attributes : {} })} />
         </div>
 
         <SubcategoryFields category={form.category} value={form.subcategoryId} onChange={(subcategoryId) => setForm({ ...form, subcategoryId })} />
+
+        <AttributeFields subcategoryId={form.subcategoryId} values={form.attributes} onChange={(attributes) => setForm((current) => ({ ...current, attributes }))} />
 
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Pret de pornire (RON)">

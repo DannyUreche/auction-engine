@@ -6,6 +6,7 @@ import { api, MAX_IMAGES, uploadItemImage } from '../api.js'
 import { useCategories } from '../categories.js'
 import CategoryPicker from '../components/CategoryPicker.jsx'
 import SubcategoryFields from '../components/SubcategoryFields.jsx'
+import AttributeFields from '../components/AttributeFields.jsx'
 import { Icon } from '../components/icons.jsx'
 import AiAssistant from '../components/AiAssistant.jsx'
 import LocationFields from '../components/LocationFields.jsx'
@@ -30,6 +31,7 @@ export default function NewItem() {
     description: '',
     category: '',
     subcategoryId: '',
+    attributes: {},
     startPrice: '',
     buyNowPrice: '',
     durationInMinutes: '60',
@@ -63,6 +65,8 @@ export default function NewItem() {
           description: form.description,
           category: form.category,
           subcategoryId: form.subcategoryId === '' ? null : form.subcategoryId,
+          // none filled in = the server guesses them from the name and description
+          attributes: form.subcategoryId !== '' && Object.values(form.attributes).some((v) => v !== '') ? form.attributes : null,
           startPrice: Number(form.startPrice),
           // Optional: gol = fara "Cumpara acum"
           buyNowPrice: !dutch && form.buyNowPrice ? Number(form.buyNowPrice) : null,
@@ -160,10 +164,12 @@ export default function NewItem() {
 
           <div>
             <span className="mb-1.5 block text-sm font-medium text-slate-700">Categorie</span>
-            <CategoryPicker categories={categories} value={form.category} onChange={(category) => setForm({ ...form, category, subcategoryId: category === form.category ? form.subcategoryId : '' })} />
+            <CategoryPicker categories={categories} value={form.category} onChange={(category) => setForm({ ...form, category, subcategoryId: category === form.category ? form.subcategoryId : '', attributes: category === form.category ? form.attributes : {} })} />
           </div>
 
           <SubcategoryFields category={form.category} value={form.subcategoryId} onChange={(subcategoryId) => setForm({ ...form, subcategoryId })} />
+
+          <AttributeFields subcategoryId={form.subcategoryId} values={form.attributes} onChange={(attributes) => setForm((current) => ({ ...current, attributes }))} />
 
           <div>
             <span className="mb-1.5 block text-sm font-medium text-slate-700">Tip licitatie</span>

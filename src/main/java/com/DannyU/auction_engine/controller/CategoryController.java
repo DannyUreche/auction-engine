@@ -18,6 +18,7 @@ import java.util.List;
 public class CategoryController {
 
     private final TaxonomyService taxonomyService;
+    private final com.DannyU.auction_engine.service.AttributeService attributeService;
 
     @io.swagger.v3.oas.annotations.Operation(summary = "Toate categoriile")
     @GetMapping
@@ -32,6 +33,13 @@ public class CategoryController {
     @GetMapping("/tree")
     public List<TaxonomyService.CategoryNode> tree() {
         return taxonomyService.tree();
+    }
+
+    // The characteristics of a group or subcategory (its group's too): fields of the sell form and search filters
+    @io.swagger.v3.oas.annotations.Operation(summary = "Caracteristicile unei grupe sau subcategorii")
+    @GetMapping("/attributes")
+    public List<com.DannyU.auction_engine.service.AttributeService.AttributeDto> attributes(@org.springframework.web.bind.annotation.RequestParam String sub) {
+        return attributeService.describe(sub);
     }
 
     public record CategoryDto(String code, String label, String icon) {

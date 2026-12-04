@@ -81,3 +81,37 @@ export function locateSubcategory(tree, key) {
 export function groupCount(group, counts) {
   return (counts?.[group.id] ?? 0) + group.children.reduce((sum, leaf) => sum + (counts?.[leaf.id] ?? 0), 0)
 }
+
+// The characteristics of a group or subcategory (GET /api/categories/attributes), cached per slug:
+// [{ key, label, kind: SELECT|NUMBER|TEXT, unit, min, max, options }]
+const attributeCache = new Map()
+
+export function useAttributes(slug) {
+  const [state, setState] = useState({ slug: null, list: [] })
+  useEffect(() => {
+    if (!slug) return
+    let active = true
+    if (!attributeCache.has(slug)) {
+      attributeCache.set(
+        slug,
+        api(`/categories/attributes?sub=${encodeURIComponent(slug)}`, { auth: false }).catch((err) => {
+          attributeCache.delete(slug)
+          throw err
+        }),
+      )
+    }
+    attributeCache
+      .get(slug)
+      .then((list) => active && setState({ slug, list }))
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [slug])
+  return slug && state.slug === slug ? state.list : []
+}
+
+// "2018" + "km" -> "2018 km"; list values as they are
+export function attributeText(definition, value) {
+  return definition?.unit ? `${value} ${definition.unit}` : value
+}

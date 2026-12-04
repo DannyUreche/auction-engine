@@ -11,6 +11,7 @@ import com.DannyU.auction_engine.entity.Category;
 import com.DannyU.auction_engine.entity.Counties;
 import com.DannyU.auction_engine.entity.Delivery;
 import com.DannyU.auction_engine.service.AlertService;
+import com.DannyU.auction_engine.service.AttributeService;
 import com.DannyU.auction_engine.service.FeaturedService;
 import com.DannyU.auction_engine.service.PriceEstimateService;
 import com.DannyU.auction_engine.service.BidService;
@@ -52,6 +53,7 @@ public class ItemController {
     private final com.DannyU.auction_engine.service.PricePredictionService pricePredictionService;
     private final com.DannyU.auction_engine.service.CampaignService campaignService;
     private final com.DannyU.auction_engine.service.TaxonomyService taxonomyService;
+    private final AttributeService attributeService;
 
     // "Cumpara acum": utilizatorul logat plateste pretul fix si castiga imediat
     @io.swagger.v3.oas.annotations.Operation(summary = "Cumpara acum (sau la pretul curent, la licitatia olandeza)")
@@ -148,8 +150,12 @@ public class ItemController {
 
     // Search with filters and pages, done on the server (the home page list). Public.
     // sub: subcategory slug (a group includes its subcategories); type: one or more of buy | dutch | today | soon,
-    // comma separated; sort: ending (default) | price-asc | price-desc | newest | oldest
-    @io.swagger.v3.oas.annotations.Operation(summary = "Cautare cu filtre, sortare si pagini")
+    // comma separated; sort: ending (default) | price-asc | price-desc | newest | oldest.
+    // With sub, the characteristics of that group / subcategory filter too: a.<key>=v1,v2 (any of the values) for list
+    // characteristics, a.<key>.min / a.<key>.max for numbers; unknown keys and values are ignored.
+    @io.swagger.v3.oas.annotations.Operation(summary = "Cautare cu filtre, sortare si pagini",
+            description = "Cu `sub`, si dupa caracteristici: `a.<cheie>=v1,v2` (liste) si `a.<cheie>.min` / `a.<cheie>.max` (numere), "
+                    + "cheile din GET /api/categories/attributes. Raspunsul are atunci `attributeCounts` (cate anunturi are fiecare valoare).")
     @GetMapping("/search")
     public ItemSearchService.Page search(@RequestParam(required = false) String q,
                                          @RequestParam(required = false) String cat,
@@ -160,7 +166,9 @@ public class ItemController {
                                          @RequestParam(required = false) String type,
                                          @RequestParam(required = false) String sort,
                                          @RequestParam(defaultValue = "0") int page,
-                                         @RequestParam(defaultValue = "12") int size) {
+                                         @RequestParam(defaultValue = "12") int size,
+                                         @io.swagger.v3.oas.annotations.Parameter(hidden = true)
+                                         @RequestParam java.util.Map<String, String> params) {
         Category category = null;
         if (cat != null && !cat.isBlank()) {
             try {
@@ -170,14 +178,42 @@ public class ItemController {
             }
         }
         java.util.Set<Integer> subIds = null;
+        List<ItemSearchService.AttributeFilter> attributes = new java.util.ArrayList<>();
+        List<String> countKeys = new java.util.ArrayList<>();
         if (sub != null && !sub.isBlank()) {
             var node = taxonomyService.bySlug(sub).orElseThrow(() -> new IllegalArgumentException("Subcategorie necunoscuta: " + sub));
             if (category == null) {
                 category = node.getCategory();
             }
             subIds = taxonomyService.withDescendants(sub);
+            for (AttributeService.Definition definition : attributeService.forSlug(sub)) {
+                if (definition.kind() == AttributeService.Kind.SELECT) {
+                    countKeys.add(definition.key());
+                    String chosen = params.get("a." + definition.key());
+                    java.util.Set<String> values = new java.util.LinkedHashSet<>();
+                    if (chosen != null) {
+                        for (String value : chosen.split(",")) {
+                            definition.option(value).ifPresent(values::add);
+                        }
+                    }
+                    if (!values.isEmpty()) {
+                        attributes.add(new ItemSearchService.AttributeFilter(definition.key(), values, null, null));
+                    }
+                } else if (definition.kind() == AttributeService.Kind.NUMBER) {
+                    BigDecimal from = number(params.get("a." + definition.key() + ".min"));
+                    BigDecimal to = number(params.get("a." + definition.key() + ".max"));
+                    if (from != null || to != null) {
+                        attributes.add(new ItemSearchService.AttributeFilter(definition.key(), null, from, to));
+                    }
+                }
+            }
         }
-        return itemSearchService.search(new ItemSearchService.Filters(q, category, subIds, county, min, max, type, sort), page, size);
+        return itemSearchService.search(new ItemSearchService.Filters(q, category, subIds, county, min, max, type, sort, attributes),
+                page, size, countKeys);
+    }
+
+    private static BigDecimal number(String raw) {
+        return raw == null || raw.isBlank() ? null : AttributeService.parseNumber(raw);
     }
 
     // What similar items sold for (public); 204 when there are not enough sales to compare
@@ -279,6 +315,7 @@ public class ItemController {
         // The category is optional: "Diverse" by default
         newItem.setCategory(request.getCategory() != null ? request.getCategory() : Category.DIVERSE);
         newItem.setSubcategoryId(subcategoryFor(newItem.getCategory(), request.getSubcategoryId(), request.getName()));
+        newItem.setAttributeValues(new java.util.ArrayList<>(attributesFor(newItem, request.getAttributes(), null)));
         newItem.setCounty(Counties.canonical(request.getCounty()));
         newItem.setDelivery(request.getDelivery() != null ? request.getDelivery() : Delivery.BOTH);
 
@@ -351,6 +388,9 @@ public class ItemController {
         item.setDescription(request.getDescription());
         item.setCategory(request.getCategory() != null ? request.getCategory() : Category.DIVERSE);
         item.setSubcategoryId(subcategoryFor(item.getCategory(), request.getSubcategoryId(), request.getName()));
+        List<com.DannyU.auction_engine.entity.ItemAttribute> attributes = attributesFor(item, request.getAttributes(), item.getAttributeValues());
+        item.getAttributeValues().clear();
+        item.getAttributeValues().addAll(attributes);
         item.setCounty(Counties.canonical(request.getCounty()));
         item.setDelivery(request.getDelivery() != null ? request.getDelivery() : Delivery.BOTH);
         item.setStartPrice(request.getStartPrice());
@@ -359,6 +399,18 @@ public class ItemController {
         item.setAiChecked(false); // the edited text is checked again
         item.setBuyNowPrice(request.getBuyNowPrice());
         return itemRepository.save(item);
+    }
+
+    // What the seller filled in (checked); none at all: on create a guess from the name and description, on edit the
+    // characteristics the listing had that still fit its (maybe new) subcategory
+    private List<com.DannyU.auction_engine.entity.ItemAttribute> attributesFor(Item item, java.util.Map<String, String> input,
+                                                                             List<com.DannyU.auction_engine.entity.ItemAttribute> current) {
+        if (input != null) {
+            return attributeService.check(item.getSubcategoryId(), input);
+        }
+        return current == null
+                ? attributeService.guess(item.getSubcategoryId(), item.getName(), item.getDescription())
+                : List.copyOf(attributeService.keepValid(item.getSubcategoryId(), current));
     }
 
     // The chosen subcategory (checked against the category) or, when none was chosen, a guess from the name
@@ -390,6 +442,10 @@ public class ItemController {
 
         // Optional: a subcategory id from GET /api/categories/tree, of the same category
         private Integer subcategoryId;
+
+        // Optional characteristics {key: value} from GET /api/categories/attributes; missing = keep the current ones
+        @io.swagger.v3.oas.annotations.media.Schema(example = "{\"stare\": \"Folosit\"}")
+        private java.util.Map<String, String> attributes;
 
         @Positive(message = "Pretul \"Cumpara acum\" trebuie sa fie mai mare decat 0!")
         @Digits(integer = 8, fraction = 2, message = "Pretul poate avea maxim 8 cifre si 2 zecimale!")
@@ -427,6 +483,10 @@ public class ItemController {
 
         // Optional: a subcategory id from GET /api/categories/tree, of the same category; missing = guessed from the name
         private Integer subcategoryId;
+
+        // Optional characteristics {key: value} from GET /api/categories/attributes; missing = guessed from the text
+        @io.swagger.v3.oas.annotations.media.Schema(example = "{\"memorie\": \"128 GB\", \"stare\": \"Ca nou\"}")
+        private java.util.Map<String, String> attributes;
 
         // Optional: cine plateste acest pret castiga imediat
         @Positive(message = "Pretul \"Cumpara acum\" trebuie sa fie mai mare decat 0!")
