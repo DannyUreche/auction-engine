@@ -10,8 +10,8 @@ try {
 try {
   var perf = localStorage.getItem('perf')
   var nav = navigator
-  var weak = (nav.deviceMemory && nav.deviceMemory <= 4) || (nav.hardwareConcurrency && nav.hardwareConcurrency <= 4)
+  var weak = (nav.deviceMemory && nav.deviceMemory <= 2) || (nav.hardwareConcurrency && nav.hardwareConcurrency <= 2)
     || (nav.connection && nav.connection.saveData) || matchMedia('(prefers-reduced-motion: reduce)').matches
-  var auto = perf && perf.indexOf('auto-lite:') === 0 && Date.now() - Number(perf.slice(10)) < 7 * 86400000
+  var auto = perf && perf.indexOf('slow:') === 0 && Date.now() - Number(perf.slice(5)) < 7 * 86400000
   if (perf === 'lite' || auto || (perf !== 'full' && weak)) document.documentElement.classList.add('lite')
 } catch (e) {}

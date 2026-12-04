@@ -17,6 +17,7 @@ function fakeBrowser() {
   vi.stubGlobal('localStorage', {
     getItem: (key) => (store.has(key) ? store.get(key) : null),
     setItem: (key, value) => store.set(key, String(value)),
+    removeItem: (key) => store.delete(key),
   })
   vi.stubGlobal('window', {
     matchMedia: () => ({ matches: false }),
@@ -63,7 +64,38 @@ describe('economy mode (perf.js)', () => {
     await vi.runAllTimersAsync()
 
     expect(isLite()).toBe(true)
-    expect(browser.store.get('perf')).toMatch(/^auto-lite:\d+$/)
+    expect(browser.store.get('perf')).toMatch(/^slow:\d+$/)
+  })
+
+  it('is not fooled by a few long frames while the page loads', async () => {
+    vi.useFakeTimers()
+    let now = 0
+    let frame = 0
+    vi.stubGlobal('performance', { now: () => now })
+    // a normal laptop: 60 frames per second, but every 10th frame takes 400 ms (images decoding, a chunk loading)
+    vi.stubGlobal('requestAnimationFrame', (callback) => setTimeout(() => callback((now += ++frame % 10 ? 16.7 : 400)), 0))
+    const { isLite, watchFrameRate } = await import('../perf.js')
+
+    watchFrameRate()
+    await vi.runAllTimersAsync()
+
+    expect(isLite()).toBe(false)
+    expect(browser.store.has('perf')).toBe(false)
+  })
+
+  it('forgets the marker of the first, too eager version', async () => {
+    browser.store.set('perf', 'auto-lite:1796424782499')
+    vi.useFakeTimers()
+    let now = 0
+    vi.stubGlobal('performance', { now: () => now })
+    vi.stubGlobal('requestAnimationFrame', (callback) => setTimeout(() => callback((now += 16.7)), 0))
+    const { isLite, watchFrameRate } = await import('../perf.js')
+
+    watchFrameRate()
+    await vi.runAllTimersAsync()
+
+    expect(isLite()).toBe(false)
+    expect(browser.store.has('perf')).toBe(false)
   })
 
   it('leaves a user who chose the full mode alone', async () => {

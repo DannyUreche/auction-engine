@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
-// Economy mode ("lite"): public/theme.js decides it before the first paint (user choice, weak hardware, data
-// saver, reduced motion) and puts the class "lite" on <html>. Here: reading it, changing it from the footer, and a
+// Economy mode ("lite"): public/theme.js decides it before the first paint (user choice, very weak hardware - 2 GB
+// or 2 cores at most -, data saver, reduced motion) and puts the class "lite" on <html>. Here: reading it, changing it from the footer, and a
 // watchdog that measures the first seconds of the page and turns it on when the frames are too slow, so even a
 // weak phone that doesn't report its hardware stops spending its CPU on decoration.
 
@@ -56,41 +56,59 @@ export function ignoreAnimationEvents(element) {
   }
 }
 
-// After the page has loaded: count the frames for 2 s while the tab is visible. Under 24 per second the phone is
-// struggling, so economy mode turns on (remembered as "auto-lite:<time>", which theme.js applies on the next visits
-// for 7 days, then it is measured again). A user who chose full or lite is left alone.
+// Frame watchdog. A few seconds after the page has loaded it times the frames for 3 s while the tab is visible, and
+// does it again 4 s later. Only when the typical frame (the median, so a handful of long frames while images decode
+// or a chunk loads don't count) is slower than 24 per second both times is the device really struggling: economy
+// mode turns on, remembered as "slow:<time>", which theme.js applies on the next visits for 7 days (then it is
+// measured again). The first version averaged the frames right after the load and switched ordinary laptops to
+// economy mode, so its old marker "auto-lite:" is dropped. A user who chose full or lite is left alone.
+const SLOW_FRAME_MS = 1000 / 24
+
 export function watchFrameRate() {
-  if (typeof window === 'undefined' || isLite()) return
+  if (typeof window === 'undefined') return
   let saved = null
   try {
     saved = localStorage.getItem('perf')
+    if (saved?.startsWith('auto-lite:')) {
+      localStorage.removeItem('perf')
+      saved = null
+    }
   } catch {
     return
   }
-  if (saved === 'full' || saved === 'lite' || (saved?.startsWith('auto-lite:') && isLite())) return
+  if (isLite() || saved === 'full' || saved === 'lite') return
+  let slowRuns = 0
   const measure = () => {
-    if (document.visibilityState !== 'visible') return
-    let frames = 0
+    if (document.visibilityState !== 'visible' || isLite()) return
+    const gaps = []
+    let last = 0
     const start = performance.now()
     const tick = (now) => {
-      frames++
-      if (now - start < 2000) {
+      if (last) gaps.push(now - last)
+      last = now
+      if (now - start < 3000) {
         requestAnimationFrame(tick)
         return
       }
-      if (document.visibilityState !== 'visible') return
-      if ((frames * 1000) / (now - start) < 24) {
-        try {
-          localStorage.setItem('perf', `auto-lite:${Date.now()}`)
-        } catch {
-          // not remembered, but still on for this visit
-        }
-        apply(true)
+      // a hidden or covered window gets (almost) no frames: that says nothing about the device
+      if (document.visibilityState !== 'visible' || gaps.length < 20) return
+      gaps.sort((a, b) => a - b)
+      if (gaps[gaps.length >> 1] <= SLOW_FRAME_MS) return
+      slowRuns++
+      if (slowRuns < 2) {
+        setTimeout(measure, 4000)
+        return
       }
+      try {
+        localStorage.setItem('perf', `slow:${Date.now()}`)
+      } catch {
+        // not remembered, but still on for this visit
+      }
+      apply(true)
     }
     requestAnimationFrame(tick)
   }
-  const later = () => setTimeout(measure, 1500)
+  const later = () => setTimeout(measure, 3000)
   if (document.readyState === 'complete') later()
   else window.addEventListener('load', later, { once: true })
 }
