@@ -127,7 +127,13 @@ export default function NewItem() {
           <BrowserAiTools
             image={images[0]}
             onReplaceImage={(file) => setImages((current) => [file, ...current.slice(1)])}
-            onCategory={(category) => setForm((current) => ({ ...current, category, subcategoryId: category === current.category ? current.subcategoryId : '' }))}
+            onCategory={(category, subcategoryId) =>
+              setForm((current) => {
+                const same = category === current.category
+                // a guessed subcategory replaces the chosen one; characteristics are pruned by AttributeFields
+                return { ...current, category, subcategoryId: subcategoryId ?? (same ? current.subcategoryId : ''), attributes: same ? current.attributes : {} }
+              })
+            }
           />
 
           <AiAssistant

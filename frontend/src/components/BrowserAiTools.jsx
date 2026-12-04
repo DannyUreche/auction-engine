@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { findCategory, useCategories } from '../categories.js'
+import { findCategory, locateSubcategory, useCategories, useCategoryTree } from '../categories.js'
 import { CategoryIcon, Icon } from './icons.jsx'
 
 // Sell form: free AI tools that run in this browser (localAi.js) on the first photo - a "studio" photo without the
-// background and a category guess. Nothing is sent to a server; the models download once (a few MB) and stay cached.
+// background and a category guess (with the group / subcategory when the label is precise). Nothing is sent to a server; the models download once (a few MB) and stay cached.
 export default function BrowserAiTools({ image, onReplaceImage, onCategory }) {
   const categories = useCategories()
+  const tree = useCategoryTree()
   const [busy, setBusy] = useState(null) // 'background' | 'category'
   const [progress, setProgress] = useState(null)
   const [error, setError] = useState('')
@@ -58,8 +59,18 @@ export default function BrowserAiTools({ image, onReplaceImage, onCategory }) {
       const { guessCategory } = await import('../localAi.js')
       const ranking = await guessCategory(image, setProgress)
       setGuess(ranking.slice(0, 3))
-      if (ranking[0]?.score >= 0.5) onCategory(ranking[0].code)
+      if (ranking[0]?.score >= 0.5) choose(ranking[0])
     })
+
+  // The guessed group / subcategory of a category (slug from localAi.js -> the tree node), or null
+  const placeOf = ({ code, sub }) => {
+    const place = locateSubcategory(tree, sub)
+    return place?.category.code === code ? place : null
+  }
+  const choose = (option) => {
+    const place = placeOf(option)
+    onCategory(option.code, place ? (place.leaf ?? place.group).id : null)
+  }
 
   return (
     <div className="rounded-2xl bg-gradient-to-r from-sky-50 to-indigo-50 p-4 ring-1 ring-sky-200">
@@ -133,25 +144,28 @@ export default function BrowserAiTools({ image, onReplaceImage, onCategory }) {
         <div className="mt-4">
           <p className="text-xs font-semibold tracking-wide text-slate-600 uppercase">Ce vede modelul</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            {guess.map(({ code, score, seen }) => {
+            {guess.map((option) => {
+              const { code, score, seen } = option
               const category = findCategory(categories, code)
+              const place = placeOf(option)
               return (
                 <button
                   key={code}
                   type="button"
-                  onClick={() => onCategory(code)}
+                  onClick={() => choose(option)}
                   className="inline-flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm shadow-sm ring-1 ring-slate-300 transition hover:ring-indigo-400"
                   title={`Modelul a recunoscut: ${seen}`}
                 >
                   <CategoryIcon category={category} size={18} />
                   <span className="font-semibold text-slate-900">{category.label}</span>
+                  {place && <span className="text-slate-600">› {place.leaf?.name ?? place.group.name}</span>}
                   <span className="text-xs text-slate-600 tabular-nums">{Math.round(score * 100)}%</span>
                 </button>
               )
             })}
           </div>
           <p className="mt-2 text-xs text-slate-600">
-            {guess[0].score >= 0.5 ? 'Am ales prima categorie; ' : 'Nu sunt sigur; '}apasa pe alta daca se potriveste mai bine. Recunoscut: „{guess[0].seen}”.
+            {guess[0].score >= 0.5 ? (placeOf(guess[0]) ? 'Am ales prima categorie si subcategoria; ' : 'Am ales prima categorie; ') : 'Nu sunt sigur; '}apasa pe alta daca se potriveste mai bine. Recunoscut: „{guess[0].seen}”.
           </p>
         </div>
       )}
