@@ -204,7 +204,10 @@ export function Accessibility() {
         </li>
         <li>Contrastul textului este cel putin 4,5:1; culorile sunt alese pentru ambele moduri.</li>
         <li>Toate actiunile se pot face cu tastatura; primul element al fiecarei pagini este linkul „Sari la continut”.</li>
-        <li>Animatiile se opresc daca sistemul cere miscare redusa (prefers-reduced-motion).</li>
+        <li>
+          Animatiile se opresc daca sistemul cere miscare redusa (prefers-reduced-motion). Pe telefoanele mai slabe porneste singur
+          „Modul economic” (fundaluri nemiscate, fara efecte decorative); il poti porni sau opri oricand din subsolul paginii.
+        </li>
         <li>Graficele au o descriere text si cifrele importante apar si scrise langa ele.</li>
       </ul>
 

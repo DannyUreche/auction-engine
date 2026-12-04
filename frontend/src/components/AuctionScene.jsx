@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { reducedMotion } from '../perf.js'
 
 // Small animated auction scene for empty states: a gavel strikes the sound block (with a shock wave),
 // the price tag above goes up after every strike and bid paddles pop up with "+5". Pure SVG + CSS.
@@ -9,7 +10,7 @@ export default function AuctionScene({ className = '' }) {
 
   // A new price after every strike (the CSS strike lasts 3.2 s)
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (reducedMotion()) return
     const id = setInterval(() => setStep((current) => (current + 1) % PRICES.length), 3200)
     return () => clearInterval(id)
   }, [])

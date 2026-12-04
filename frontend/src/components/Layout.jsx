@@ -18,6 +18,7 @@ import ThemeToggle from './ThemeToggle.jsx'
 import UserMenu from './UserMenu.jsx'
 import HistoryButtons from './HistoryButtons.jsx'
 import { LanguageToggle, useT } from '../i18n.jsx'
+import { setLite, useLite } from '../perf.js'
 
 // Header links switch pages with a short cross-fade (the header itself stays put: view-transition-name site-header)
 function NavItem({ to, children }) {
@@ -62,6 +63,7 @@ export default function Layout() {
   // Conexiunea live e una singura pe pagina (vezi events.jsx); aici doar ii afisam starea
   const live = useAuctionEvents(() => {})
   const t = useT()
+  const lite = useLite()
 
   function handleLogout() {
     logout()
@@ -212,6 +214,11 @@ export default function Layout() {
               <Link to="/aplicatie" className="font-medium text-indigo-600 hover:underline">
                 {t('Aplicatia')}
               </Link>
+              {' · '}
+              {/* Economy mode (perf.js): turns on by itself on weak phones; here anyone can switch it on or off */}
+              <button type="button" onClick={() => setLite(!lite)} aria-pressed={lite} className="font-medium text-indigo-600 hover:underline">
+                {lite ? t('Mod economic: pornit') : t('Mod economic: oprit')}
+              </button>
             </p>
           </div>
         </div>

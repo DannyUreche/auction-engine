@@ -10,9 +10,10 @@ import { useT } from '../i18n.jsx'
 import RollingPrice from './RollingPrice.jsx'
 import { transitionClick } from '../viewTransition.js'
 import { themeOf, useDeals } from '../campaigns.js'
+import { reducedMotion } from '../perf.js'
 
 const tiltAllowed = () =>
-  typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reducedMotion()
 
 // Cardul unui obiect din liste (pagina principala, contul meu, profil).
 // index: pozitia in lista - cardurile apar pe rand, cu o mica intarziere intre ele

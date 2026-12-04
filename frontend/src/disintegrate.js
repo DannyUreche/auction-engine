@@ -1,10 +1,12 @@
+import { reducedMotion } from './perf.js'
+
 // Efectul "dezintegrare": un element (de obicei o poza) se sparge in bilute mici care zboara si dispar.
 // Bilutele au culorile reale ale pozei (citite pixel cu pixel dintr-un <canvas>); se desprind de la stanga
 // la dreapta, ca o "maturare". Elementul ramane ascuns la final (keepHidden) sau reapare (implicit).
 const FALLBACK_COLORS = ['#818cf8', '#a78bfa', '#e879f9', '#38bdf8', '#c7d2fe']
 
 export function disintegrate(element, { keepHidden = false, duration = 1700 } = {}) {
-  if (!element || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve()
+  if (!element || reducedMotion()) return Promise.resolve()
   const rect = element.getBoundingClientRect()
   if (rect.width === 0 || rect.height === 0) return Promise.resolve()
 

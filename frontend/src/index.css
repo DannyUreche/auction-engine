@@ -497,3 +497,22 @@ html.dark .text-slate-500,
 .stay-dark .text-slate-500 { color: #8190a5; }
 html.dark .text-indigo-600:not(.stay-dark, .stay-dark *) { color: #8d7ef9; }
 html.dark .text-indigo-500:not(.stay-dark, .stay-dark *) { color: #817fff; }
+
+/* ---------- Economy mode (html.lite, set by public/theme.js and src/perf.js) ----------
+   Weak phones: decorative animations jump to their end state (like reduced motion, but loaders keep spinning),
+   no backdrop blur (re-blurred on every scroll frame), and the two huge blurred colour layers are not drawn at all
+   (one texture of 140vmax at phone pixel density costs more memory than the whole page). */
+html.lite *:not(.animate-spin, .animate-pulse), html.lite *::before, html.lite *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+}
+html.lite * { backdrop-filter: none !important; }
+html.lite .backdrop-aurora, html.lite .room-aurora { display: none; }
+html.lite .market-track { animation: none; }
+html.lite .market-strip { overflow-x: auto; }
+html.lite [data-reveal], html.lite .split-char { opacity: 1; transform: none; transition: none; }
+html.lite .sparkline-draw, html.lite .check-draw { stroke-dashoffset: 0; }
+html.lite .rolling-digit > span { transition: none; }
+/* Without the blur the see-through sticky header (and the footer) would show the page through them: solid instead */
+html.lite:not(.dark) header.sticky, html.lite:not(.dark) footer { background-color: #fff; }
+html.lite.dark header.sticky, html.lite.dark footer { background-color: var(--orig-slate-900); }

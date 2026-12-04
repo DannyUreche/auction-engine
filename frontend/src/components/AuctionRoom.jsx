@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { api, formatPrice } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { useAuctionEvents } from '../events.jsx'
+import { reducedMotion } from '../perf.js'
 
 // "Auction room" (demo 7). RoomBackdrop sits behind the home hero: an aurora of three slowly drifting colour fields,
 // a spotlight that follows the mouse and a soft ring that trails the cursor (the real cursor stays visible). It
@@ -14,7 +15,7 @@ export function RoomBackdrop() {
   useEffect(() => {
     const section = root.current?.parentElement
     const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches
-    if (!section || !fine || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!section || !fine || reducedMotion()) return
     let target = null
     let pos = null
     let frame = 0

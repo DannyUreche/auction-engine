@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
+import { reducedMotion } from './perf.js'
 
 // Scroll storytelling. Any element with the attribute data-reveal fades and slides in the first time it scrolls into
 // view (class "revealed"); an optional style --reveal-delay staggers groups. One IntersectionObserver for the whole
@@ -8,7 +9,7 @@ import { useLocation } from 'react-router'
 export function useRevealObserver() {
   const { pathname } = useLocation()
   useEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced = reducedMotion()
     const showAll = () => document.querySelectorAll('[data-reveal]:not(.revealed)').forEach((el) => el.classList.add('revealed'))
     if (reduced || !('IntersectionObserver' in window)) {
       showAll()
@@ -89,7 +90,8 @@ export function ScrollProgress() {
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update)
     }
-    update()
+    // first measure in the next frame, not while React is still mounting (reading scrollHeight forces a layout)
+    onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll)
     return () => {

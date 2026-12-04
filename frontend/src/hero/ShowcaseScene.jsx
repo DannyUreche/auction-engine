@@ -5,6 +5,7 @@ import { findCategory, useCategories } from '../categories.js'
 import { CategoryIcon, Icon } from '../components/icons.jsx'
 import ItemImage from '../components/ItemImage.jsx'
 import { useT } from '../i18n.jsx'
+import { reducedMotion, useLite } from '../perf.js'
 
 // "Showcase" hero: the real active auctions as cards on a 3D carousel (CSS 3D transforms, no WebGL).
 // It spins slowly, follows the cursor, can be dragged, and every 10-15 s (or when an item gets a live bid)
@@ -40,6 +41,7 @@ export default function ShowcaseScene({ items, onLiveBid }) {
   const width = compact ? 118 : 158
   const height = compact ? 166 : 218
   const radius = Math.round(width / 2 / Math.tan(Math.PI / count) + (compact ? 24 : 42))
+  const lite = useLite()
   const state = useRef({ angle: 0, velocity: 0, tiltX: -6, tiltY: 0, targetTiltX: -6, targetTiltY: 0, target: null, dragging: false, lastX: 0, moved: 0, downCard: null })
 
   // Featured card: rotate it to the front, pop it out for a few seconds
@@ -52,6 +54,7 @@ export default function ShowcaseScene({ items, onLiveBid }) {
       clearTimeout(releaseTimer)
       const diff = ((((-index * stepDeg - st.angle) % 360) + 540) % 360) - 180
       st.target = st.angle + diff
+      kickRef.current()
       setFeatured(index)
       releaseTimer = setTimeout(() => {
         setFeatured(null)
@@ -64,7 +67,7 @@ export default function ShowcaseScene({ items, onLiveBid }) {
         schedule(10000 + Math.random() * 5000)
       }, delay)
     }
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) schedule(3000)
+    if (!reducedMotion()) schedule(3000)
     onLiveBid.current = (event) => {
       const index = cardsRef.current.findIndex((card) => card.id === event.itemId)
       if (index >= 0) featureRef.current(index)
@@ -74,17 +77,28 @@ export default function ShowcaseScene({ items, onLiveBid }) {
       clearTimeout(featureTimer)
       onLiveBid.current = null
     }
-  }, [stepDeg, onLiveBid])
+  }, [stepDeg, onLiveBid, lite])
 
-  // Animation loop: auto-rotation (or easing to the featured card), cursor tilt, dimming of the back cards
+  // Animation loop: auto-rotation (or easing to the featured card), cursor tilt, dimming of the back cards.
+  // It runs only while the carousel is on screen; in economy / reduced-motion mode there is no auto-rotation and
+  // the loop stops as soon as the carousel stands still (a drag starts it again).
+  const kickRef = useRef(() => {})
   useEffect(() => {
     const st = state.current
-    let frame
+    const still = reducedMotion()
+    let frame = 0
+    let visible = true
+    const shades = []
+    const kick = () => {
+      if (!frame && visible) frame = requestAnimationFrame(loop)
+    }
+    kickRef.current = kick
     const loop = () => {
+      frame = 0
       if (!st.dragging) {
         if (st.target != null) st.angle += (st.target - st.angle) * 0.07
         else {
-          st.angle += 0.09 + st.velocity
+          st.angle += (still ? 0 : 0.09) + st.velocity
           st.velocity *= 0.94
         }
       }
@@ -95,11 +109,24 @@ export default function ShowcaseScene({ items, onLiveBid }) {
       }
       for (let i = 0; i < count; i++) {
         const relative = ((((i * stepDeg + st.angle + st.tiltY) % 360) + 540) % 360) - 180
-        faceRefs.current[i]?.style.setProperty('--front', Math.cos((relative * Math.PI) / 180).toFixed(3))
+        const front = Math.cos((relative * Math.PI) / 180).toFixed(2)
+        // only touch the style when the shade visibly changes (fewer style recalculations per frame)
+        if (shades[i] !== front) {
+          shades[i] = front
+          faceRefs.current[i]?.style.setProperty('--front', front)
+        }
       }
-      frame = requestAnimationFrame(loop)
+      const settled = st.target == null && Math.abs(st.velocity) < 0.002
+        && Math.abs(st.targetTiltX - st.tiltX) < 0.05 && Math.abs(st.targetTiltY - st.tiltY) < 0.05
+      if (!(still && settled && !st.dragging)) kick()
     }
-    frame = requestAnimationFrame(loop)
+    kick()
+    // Off screen (scrolled past the hero): no frames at all
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      if (visible) kick()
+    })
+    if (stageRef.current) observer.observe(stageRef.current)
 
     const onMove = (event) => {
       const rect = stageRef.current?.getBoundingClientRect()
@@ -108,16 +135,19 @@ export default function ShowcaseScene({ items, onLiveBid }) {
       const my = Math.max(-1.5, Math.min(1.5, ((event.clientY - rect.top) / rect.height) * 2 - 1))
       st.targetTiltX = -6 - my * 8
       st.targetTiltY = mx * 12
+      kick()
     }
     const onResize = () => setCompact(window.innerWidth < 640)
     window.addEventListener('pointermove', onMove)
     window.addEventListener('resize', onResize)
     return () => {
       cancelAnimationFrame(frame)
+      observer.disconnect()
+      kickRef.current = () => {}
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('resize', onResize)
     }
-  }, [count, stepDeg, radius])
+  }, [count, stepDeg, radius, lite])
 
   // Drag to spin; a press without movement on a card opens it
   const onPointerDown = (event) => {
@@ -128,6 +158,7 @@ export default function ShowcaseScene({ items, onLiveBid }) {
     st.target = null
     st.downCard = event.target.closest('[data-card]')?.dataset.card ?? null
     event.currentTarget.setPointerCapture(event.pointerId)
+    kickRef.current()
   }
   const onPointerMove = (event) => {
     const st = state.current

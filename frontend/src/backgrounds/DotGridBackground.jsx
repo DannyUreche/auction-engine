@@ -1,12 +1,17 @@
 import { useEffect, useRef } from 'react'
 import { useIsDark } from '../useIsDark.js'
 import { useAuctionEvents } from '../events.jsx'
+import { reducedMotion, useLite } from '../perf.js'
 
 // "Magnetic grid" background: a regular grid of small dots. Near the cursor the dots are pushed away
 // (like iron filings around a magnet), light up in the site gradient and join into a little constellation of
 // lines. Waves run through the grid on every click, on every live bid and, quietly, every few seconds; now and
 // then a shooting star crosses the screen (always on a live bid), fine dust drifts upwards, and the grid moves a
 // little slower than the page while scrolling (parallax) - so the page always feels alive.
+//
+// Cost: the resting grid is drawn once into an offscreen canvas and copied in one call per frame; only the dots that
+// move or glow are drawn on top. With nothing moving (no cursor, waves, stars or dust) the loop stops and waits for
+// the next event, so a still page costs nothing. Economy mode / reduced motion: a still grid, drawn once.
 
 const WAVE_LIFE = 2.6 // seconds
 const WAVE_SPEED = 430 // px per second
@@ -20,6 +25,8 @@ export default function DotGridBackground() {
   const dark = useIsDark()
   const darkRef = useRef(dark)
   const waveRef = useRef(null)
+  const wakeRef = useRef(null)
+  const lite = useLite()
 
   useEffect(() => {
     darkRef.current = dark
@@ -40,7 +47,12 @@ export default function DotGridBackground() {
     const spacing = touch ? 34 : window.innerWidth < 640 ? 24 : 28
     const frameMs = 1000 / (touch ? 24 : 40)
     let lastDraw = 0
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduceMotion = reducedMotion()
+    // Weak or reduced-motion devices: no cursor lens either, just the still grid
+    const interactive = !reduceMotion
+    const base = document.createElement('canvas')
+    const baseCtx = base.getContext('2d')
+    let baseDark = null
 
     let width = 0
     let height = 0
@@ -71,8 +83,30 @@ export default function DotGridBackground() {
           baseY[i] = startY + r * spacing
         }
       }
+      baseDark = null
     }
     setup()
+    // The resting grid, one spacing taller above and below so the parallax shift never shows an edge
+    const drawBase = (isDark) => {
+      base.width = width * ratio
+      base.height = (height + 2 * spacing) * ratio
+      baseCtx.setTransform(ratio, 0, 0, ratio, 0, spacing * ratio)
+      baseCtx.beginPath()
+      for (let i = 0; i < count; i++) {
+        baseCtx.moveTo(baseX[i] + 1.1, baseY[i])
+        baseCtx.arc(baseX[i], baseY[i], 1.1, 0, Math.PI * 2)
+      }
+      baseCtx.fillStyle = isDark ? 'rgba(165,180,252,0.2)' : 'rgba(100,116,139,0.26)'
+      baseCtx.fill()
+      baseDark = isDark
+    }
+
+    let frame = 0
+    let wakeTimer = 0
+    // Start the loop again after it went to sleep
+    const wake = () => {
+      if (!frame) frame = requestAnimationFrame(draw)
+    }
 
     const mouse = { x: -9999, y: -9999, sx: -9999, sy: -9999, active: false }
     const waves = []
@@ -97,6 +131,7 @@ export default function DotGridBackground() {
       waves.push({ x, y, start: performance.now(), strength, color: bid ? SKY : null })
       if (waves.length > 6) waves.shift()
       if (bid) launchMeteor(true)
+      wake()
     }
     let nextAmbient = performance.now() + 2500
     let nextMeteor = performance.now() + 4000 + Math.random() * 5000
@@ -114,6 +149,7 @@ export default function DotGridBackground() {
     let lastTime = performance.now()
 
     const onMove = (event) => {
+      wake()
       mouse.x = event.clientX
       mouse.y = event.clientY
       if (!mouse.active) {
@@ -126,28 +162,47 @@ export default function DotGridBackground() {
       mouse.active = false
     }
     const onDown = (event) => waveRef.current?.(event.clientX, event.clientY, 1.2)
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerdown', onDown)
-    window.addEventListener('resize', setup)
+    if (interactive) {
+      window.addEventListener('pointermove', onMove)
+      window.addEventListener('pointerdown', onDown)
+      window.addEventListener('scroll', wake, { passive: true })
+    } else {
+      waveRef.current = null
+    }
+    const onResize = () => {
+      setup()
+      wake()
+    }
+    window.addEventListener('resize', onResize)
     document.addEventListener('mouseleave', onLeave)
 
     const rgba = ([r, g, b], a) => `rgba(${r | 0},${g | 0},${b | 0},${a.toFixed(3)})`
     const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
-    let frame
+    let calm = true // every dot at rest on the last frame
+    let lastShift = null
     const draw = (now) => {
+      frame = 0
       // A background doesn't need 60 frames per second: skip frames to leave the main thread to the page
       if (now - lastDraw < frameMs) {
         frame = requestAnimationFrame(draw)
         return
       }
       lastDraw = now
+      // A tab opened in the background can start with a 0 x 0 window: measure again once it has a size
+      if (!width || !height) {
+        setup()
+        if (!width || !height) return
+      }
       const isDark = darkRef.current
       const dt = Math.min(0.05, (now - lastTime) / 1000)
       lastTime = now
-      ctx.clearRect(0, 0, width, height)
+      if (baseDark !== isDark) drawBase(isDark)
       // Parallax: the grid scrolls at 25% of the page speed (wrapped to one cell, so it never runs out)
       const shiftY = reduceMotion ? 0 : -((window.scrollY * 0.25) % spacing)
+      ctx.clearRect(0, 0, width, height)
+      ctx.drawImage(base, 0, shiftY - spacing, width, height + 2 * spacing)
+      lastShift = shiftY
 
       if (!reduceMotion && now > nextMeteor) {
         launchMeteor()
@@ -174,8 +229,10 @@ export default function DotGridBackground() {
       }
 
       const lit = []
+      const busy = mouse.active || waves.length > 0 || !calm
+      calm = true
       ctx.beginPath()
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; busy && i < count; i++) {
         let tx = 0
         let ty = 0
         let energy = 0
@@ -215,10 +272,19 @@ export default function DotGridBackground() {
         offX[i] += (tx - offX[i]) * 0.2
         offY[i] += (ty - offY[i]) * 0.2
         glow[i] += (Math.min(energy, 1) - glow[i]) * 0.16
+        const moved = Math.abs(offX[i]) > 0.05 || Math.abs(offY[i]) > 0.05
+        if (!moved && glow[i] < 0.03) {
+          offX[i] = 0
+          offY[i] = 0
+          continue // still drawn by the resting grid
+        }
+        calm = false
         const x = baseX[i] + offX[i]
         const y = by + offY[i]
         posX[i] = x
         posY[i] = y
+        // hide its resting copy, then draw it where it is now
+        ctx.clearRect(baseX[i] - 1.6, by - 1.6, 3.2, 3.2)
         if (glow[i] < 0.03) {
           ctx.moveTo(x + 1.1, y)
           ctx.arc(x, y, 1.1, 0, Math.PI * 2)
@@ -306,20 +372,36 @@ export default function DotGridBackground() {
         ctx.fill()
       }
 
-      frame = requestAnimationFrame(draw)
+      // Keep going while something moves; otherwise sleep until the next ambient wave or star (or an event)
+      const scrolled = !reduceMotion && -((window.scrollY * 0.25) % spacing) !== lastShift
+      if (mouse.active || waves.length || meteors.length || dust.length || !calm || scrolled) {
+        frame = requestAnimationFrame(draw)
+      } else if (!reduceMotion) {
+        clearTimeout(wakeTimer)
+        wakeTimer = setTimeout(wake, Math.max(0, Math.min(nextAmbient, nextMeteor) - performance.now()))
+      }
     }
-    frame = requestAnimationFrame(draw)
+    wakeRef.current = wake
+    wake()
 
     return () => {
       cancelAnimationFrame(frame)
+      clearTimeout(wakeTimer)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerdown', onDown)
-      window.removeEventListener('resize', setup)
+      window.removeEventListener('scroll', wake)
+      window.removeEventListener('resize', onResize)
       document.removeEventListener('mouseleave', onLeave)
       waveRef.current = null
+      wakeRef.current = null
       canvas.remove()
     }
-  }, [])
+  }, [lite])
+
+  // A theme change redraws the (otherwise sleeping) grid in the new colours
+  useEffect(() => {
+    wakeRef.current?.()
+  }, [dark])
 
   return <div ref={containerRef} className="absolute inset-0" />
 }

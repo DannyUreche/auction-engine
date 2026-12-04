@@ -1,4 +1,5 @@
 import { flushSync } from 'react-dom'
+import { reducedMotion } from './perf.js'
 
 // Smooth page changes with the browser's View Transitions API (Chrome, Edge, Safari 18+; elsewhere a normal
 // navigation). The update runs inside flushSync so React has painted the new page when the browser takes its
@@ -7,7 +8,7 @@ export function canTransition() {
   return (
     typeof document !== 'undefined' &&
     typeof document.startViewTransition === 'function' &&
-    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    !reducedMotion()
   )
 }
 

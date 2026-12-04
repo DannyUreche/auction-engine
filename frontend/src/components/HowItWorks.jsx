@@ -3,6 +3,7 @@ import { fetchStats } from '../api.js'
 import { SplitText, useSeen } from '../reveal.jsx'
 import CountUp from './CountUp.jsx'
 import { Icon } from './icons.jsx'
+import { reducedMotion } from '../perf.js'
 
 const STEPS = [
   ['search', 'Gasesti ceva care iti place', 'Cauti, filtrezi pe judete si categorii sau lasi feed-ul „Pentru tine” sa aleaga.'],
@@ -27,7 +28,7 @@ export default function HowItWorks() {
 
   // The line through the steps follows the scroll; the blobs drift at half speed
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (reducedMotion()) {
       if (line.current) line.current.style.transform = 'scaleY(1)'
       return
     }
