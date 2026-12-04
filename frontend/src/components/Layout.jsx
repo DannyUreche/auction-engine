@@ -10,6 +10,7 @@ import MarginPanels from './MarginPanels.jsx'
 import CompareTray from './CompareTray.jsx'
 import FeedbackButton from './FeedbackButton.jsx'
 import CurrencyButton from './CurrencyButton.jsx'
+import FavoritesButton from './FavoritesButton.jsx'
 import Backdrop from './Backdrop.jsx'
 import InstallButton from './InstallButton.jsx'
 import NotificationBell from './NotificationBell.jsx'
@@ -105,6 +106,7 @@ export default function Layout() {
           </nav>
 
           <div className="ml-auto flex items-center gap-1.5 max-[359px]:gap-1 sm:gap-3">
+            <FavoritesButton user={user} />
             <LanguageToggle />
             <InstallButton />
             <ThemeToggle />

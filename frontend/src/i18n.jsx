@@ -123,6 +123,7 @@ const EN = {
   'Tip de licitatie': 'Auction type',
   'Tip licitatie': 'Auction type',
   alese: 'selected',
+  'Anunturi favorite': 'Favourite listings',
   'Curs valutar': 'Exchange rates',
   'Cursul zilei si un convertor intre oricare doua monede': "Today's rates and a converter between any two currencies",
   'Toate tipurile': 'All types',
