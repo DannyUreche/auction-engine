@@ -208,7 +208,7 @@ public final class EmailLetter {
                     .append("font-size:11px;line-height:1.6;color:#a7f3d0;text-align:left;\">&#10003; Istoric verificat (SHA-256)<br>").append(esc(shortHash(hash))).append("</div>");
         }
         if (!notes.isEmpty()) {
-            card.append("<div style=\"margin-top:12px;").append(MONO).append("font-size:11px;line-height:1.6;color:#c4b5fd;text-align:left;word-break:break-all;\">");
+            card.append("<div style=\"margin-top:12px;").append(MONO).append("font-size:11px;line-height:1.6;color:#c4b5fd;text-align:left;word-break:break-word;overflow-wrap:anywhere;\">");
             notes.forEach(n -> card.append(esc(n)).append("<br>"));
             card.append("</div>");
         }
