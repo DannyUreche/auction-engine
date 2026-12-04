@@ -46,8 +46,12 @@ class RecommendationEngineTest {
                 && InterestService.tokens(item.getName()).stream().anyMatch(SPORT_CLOTHING::contains);
     }
 
+    // Share of sport clothing among the personal places. Exploration places are left out: they come from whatever
+    // categories the user shows little interest in at that moment, so they may or may not be sport clothing (a sport
+    // category with little affinity yet), and counting them made the share jump by two cards between rounds.
     static double share(RecommendationService.Feed feed) {
-        return feed.items().stream().filter(f -> sportClothing(f.item())).count() / (double) feed.items().size();
+        List<RecommendationService.FeedItem> personal = feed.items().stream().filter(f -> !f.kind().equals("EXPLORE")).toList();
+        return personal.stream().filter(f -> sportClothing(f.item())).count() / (double) personal.size();
     }
 
     // Gradual by design: the more you look, the more personal the feed; bidding or watching counts faster than looking
