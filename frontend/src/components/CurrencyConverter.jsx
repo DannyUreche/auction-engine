@@ -7,12 +7,40 @@ const SEARCH = '__search'
 const base = 'w-full min-w-0 rounded-lg border-0 bg-white/10 font-semibold text-white ring-1 ring-white/15 outline-none focus:ring-2 focus:ring-indigo-400'
 // large = the dialog of the floating "Curs valutar" button (bigger, easier to read)
 const fieldClass = (large) => `${base} text-right tabular-nums ${large ? 'px-3 py-2.5 text-lg' : 'px-2 py-1.5 text-sm'}`
-const pickerClass = (large) => `${base} ${large ? 'px-3 py-2.5 text-sm' : 'px-2 py-1.5 text-xs'}`
+// scheme-dark: the opened native list is dark too, with light text (it was dark text on a dark list)
+const pickerClass = (large) => `${base} [color-scheme:dark] ${large ? 'px-3 py-2.5 text-sm' : 'px-2 py-1.5 text-xs'}`
+const optionClass = 'bg-slate-800 text-white'
+
+// "EUR · euro": the code and the Romanian name of a currency, for the lists
+let currencyNames = null
+function currencyName(code) {
+  try {
+    currencyNames ??= new Intl.DisplayNames(['ro'], { type: 'currency' })
+    // without diacritics, like the rest of the interface ("leu romanesc")
+    const name = currencyNames.of(code)?.normalize('NFD').replace(/\p{M}/gu, '')
+    return name && name !== code ? name : ''
+  } catch {
+    return ''
+  }
+}
+
+function CurrencySelect({ value, onChange, currencies, label, className }) {
+  return (
+    <select value={value} onChange={(event) => onChange(event.target.value)} aria-label={label} className={className}>
+      {currencies.map((code) => (
+        <option key={code} value={code} className={optionClass}>
+          {currencyName(code) ? `${code} · ${currencyName(code)}` : code}
+        </option>
+      ))}
+    </select>
+  )
+}
 
 // Currency converter (owner's design, 2026-12-03; since 2026-12-04 in the dialog of the floating CurrencyButton):
 // a bank (the national central bank of the user's country first, the ECB, Romanian commercial banks when the server
-// has them, every other central bank, and "Alta banca..." with a search), two fixed rows "1 EUR / 1 USD = ... in my
-// currency" and a free converter between any two currencies of that bank. The home currency comes from the user's
+// has them, every other central bank, and "Alta banca..." with a search), two quick rows "1 EUR = ... RON" whose
+// amount (1 when empty) and both currencies can be changed, and a free converter between any two currencies of
+// that bank. The home currency comes from the user's
 // country (chosen at registration, changeable in the account settings) or, for visitors, from the browser.
 export default function CurrencyConverter({ large = false }) {
   const field = fieldClass(large)
@@ -89,7 +117,7 @@ export default function CurrencyConverter({ large = false }) {
         </div>
       ) : (
         <select value={source.id} onChange={(event) => pickBank(event.target.value)} aria-label="Banca" className={picker}>
-          <optgroup label="Banca nationala" className="text-slate-900">
+          <optgroup label="Banca nationala" className={optionClass}>
             {groups.first.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -97,7 +125,7 @@ export default function CurrencyConverter({ large = false }) {
             ))}
           </optgroup>
           {groups.banks.length > 0 && (
-            <optgroup label="Banci" className="text-slate-900">
+            <optgroup label="Banci" className={optionClass}>
               {groups.banks.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -106,7 +134,7 @@ export default function CurrencyConverter({ large = false }) {
             </optgroup>
           )}
           {groups.others.length > 0 && (
-            <optgroup label="Alte banci centrale" className="text-slate-900">
+            <optgroup label="Alte banci centrale" className={optionClass}>
               {groups.others.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -114,7 +142,7 @@ export default function CurrencyConverter({ large = false }) {
               ))}
             </optgroup>
           )}
-          <option value={SEARCH} className="text-slate-900">
+          <option value={SEARCH} className={optionClass}>
             Alta banca... (cauta)
           </option>
         </select>
@@ -126,9 +154,9 @@ export default function CurrencyConverter({ large = false }) {
         </p>
       ) : (
         <>
-          <div className={large ? 'grid gap-3 sm:grid-cols-2' : 'space-y-2'}>
+          <div className={large ? 'space-y-3' : 'space-y-2'}>
             {fixed.map((currency) => (
-              <FixedRow key={`${source.id}-${currency}`} source={source} currency={currency} home={home} large={large} />
+              <QuickRow key={`${source.id}-${currency}`} source={source} currencies={currencies} initial={currency} home={home} large={large} />
             ))}
           </div>
           <FreeConverter key={source.id} source={source} currencies={currencies} home={home} large={large} />
@@ -151,23 +179,37 @@ export default function CurrencyConverter({ large = false }) {
   )
 }
 
-// "[1] EUR = 4,97 RON": the amount is editable, 1 by default
-function FixedRow({ source, currency, home, large }) {
+// "[1] [EUR] = 4,97 [RON]": the amount (1 when left empty) and both currencies can be changed
+function QuickRow({ source, currencies, initial, home, large }) {
   const field = fieldClass(large)
+  const picker = pickerClass(large)
   const [text, setText] = useState('1')
-  const amount = parseAmount(text) ?? 0
-  const result = convert(source, amount, currency, home)
-  const buy = source.buy?.[currency]
-  const sell = source.sell?.[currency]
+  const [from, setFrom] = useState(initial)
+  const [to, setTo] = useState(home)
+  const amount = text.trim() === '' ? 1 : (parseAmount(text) ?? 0)
+  const result = convert(source, amount, from, to)
+  // a bank's buy / sell prices are per unit of a foreign currency, in the bank's own currency
+  const buy = to === home ? source.buy?.[from] : null
+  const sell = to === home ? source.sell?.[from] : null
   return (
-    <div className={`rounded-xl bg-white/5 ring-1 ring-white/10 ${large ? 'p-3' : 'p-2'}`}>
-      <label className="flex items-center gap-2">
-        <input value={text} onChange={(event) => setText(event.target.value)} inputMode="decimal" aria-label={`Suma in ${currency}`} className={field} />
-        <span className={`shrink-0 font-black text-white ${large ? 'w-11 text-sm' : 'w-9 text-xs'}`}>{currency}</span>
-      </label>
-      <p className={`mt-1 text-right font-bold text-emerald-300 tabular-nums ${large ? 'text-xl' : 'text-sm'}`}>
-        = {formatAmount(result, home)} <span className={`${large ? 'text-sm' : 'text-xs'} text-white`}>{home}</span>
-      </p>
+    <div className={`rounded-xl bg-white/5 ring-1 ring-white/10 ${large ? 'space-y-2 p-3' : 'space-y-1.5 p-2'}`}>
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2">
+        <input
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          inputMode="decimal"
+          placeholder="1"
+          aria-label={`Suma in ${from}`}
+          className={field}
+        />
+        <CurrencySelect value={from} onChange={setFrom} currencies={currencies} label="Din moneda" className={picker} />
+      </div>
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-2">
+        <p className={`truncate text-right font-bold text-emerald-300 tabular-nums ${large ? 'text-xl' : 'text-sm'}`} aria-live="polite">
+          = {formatAmount(result, to)}
+        </p>
+        <CurrencySelect value={to} onChange={setTo} currencies={currencies} label="In moneda" className={picker} />
+      </div>
       {buy != null && sell != null && (
         <p className={`text-right text-slate-300 tabular-nums ${large ? 'text-xs' : 'text-[10px]'}`}>
           cump. {formatAmount(buy, home)} · vanz. {formatAmount(sell, home)}
@@ -189,20 +231,12 @@ function FreeConverter({ source, currencies, home, large }) {
   const leftText = typed.side === 'left' ? typed.value : formatAmount(convert(source, amount, to, from), from)
   const rightText = typed.side === 'right' ? typed.value : formatAmount(convert(source, amount, from, to), to)
 
-  const options = currencies.map((c) => (
-    <option key={c} value={c} className="text-slate-900">
-      {c}
-    </option>
-  ))
-
   return (
     <div className={`rounded-xl bg-white/5 ring-1 ring-white/10 ${large ? 'p-3' : 'p-2'}`}>
       <p className={`mb-1.5 font-bold tracking-widest text-indigo-200 uppercase ${large ? 'text-xs' : 'text-[10px]'}`}>Converteste</p>
       {/* side by side when there is room, one under the other in a narrow box */}
       <div className={`flex items-stretch gap-1 ${large ? 'flex-row items-center' : 'flex-col min-[1680px]:flex-row min-[1680px]:items-center'}`}>
-        <select value={from} onChange={(event) => setFrom(event.target.value)} aria-label="Din moneda" className={picker}>
-          {options}
-        </select>
+        <CurrencySelect value={from} onChange={setFrom} currencies={currencies} label="Din moneda" className={picker} />
         <button
           type="button"
           onClick={() => {
@@ -214,9 +248,7 @@ function FreeConverter({ source, currencies, home, large }) {
         >
           ⇄
         </button>
-        <select value={to} onChange={(event) => setTo(event.target.value)} aria-label="In moneda" className={picker}>
-          {options}
-        </select>
+        <CurrencySelect value={to} onChange={setTo} currencies={currencies} label="In moneda" className={picker} />
       </div>
       <div className={large ? 'mt-3 grid gap-2 sm:grid-cols-2' : 'mt-2 space-y-1.5'}>
         <input
