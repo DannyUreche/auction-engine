@@ -7,8 +7,6 @@ import { Icon } from './components/icons.jsx'
 
 const EN = {
   'Aplicatia': 'App',
-  'Mod economic: pornit': 'Battery saver: on',
-  'Mod economic: oprit': 'Battery saver: off',
   'Intra': 'Log in',
   'Cont nou': 'Sign up',
   'Reduceri': 'Deals',
