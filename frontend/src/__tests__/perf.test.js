@@ -80,3 +80,16 @@ describe('economy mode (perf.js)', () => {
     expect(isLite()).toBe(false)
   })
 })
+
+describe('ignoreAnimationEvents', () => {
+  it('drops animation listeners and keeps every other event', async () => {
+    const { ignoreAnimationEvents } = await import('../perf.js')
+    const added = []
+    const element = { addEventListener: (type) => added.push(type) }
+    ignoreAnimationEvents(element)
+    for (const type of ['click', 'animationstart', 'animationiteration', 'animationend', 'transitionend', 'pointermove']) {
+      element.addEventListener(type, () => {})
+    }
+    expect(added).toEqual(['click', 'transitionend', 'pointermove'])
+  })
+})

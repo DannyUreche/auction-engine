@@ -9,11 +9,14 @@ import './index.css'
 import { registerServiceWorker } from './pwa.js'
 import { installErrorReporting } from './errorReporting.js'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
-import { watchFrameRate } from './perf.js'
+import { ignoreAnimationEvents, watchFrameRate } from './perf.js'
 
 registerServiceWorker()
 installErrorReporting()
 watchFrameRate()
+// React's root (and document.body, where portals open) would listen for CSS animation events; see perf.js
+ignoreAnimationEvents(document.getElementById('root'))
+ignoreAnimationEvents(document.body)
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

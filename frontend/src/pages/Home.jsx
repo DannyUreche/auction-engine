@@ -235,7 +235,7 @@ export default function Home() {
 
   return (
     <div>
-      <section className="stay-dark relative overflow-hidden rounded-3xl bg-slate-950 ring-1 ring-white/10 px-6 py-10 text-white shadow-2xl shadow-indigo-950/20 sm:px-10 sm:py-12">
+      <section data-motion className="stay-dark relative overflow-hidden rounded-3xl bg-slate-950 ring-1 ring-white/10 px-6 py-10 text-white shadow-2xl shadow-indigo-950/20 sm:px-10 sm:py-12">
         {/* Auction room: drifting aurora, a spotlight and a ring that follow the mouse, the fine grid */}
         <RoomBackdrop />
 

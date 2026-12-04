@@ -6,6 +6,9 @@ import { reducedMotion } from './perf.js'
 // view (class "revealed"); an optional style --reveal-delay staggers groups. One IntersectionObserver for the whole
 // app (useRevealObserver in Layout), which also picks up elements added later. With reduced motion, or without
 // IntersectionObserver, everything is simply visible.
+// The same hook pauses decoration that nobody sees: an element with the attribute data-motion gets the class
+// "motion-paused" (CSS animations inside it stop) while it is off screen, so the browser doesn't tick its endless
+// animations on every frame of the page.
 export function useRevealObserver() {
   const { pathname } = useLocation()
   useEffect(() => {
@@ -26,12 +29,25 @@ export function useRevealObserver() {
         }),
       { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
     )
-    const watch = () => document.querySelectorAll('[data-reveal]:not(.revealed)').forEach((el) => io.observe(el))
+    const motion = new IntersectionObserver(
+      (entries) => entries.forEach((entry) => entry.target.classList.toggle('motion-paused', !entry.isIntersecting)),
+      { rootMargin: '100px 0px' },
+    )
+    const watched = new WeakSet()
+    const watch = () => {
+      document.querySelectorAll('[data-reveal]:not(.revealed)').forEach((el) => io.observe(el))
+      document.querySelectorAll('[data-motion]').forEach((el) => {
+        if (watched.has(el)) return
+        watched.add(el)
+        motion.observe(el)
+      })
+    }
     watch()
     const mutations = new MutationObserver(watch)
     mutations.observe(document.body, { childList: true, subtree: true })
     return () => {
       io.disconnect()
+      motion.disconnect()
       mutations.disconnect()
     }
   }, [pathname])

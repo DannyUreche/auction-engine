@@ -47,7 +47,7 @@ export default function MarketPulse() {
   const strip = bids.length ? [...bids, ...bids] : []
 
   return (
-    <section className="mt-8" aria-label="Pulsul pietei">
+    <section data-motion className="mt-8" aria-label="Pulsul pietei">
       {strip.length > 0 && (
         <div className="market-strip relative overflow-hidden rounded-2xl bg-white/85 py-2.5 shadow-sm ring-1 ring-slate-200/80">
           <div className="market-track flex w-max gap-8 px-4">

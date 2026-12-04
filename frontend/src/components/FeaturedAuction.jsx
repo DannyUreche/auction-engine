@@ -50,7 +50,7 @@ export default function FeaturedAuction() {
   const top = leaderboard[0]?.amount ?? 1
 
   return (
-    <section className="stay-dark relative mt-10 overflow-hidden rounded-3xl bg-slate-950 text-white shadow-2xl shadow-indigo-950/30 ring-1 ring-white/10">
+    <section data-motion className="stay-dark relative mt-10 overflow-hidden rounded-3xl bg-slate-950 text-white shadow-2xl shadow-indigo-950/30 ring-1 ring-white/10">
       {/* Stage: two slow spotlights, a warm glow under the photo, fine sparkles */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <div className="featured-beam absolute -top-1/2 left-1/4 h-[200%] w-40 bg-gradient-to-b from-amber-200/25 via-amber-100/5 to-transparent blur-2xl" />

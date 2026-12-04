@@ -13,7 +13,7 @@
   --animate-shimmer: shimmer 1.6s linear infinite;
   --animate-price-flash: price-flash 1.2s ease-out;
   --animate-ping-slow: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
-  --animate-gradient: gradient-shift 8s ease infinite;
+  --animate-gradient: gradient-shift 8s ease 1;
   --animate-bell: bell 0.8s ease-in-out;
   --animate-grow: grow 0.8s ease-out both;
   --animate-stamp: stamp 2.7s ease-out both;
@@ -93,7 +93,8 @@
   }
 }
 
-/* Text cu gradient animat (titluri) */
+/* Text cu gradient animat (titluri). It shimmers once after the page opens, then rests: background-position can't
+   run on the compositor, so an endless shimmer kept the main thread drawing frames as long as the page was open */
 @utility text-gradient {
   background-image: linear-gradient(90deg, var(--color-indigo-400), var(--color-fuchsia-400), var(--color-sky-400), var(--color-indigo-400));
   background-size: 300% 100%;
@@ -497,6 +498,9 @@ html.dark .text-slate-500,
 .stay-dark .text-slate-500 { color: #8190a5; }
 html.dark .text-indigo-600:not(.stay-dark, .stay-dark *) { color: #8d7ef9; }
 html.dark .text-indigo-500:not(.stay-dark, .stay-dark *) { color: #817fff; }
+
+/* Sections marked data-motion stop their animations while off screen (reveal.jsx adds the class) */
+.motion-paused, .motion-paused *, .motion-paused *::before, .motion-paused *::after { animation-play-state: paused !important; }
 
 /* ---------- Economy mode (html.lite, set by public/theme.js and src/perf.js) ----------
    Weak phones: decorative animations jump to their end state (like reduced motion, but loaders keep spinning),

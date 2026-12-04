@@ -41,6 +41,21 @@ export function useLite() {
   )
 }
 
+// React listens on its root container (and on every portal container, e.g. document.body) for all the events it
+// supports, CSS animation events included. While such a listener exists, Chrome wakes the main thread for a few frames
+// at every iteration of every endless animation (to deliver animationiteration), so a page full of decorative loops
+// never rests even though the compositor runs them. Nothing in the app uses React's onAnimation* props, so these
+// containers simply don't register animation listeners (use a ref + addEventListener on the element itself if one is
+// ever needed).
+export function ignoreAnimationEvents(element) {
+  if (!element) return
+  const add = element.addEventListener
+  element.addEventListener = function (type, listener, options) {
+    if (typeof type === 'string' && type.startsWith('animation')) return
+    return add.call(this, type, listener, options)
+  }
+}
+
 // After the page has loaded: count the frames for 2 s while the tab is visible. Under 24 per second the phone is
 // struggling, so economy mode turns on (remembered as "auto-lite:<time>", which theme.js applies on the next visits
 // for 7 days, then it is measured again). A user who chose full or lite is left alone.
