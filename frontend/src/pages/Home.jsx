@@ -2,8 +2,8 @@ import AiSearch from '../components/AiSearch.jsx'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api } from '../api.js'
-import { locateSubcategory, useCategories, useCategoryTree } from '../categories.js'
-import { CategoryMenuButton, MultiChoiceButton } from '../components/CategoryMenu.jsx'
+import { attributeText, locateSubcategory, useAttributes, useCategories, useCategoryTree } from '../categories.js'
+import { CategoryMenuButton, MultiChoiceButton, RangeButton } from '../components/CategoryMenu.jsx'
 import ItemCard from '../components/ItemCard.jsx'
 import CountUp from '../components/CountUp.jsx'
 import FeaturedAuction from '../components/FeaturedAuction.jsx'
@@ -55,8 +55,24 @@ function searchUrl(filters, page, size = PAGE_SIZE) {
   if (max) params.set('max', max)
   if (type) params.set('type', type)
   if (sort) params.set('sort', sort)
+  // characteristics of the chosen group / subcategory: a.<key>=v1,v2 and a.<key>.min / .max
+  for (const [key, value] of Object.entries(filters)) if (key.startsWith('a.') && value) params.set(key, value)
   return `/items/search?${params}`
 }
+
+// Options of a list characteristic for MultiChoiceButton: the values that have listings (or are chosen), with counts
+function attributeOptions(definition, chosen, counts) {
+  return definition.options
+    .filter((value) => (counts[value] ?? 0) > 0 || chosen.includes(value))
+    .map((value) => [value, `${attributeText(definition, value)} (${counts[value] ?? 0})`])
+}
+
+// The filters without the characteristic ones (they belong to one group / subcategory)
+const withoutAttributes = (filters) => Object.fromEntries(Object.entries(filters).filter(([key]) => !key.startsWith('a.')))
+
+// Typed filters (text, prices, characteristic ranges) wait a moment before asking the server
+const typed = (key) => key === 'q' || key === 'min' || key === 'max' || key.endsWith('.min') || key.endsWith('.max')
+const typedChange = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].some((key) => typed(key) && (a[key] ?? '') !== (b[key] ?? ''))
 
 export default function Home() {
   // Results from the server: { items, total, categoryCounts, allCategories, ... }; pages = how many are loaded
@@ -91,10 +107,12 @@ export default function Home() {
     // several types at once: "buy,dutch"
     type: (params.get('type') ?? '').split(',').filter((key) => TYPES.some(([k]) => k === key)).join(','),
     sort: SORTS[params.get('sort')] ? params.get('sort') : 'ending',
+    ...Object.fromEntries([...params].filter(([key]) => key.startsWith('a.'))),
   }))
   const { cat: category, sub, q: search, min: minPrice, max: maxPrice, county, type, sort } = filters
   const types = type ? type.split(',') : []
   const place = locateSubcategory(tree, sub)
+  const definitions = useAttributes(sub || null).filter((d) => d.kind !== 'TEXT')
 
   useEffect(() => {
     const next = new URLSearchParams()
@@ -107,11 +125,13 @@ export default function Home() {
 
   const setFilter = (name, value) => setFilters((current) => ({ ...current, [name]: value }))
   const clearFilters = () => setFilters((current) => ({ cat: '', sub: '', q: '', min: '', max: '', county: '', type: '', sort: current.sort }))
+  // Category or subcategory changed: the characteristic filters of the old one no longer apply
+  const pickPlace = (cat, slug) => setFilters((current) => ({ ...withoutAttributes(current), cat, sub: slug }))
 
   // Typing in the search or price fields waits a moment before asking the server
   const [query, setQuery] = useState(filters)
   useEffect(() => {
-    const id = setTimeout(() => setQuery(filters), filters.q === query.q && filters.min === query.min && filters.max === query.max ? 0 : 300)
+    const id = setTimeout(() => setQuery(filters), typedChange(filters, query) ? 300 : 0)
     return () => clearTimeout(id)
   }, [filters]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -211,7 +231,9 @@ export default function Home() {
   const visible = items ?? []
   const total = result?.total ?? 0
   const term = search.trim()
-  const hasFilters = Boolean(category || term || minPrice || maxPrice || county || type)
+  const chosenValues = (d) => (filters[`a.${d.key}`] ? filters[`a.${d.key}`].split(',') : [])
+  const hasAttributeFilters = Boolean(sub) && Object.entries(filters).some(([key, value]) => key.startsWith('a.') && value)
+  const hasFilters = Boolean(category || term || minPrice || maxPrice || county || type || hasAttributeFilters)
 
   return (
     <div>
@@ -362,10 +384,30 @@ export default function Home() {
               sub={sub}
               counts={result?.categoryCounts}
               subCounts={result?.subcategoryCounts}
-              onPick={(cat, slug) => setFilters((current) => ({ ...current, cat, sub: slug }))}
+              onPick={pickPlace}
               label={place ? (place.leaf ?? place.group).name : category ? t(categories.find((c) => c.code === category)?.label ?? category) : `${t('Toate')} (${result?.allCategories ?? 0})`}
             />
             <MultiChoiceButton title="Tip licitatie" options={TYPES} value={types} onChange={(keys) => setFilter('type', keys.join(','))} t={t} />
+            {/* Characteristics of the chosen group / subcategory (brand, memory, year...), with listing counts */}
+            {definitions.map((d) => {
+              if (d.kind !== 'NUMBER') {
+                const options = attributeOptions(d, chosenValues(d), result?.attributeCounts?.[d.key] ?? {})
+                if (options.length === 0) return null // no listing has it yet
+                return (
+                  <MultiChoiceButton key={d.key} title={d.label} options={options} value={chosenValues(d)} onChange={(values) => setFilter(`a.${d.key}`, values.join(','))} />
+                )
+              }
+              return (
+                <RangeButton
+                  key={d.key}
+                  title={d.label}
+                  unit={d.unit}
+                  min={filters[`a.${d.key}.min`] ?? ''}
+                  max={filters[`a.${d.key}.max`] ?? ''}
+                  onChange={(min, max) => setFilters((current) => ({ ...current, [`a.${d.key}.min`]: min, [`a.${d.key}.max`]: max }))}
+                />
+              )
+            })}
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-[12rem_9rem_9rem_14rem]">
             <div className="col-span-2 sm:col-span-1">
@@ -396,9 +438,28 @@ export default function Home() {
         {hasFilters && (
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
             {category && (
-              <FilterPill onRemove={() => setFilters((current) => ({ ...current, cat: '', sub: '' }))}>{t(categories.find((c) => c.code === category)?.label ?? category)}</FilterPill>
+              <FilterPill onRemove={() => pickPlace('', '')}>{t(categories.find((c) => c.code === category)?.label ?? category)}</FilterPill>
             )}
-            {place && <FilterPill onRemove={() => setFilter('sub', '')}>{(place.leaf ?? place.group).name}</FilterPill>}
+            {place && <FilterPill onRemove={() => pickPlace(category, '')}>{(place.leaf ?? place.group).name}</FilterPill>}
+            {definitions.flatMap((d) => {
+              if (d.kind !== 'NUMBER') {
+                return chosenValues(d).map((value) => (
+                  <FilterPill key={`${d.key}=${value}`} onRemove={() => setFilter(`a.${d.key}`, chosenValues(d).filter((v) => v !== value).join(','))}>
+                    {d.label}: {attributeText(d, value)}
+                  </FilterPill>
+                ))
+              }
+              const from = filters[`a.${d.key}.min`]
+              const to = filters[`a.${d.key}.max`]
+              return from || to
+                ? [
+                    <FilterPill key={d.key} onRemove={() => setFilters((current) => ({ ...current, [`a.${d.key}.min`]: '', [`a.${d.key}.max`]: '' }))}>
+                      {d.label}: {from || '…'} - {to || '…'}
+                      {d.unit ? ` ${d.unit}` : ''}
+                    </FilterPill>,
+                  ]
+                : []
+            })}
             {term && <FilterPill onRemove={() => setFilter('q', '')}>„{search.trim()}”</FilterPill>}
             {types.map((key) => (
               <FilterPill key={key} onRemove={() => setFilter('type', types.filter((k) => k !== key).join(','))}>

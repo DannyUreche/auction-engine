@@ -204,7 +204,7 @@ export function MultiChoiceButton({ title, options, value, onChange, allLabel = 
         <span aria-hidden="true">{open ? '▴' : '▾'}</span>
       </button>
       {open && (
-        <div role="group" aria-label={t(title)} className="absolute top-full left-0 z-40 mt-2 w-64 rounded-2xl bg-white p-2 shadow-xl ring-1 ring-slate-200">
+        <div role="group" aria-label={t(title)} className="menu-scroll absolute top-full left-0 z-40 mt-2 max-h-80 w-64 overflow-y-auto rounded-2xl bg-white p-2 shadow-xl ring-1 ring-slate-200">
           <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-indigo-50">
             <input type="checkbox" checked={value.length === 0} onChange={() => onChange([])} className="h-4 w-4 accent-indigo-600" />
             {t(allLabel)}
@@ -215,6 +215,39 @@ export function MultiChoiceButton({ title, options, value, onChange, allLabel = 
               {icon && <Icon name={icon} size={16} />} {t(label)}
             </label>
           ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// A from-to filter in a dropdown, like MultiChoiceButton (e.g. "An fabricatie: 2010 - 2020"); values are kept as typed
+export function RangeButton({ title, unit, min, max, onChange }) {
+  const [open, setOpen] = useState(false)
+  const holder = useRef(null)
+  useDismiss(open, setOpen, holder)
+  const summary = min || max ? `${min || '…'} - ${max || '…'}${unit ? ` ${unit}` : ''}` : 'Oricare'
+  const input =
+    'w-full rounded-xl border-0 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none'
+  return (
+    <div ref={holder} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-haspopup="true"
+        className="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm ring-1 ring-slate-300 transition hover:ring-indigo-400"
+      >
+        <Icon name="filter" size={16} mono /> {title}: <span className="text-indigo-700">{summary}</span>
+        <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+      </button>
+      {open && (
+        <div role="group" aria-label={title} className="absolute top-full left-0 z-40 mt-2 w-64 rounded-2xl bg-white p-3 shadow-xl ring-1 ring-slate-200">
+          <div className="grid grid-cols-2 gap-2">
+            <input value={min} onChange={(event) => onChange(event.target.value, max)} inputMode="decimal" placeholder="de la" aria-label={`${title} minim`} className={input} />
+            <input value={max} onChange={(event) => onChange(min, event.target.value)} inputMode="decimal" placeholder="pana la" aria-label={`${title} maxim`} className={input} />
+          </div>
+          {unit && <p className="mt-2 text-xs text-slate-600">In {unit}</p>}
         </div>
       )}
     </div>
