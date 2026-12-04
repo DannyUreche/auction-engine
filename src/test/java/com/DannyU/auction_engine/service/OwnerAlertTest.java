@@ -86,6 +86,23 @@ class OwnerAlertTest {
                 argThat(letter -> letter.text().contains("ana a cumparat \"Ceas vechi\" de la mihai") && letter.text().contains("Total: 250,00 RON")));
     }
 
+    // Money leaving escrow is announced too: the buyer confirms the delivery, the seller is paid
+    @Test
+    void aConfirmedDeliveryIsAnnounced() throws Exception {
+        User seller = user("vand_" + suffix(), "@test.ro");
+        User buyer = user("cump_" + suffix(), "@test.ro");
+        Item item = item(seller);
+        String token = "Bearer " + jwtService.generateToken(buyer.getUsername());
+        mockMvc.perform(post("/api/items/" + item.getId() + "/buy-now").header("Authorization", token)).andExpect(status().isOk());
+        Integer orderId = events.stream(OwnerAlertService.Purchase.class).findFirst().orElseThrow().orderId();
+        mockMvc.perform(post("/api/orders/" + orderId + "/confirm").header("Authorization", token)).andExpect(status().isOk());
+        assertThat(events.stream(OwnerAlertService.OrderUpdate.class)).singleElement().satisfies(update -> {
+            assertThat(update.kind()).isEqualTo(OwnerAlertService.OrderUpdate.Kind.COMPLETED);
+            assertThat(update.seller()).isEqualTo(seller.getUsername());
+            assertThat(update.amount()).isEqualByComparingTo("250");
+        });
+    }
+
     // ---------- Helpers ----------
 
     private static String suffix() {

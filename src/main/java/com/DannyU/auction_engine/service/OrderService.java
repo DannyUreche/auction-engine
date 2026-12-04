@@ -138,6 +138,7 @@ public class OrderService {
         order.setDisputeReason(text);
         order.setDisputedAt(LocalDateTime.now());
         orderRepository.save(order);
+        alertOwners(OwnerAlertService.OrderUpdate.Kind.DISPUTED, order, text);
         notificationService.notify(order.getSeller(), Notification.Type.ORDER_DISPUTE, order.getItem(),
                 order.getBuyer().getUsername() + " a deschis o disputa pentru \"" + order.getItem().getName()
                         + "\". Banii raman blocati pana decide un administrator.");
@@ -203,6 +204,7 @@ public class OrderService {
         order.setResolution(resolution);
         order.setClosedAt(LocalDateTime.now());
         orderRepository.save(order);
+        alertOwners(OwnerAlertService.OrderUpdate.Kind.COMPLETED, order, resolution);
         notificationService.notify(order.getSeller(), Notification.Type.ORDER_COMPLETED, order.getItem(),
                 "Ai primit " + order.getAmount() + " RON pentru \"" + order.getItem().getName() + "\". " + resolution);
     }
@@ -213,8 +215,17 @@ public class OrderService {
         order.setResolution("Rambursat: " + reason);
         order.setClosedAt(LocalDateTime.now());
         orderRepository.save(order);
+        alertOwners(OwnerAlertService.OrderUpdate.Kind.REFUNDED, order, reason);
         notificationService.notify(order.getBuyer(), Notification.Type.ORDER_RESOLVED, order.getItem(),
                 "Ai primit inapoi " + order.getAmount() + " RON pentru \"" + order.getItem().getName() + "\": " + reason + ".");
+    }
+
+    // The admins hear about money leaving escrow and about disputes (emailed after the commit), real accounts only
+    private void alertOwners(OwnerAlertService.OrderUpdate.Kind kind, PurchaseOrder order, String detail) {
+        if (OwnerAlertService.isReal(order.getBuyer()) && OwnerAlertService.isReal(order.getSeller())) {
+            eventPublisher.publishEvent(new OwnerAlertService.OrderUpdate(kind, order.getId(), order.getItem().getId(), order.getItem().getName(),
+                    order.getBuyer().getUsername(), order.getSeller().getUsername(), order.getAmount(), detail));
+        }
     }
 
     private OrderView view(PurchaseOrder order, String viewer) {
