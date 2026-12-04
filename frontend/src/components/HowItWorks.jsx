@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api } from '../api.js'
+import { fetchStats } from '../api.js'
 import { SplitText, useSeen } from '../reveal.jsx'
 import CountUp from './CountUp.jsx'
 import { Icon } from './icons.jsx'
@@ -22,9 +22,7 @@ export default function HowItWorks() {
   const blobs = useRef([])
 
   useEffect(() => {
-    api('/stats', { auth: false })
-      .then(setStats)
-      .catch(() => {})
+    fetchStats().then((value) => value && setStats(value))
   }, [])
 
   // The line through the steps follows the scroll; the blobs drift at half speed

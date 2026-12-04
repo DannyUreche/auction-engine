@@ -1,7 +1,7 @@
 import AiSearch from '../components/AiSearch.jsx'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { api } from '../api.js'
+import { api, fetchStats } from '../api.js'
 import { attributeText, locateSubcategory, useAttributes, useCategories, useCategoryTree } from '../categories.js'
 import { CategoryMenuButton, MultiChoiceButton, RangeButton } from '../components/CategoryMenu.jsx'
 import ItemCard from '../components/ItemCard.jsx'
@@ -184,9 +184,7 @@ export default function Home() {
   const [stats, setStats] = useState(null)
   const loadStats = useCallback(
     () =>
-      api('/stats', { auth: false })
-        .then(setStats)
-        .catch(() => {}),
+      fetchStats().then((value) => value && setStats(value)),
     [],
   )
   useEffect(() => {

@@ -1,6 +1,6 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Icon } from '../components/icons.jsx'
-import { COUNTY_PATHS, VIEW_BOX } from './romaniaCounties.js'
+import { COUNTY_CENTERS, COUNTY_PATHS, VIEW_BOX } from './romaniaCounties.js'
 
 // Interactive map of Romania on the home page: every county is colored by its number of active auctions
 // (one hue, light -> dark), lifts on hover with a tooltip, filters the list on click and pulses when a live
@@ -24,18 +24,7 @@ export default function CountyMap({ counties, selected, onSelect, pulses = [] })
 
   const [hover, setHover] = useState(null) // { name, x, y } in px inside the map box
   const boxRef = useRef(null)
-  const pathRefs = useRef({})
-  const [centers, setCenters] = useState({})
-
-  // Center of every county (for the pulses and the number badges), measured once from the drawn paths
-  useLayoutEffect(() => {
-    const next = {}
-    for (const name of NAMES) {
-      const box = pathRefs.current[name]?.getBBox()
-      if (box) next[name] = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-    }
-    setCenters(next)
-  }, [])
+  const centers = COUNTY_CENTERS
 
   const move = (name) => (event) => {
     const rect = boxRef.current.getBoundingClientRect()
@@ -57,9 +46,6 @@ export default function CountyMap({ counties, selected, onSelect, pulses = [] })
           {NAMES.map((name, index) => (
             <path
               key={name}
-              ref={(el) => {
-                pathRefs.current[name] = el
-              }}
               d={COUNTY_PATHS[name]}
               role="button"
               tabIndex={0}

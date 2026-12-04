@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router'
-import { api, formatPrice, parseDate, timeAgo } from '../api.js'
+import { formatPrice, parseDate, timeAgo } from '../api.js'
+import { useLiveBids } from '../hero/useLiveBids.js'
 import { themeOf, useCampaigns } from '../campaigns.js'
 import { useNow } from './Countdown.jsx'
 import { Icon } from './icons.jsx'
 import { useAuctionEvents } from '../events.jsx'
-import { throttle } from '../throttle.js'
 
 // The empty margins of wide screens, from real activity (layout chosen by the owner on 2026-12-03):
 //   left   BidTape       - the latest bids sliding in like a stock-exchange tape, over the whole margin
@@ -17,26 +17,12 @@ import { throttle } from '../throttle.js'
 // and calendar in a drawer (a bottom sheet on phones).
 export default function MarginPanels() {
   const { pathname } = useLocation()
-  const [bids, setBids] = useState([])
+  // The same shared request as the hero and the market strip (useLiveBids), refreshed on live bids
+  const bids = useLiveBids(null, 40)
   const [last, setLast] = useState(null) // the latest live event: { type, amount, username, itemId, at }
-
-  // At most one request every 2 s, however many bids arrive (the animations still react to every bid)
-  const load = useMemo(
-    () =>
-      throttle(() => {
-        api('/bids/recent?limit=40', { auth: false })
-          .then(setBids)
-          .catch(() => {})
-      }, 2000),
-    [],
-  )
-  useEffect(() => {
-    load()
-  }, [load])
   useAuctionEvents((event) => {
     if (event.type !== 'bid' && !(event.type === 'closed' && event.username)) return
     setLast({ ...event, at: Date.now() })
-    if (event.type === 'bid') load()
   })
 
   const live = bids.length > 0

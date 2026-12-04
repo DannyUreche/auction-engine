@@ -89,7 +89,8 @@ export function ActivityToasts() {
   useEffect(() => {
     const id = setInterval(() => {
       const now = Date.now()
-      setToasts((current) => current.filter((toast) => now - toast.shownAt < 5000))
+      // same array when nothing expired, so React skips the re-render (this runs twice a second)
+      setToasts((current) => (current.some((toast) => now - toast.shownAt >= 5000) ? current.filter((toast) => now - toast.shownAt < 5000) : current))
       if (queue.current.length && now - lastShown.current > 2500) {
         lastShown.current = now
         const next = queue.current.shift()

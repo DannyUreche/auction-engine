@@ -71,8 +71,22 @@ export function checkImage(file) {
   return null
 }
 
-export const formatPrice = (value) =>
-  new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON' }).format(value)
+// Site statistics (/stats): the hero counters and "Cum functioneaza" both need them; one request per 5 s and tab
+let statsRequest = null
+let statsAt = 0
+export function fetchStats() {
+  if (!statsRequest || Date.now() - statsAt > 5000) {
+    statsAt = Date.now()
+    statsRequest = api('/stats', { auth: false }).catch(() => null)
+  }
+  return statsRequest
+}
+
+// One formatter each, built once: creating an Intl formatter is slow and prices are formatted on every countdown tick
+const priceFormat = new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON' })
+const dateFormat = new Intl.DateTimeFormat('ro-RO', { dateStyle: 'medium', timeStyle: 'short' })
+
+export const formatPrice = (value) => priceFormat.format(value)
 
 // Serverul trimite orele in UTC, dar fara fus orar (ex: "2026-11-23T22:05:00").
 // Fara "Z" la final, browserul le-ar citi ca ora locala si ar gresi cu cateva ore.
@@ -82,7 +96,7 @@ export function parseDate(value) {
 }
 
 export const formatDate = (value) =>
-  new Intl.DateTimeFormat('ro-RO', { dateStyle: 'medium', timeStyle: 'short' }).format(parseDate(value))
+  dateFormat.format(parseDate(value))
 
 // "acum 12s", "acum 3 min"...
 // Current interface language (set on <html lang> by i18n.jsx), for plain helpers that are not components

@@ -55,12 +55,21 @@ export function useDeals() {
   return deals
 }
 
+// One /campaigns request per minute and tab, shared by the banner, the deal calendar and the campaigns page
+let campaignsRequest = null
+let campaignsAt = 0
 export function useCampaigns() {
   const [campaigns, setCampaigns] = useState(null)
   useEffect(() => {
-    api('/campaigns', { auth: false })
-      .then(setCampaigns)
-      .catch(() => setCampaigns([]))
+    if (!campaignsRequest || Date.now() - campaignsAt > 60000) {
+      campaignsAt = Date.now()
+      campaignsRequest = api('/campaigns', { auth: false }).catch(() => [])
+    }
+    let alive = true
+    campaignsRequest.then((list) => alive && setCampaigns(list))
+    return () => {
+      alive = false
+    }
   }, [])
   return campaigns
 }
