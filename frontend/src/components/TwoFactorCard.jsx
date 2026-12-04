@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import QRCode from 'qrcode'
 import { api } from '../api.js'
 import { Icon } from './icons.jsx'
 import { Alert, Button, Card, Input } from './ui.jsx'
@@ -36,6 +35,7 @@ export default function TwoFactorCard() {
   const start = () =>
     run(async () => {
       const data = await api('/users/me/2fa/setup', { method: 'POST' })
+      const { default: QRCode } = await import('qrcode')
       const qr = await QRCode.toDataURL(data.otpauthUri, { width: 220, margin: 1, color: { dark: '#1e1b4b', light: '#ffffff' } })
       setSetup({ secret: data.secret, qr })
       setCode('')

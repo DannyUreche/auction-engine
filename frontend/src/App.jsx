@@ -4,7 +4,16 @@ import { useAuth } from './auth.jsx'
 import Layout from './components/Layout.jsx'
 import { Loading } from './components/ui.jsx'
 import Home from './pages/Home.jsx'
-import ItemDetail from './pages/ItemDetail.jsx'
+
+// The item page is the most visited page after home, but it is not needed to show home: it gets its own chunk,
+// fetched right away when the visit starts on an item and otherwise in the first idle moment after the page loaded
+// (so a click on a card still opens it at once, with the photo morph of viewTransition.js)
+const loadItemDetail = () => import('./pages/ItemDetail.jsx')
+const ItemDetail = lazy(loadItemDetail)
+if (typeof window !== 'undefined') {
+  if (window.location.pathname.startsWith('/items/')) loadItemDetail()
+  else window.addEventListener('load', () => (window.requestIdleCallback ?? setTimeout)(() => loadItemDetail()), { once: true })
+}
 
 // Pages most visitors don't open are loaded on demand (smaller first download)
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword.jsx'))

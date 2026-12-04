@@ -1,6 +1,5 @@
 import { createPortal } from 'react-dom'
 import { useEffect, useState } from 'react'
-import QRCode from 'qrcode'
 import { Icon } from './icons.jsx'
 
 // Share the item: the phone's share sheet (or copy the link) and a QR code to scan / download
@@ -24,6 +23,8 @@ export default function ShareButton({ item }) {
   }
 
   async function showQr() {
+    // the QR library (~20 kB) is downloaded only when someone opens this dialog
+    const { default: QRCode } = await import('qrcode')
     setQr(await QRCode.toDataURL(url, { width: 280, margin: 1, color: { dark: '#1e1b4b', light: '#ffffff' } }))
   }
 

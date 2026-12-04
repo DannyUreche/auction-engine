@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import QRCode from 'qrcode'
 import { installPlatform, isStandalone, useInstallPrompt } from '../pwa.js'
 import { Icon } from '../components/icons.jsx'
 
@@ -75,7 +74,7 @@ export default function InstallApp() {
 
   useEffect(() => {
     if (phone) return
-    QRCode.toDataURL(`${window.location.origin}/aplicatie`, { width: 220, margin: 1, color: { dark: '#1e1b4b', light: '#ffffff' } }).then(setQr)
+    import('qrcode').then(({ default: QRCode }) => QRCode.toDataURL(`${window.location.origin}/aplicatie`, { width: 220, margin: 1, color: { dark: '#1e1b4b', light: '#ffffff' } }).then(setQr))
   }, [phone])
 
   const guide = PLATFORMS[platform]
