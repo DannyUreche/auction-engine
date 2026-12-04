@@ -27,6 +27,14 @@ RUN apk add --no-cache fontconfig ttf-dejavu
 WORKDIR /app
 COPY --from=backend /app/target/*.jar app.jar
 # Java foloseste maxim 75% din memoria serverului (planul gratuit Render are 512 MB)
-ENV JAVA_OPTS="-XX:MaxRAMPercentage=75"
+# Tuned for Render's free instance (512 MB, a fraction of one CPU). Outside the heap the JVM keeps ~120 MB of class
+# metadata plus compiled code and thread stacks, so a 75% heap could push the container past 512 MB and get it killed.
+#   MaxRAMPercentage=55     heap up to ~280 MB (the app uses ~110 MB after GC with the demo catalog)
+#   UseSerialGC             no parallel GC threads and the smallest footprint; right for one slow core
+#   TieredStopAtLevel=1     only the quick JIT: much less CPU while starting and less code cache
+#   ReservedCodeCacheSize   enough for the C1-compiled code
+#   Xss512k                 smaller thread stacks (Tomcat threads, schedulers)
+#   ExitOnOutOfMemoryError  a clean restart by Render instead of a half-working process
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=55 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=64m -Xss512k -XX:+ExitOnOutOfMemoryError"
 EXPOSE 8080
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]
