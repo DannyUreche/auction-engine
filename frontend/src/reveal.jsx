@@ -12,42 +12,52 @@ import { reducedMotion } from './perf.js'
 export function useRevealObserver() {
   const { pathname } = useLocation()
   useEffect(() => {
-    const reduced = reducedMotion()
-    const showAll = () => document.querySelectorAll('[data-reveal]:not(.revealed)').forEach((el) => el.classList.add('revealed'))
-    if (reduced || !('IntersectionObserver' in window)) {
-      showAll()
-      const mutations = new MutationObserver(showAll)
-      mutations.observe(document.body, { childList: true, subtree: true })
-      return () => mutations.disconnect()
+    // With reduced motion (or without IntersectionObserver) everything is shown at once and nothing is paused
+    const observe = !reducedMotion() && 'IntersectionObserver' in window
+    const io =
+      observe &&
+      new IntersectionObserver(
+        (entries) =>
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return
+            entry.target.classList.add('revealed')
+            io.unobserve(entry.target)
+          }),
+        { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
+      )
+    const motion =
+      observe &&
+      new IntersectionObserver(
+        (entries) => entries.forEach((entry) => entry.target.classList.toggle('motion-paused', !entry.isIntersecting)),
+        { rootMargin: '100px 0px' },
+      )
+    const reveal = (el) => {
+      if (el.classList.contains('revealed')) return
+      if (io) io.observe(el)
+      else el.classList.add('revealed')
     }
-    const io = new IntersectionObserver(
-      (entries) =>
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return
-          entry.target.classList.add('revealed')
-          io.unobserve(entry.target)
-        }),
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
-    )
-    const motion = new IntersectionObserver(
-      (entries) => entries.forEach((entry) => entry.target.classList.toggle('motion-paused', !entry.isIntersecting)),
-      { rootMargin: '100px 0px' },
-    )
-    const watched = new WeakSet()
-    const watch = () => {
-      document.querySelectorAll('[data-reveal]:not(.revealed)').forEach((el) => io.observe(el))
-      document.querySelectorAll('[data-motion]').forEach((el) => {
-        if (watched.has(el)) return
-        watched.add(el)
-        motion.observe(el)
-      })
+    // Looks only inside `root` (the page at the start, afterwards just the elements React adds): scanning the whole
+    // document on every change cost ~1.3 s of a throttled phone's start, since countdowns and live prices change the
+    // DOM many times a second
+    const watch = (root) => {
+      if (root.matches?.('[data-reveal]')) reveal(root)
+      if (motion && root.matches?.('[data-motion]')) motion.observe(root)
+      root.querySelectorAll('[data-reveal]').forEach(reveal)
+      if (motion) root.querySelectorAll('[data-motion]').forEach((el) => motion.observe(el))
     }
-    watch()
-    const mutations = new MutationObserver(watch)
+    watch(document.body)
+    const mutations = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          // a text node or an element without children can't hold another element to watch
+          if (node.nodeType === 1 && (node.firstElementChild || node.hasAttribute('data-reveal') || node.hasAttribute('data-motion'))) watch(node)
+        }
+      }
+    })
     mutations.observe(document.body, { childList: true, subtree: true })
     return () => {
-      io.disconnect()
-      motion.disconnect()
+      io?.disconnect()
+      motion?.disconnect()
       mutations.disconnect()
     }
   }, [pathname])
