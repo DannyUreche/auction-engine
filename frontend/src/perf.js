@@ -10,9 +10,12 @@ const listeners = new Set()
 
 export const isLite = () => typeof document !== 'undefined' && root().classList.contains('lite')
 
+// The system setting alone (accessibility: some people get dizzy from motion)
+export const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
 // Decorative motion off: the system asks for reduced motion, or economy mode is on
-export const reducedMotion = () =>
-  isLite() || (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+export const reducedMotion = () => isLite() || prefersReducedMotion()
 
 function apply(lite) {
   if (lite === isLite()) return

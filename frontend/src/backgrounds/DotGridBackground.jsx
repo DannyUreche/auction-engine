@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useIsDark } from '../useIsDark.js'
 import { useAuctionEvents } from '../events.jsx'
-import { reducedMotion, useLite } from '../perf.js'
+import { isLite, prefersReducedMotion, useLite } from '../perf.js'
 import { createDotGrid } from './dotGridEngine.js'
 
 // "Magnetic grid" background: a regular grid of small dots. Near the cursor the dots are pushed away
@@ -15,7 +15,7 @@ import { createDotGrid } from './dotGridEngine.js'
 // whole page's frame too); elsewhere it runs here on a normal canvas. The resting grid is drawn once into an offscreen
 // canvas and copied in one call per frame; only the dots that move or glow are drawn on top. With nothing moving (no
 // cursor, waves or stars) the loop stops and waits for the next event. The dust (which never stops) is drawn only in
-// the worker; the main-thread fallback leaves it out. Economy mode / reduced motion: a still grid, drawn once.
+// the worker; the main-thread fallback leaves it out. Reduced motion (and economy mode without a worker): a still grid.
 
 export default function DotGridBackground() {
   const containerRef = useRef(null)
@@ -35,7 +35,10 @@ export default function DotGridBackground() {
   })
 
   useEffect(() => {
-    const reduceMotion = reducedMotion()
+    // The grid stays magnetic in economy mode too when a worker draws it (it costs the page nothing then; the owner
+    // wants it always on). Still only for the system's reduced-motion setting, and for economy mode on the main thread.
+    const inWorker = typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && 'transferControlToOffscreen' in HTMLCanvasElement.prototype
+    const reduceMotion = prefersReducedMotion() || (isLite() && !inWorker)
     const options = {
       width: window.innerWidth,
       height: window.innerHeight,
@@ -56,9 +59,9 @@ export default function DotGridBackground() {
     let worker = null
     // Here on the main thread: the fallback, and the way back if the worker fails to start
     const drawHere = () => {
-      gridRef.current = createDotGrid(canvas, { ...options, makeCanvas: () => document.createElement('canvas') })
+      gridRef.current = createDotGrid(canvas, { ...options, reduceMotion: reduceMotion || isLite(), makeCanvas: () => document.createElement('canvas') })
     }
-    if (typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && canvas.transferControlToOffscreen) {
+    if (inWorker) {
       try {
         worker = new Worker(new URL('./dotGrid.worker.js', import.meta.url), { type: 'module' })
         const offscreen = canvas.transferControlToOffscreen()
@@ -89,7 +92,7 @@ export default function DotGridBackground() {
     const onDown = (event) => grid()?.wave(event.clientX, event.clientY, 1.2)
     const onScroll = () => grid()?.scroll(window.scrollY)
     const onResize = () => grid()?.resize(window.innerWidth, window.innerHeight)
-    // Weak or reduced-motion devices: no cursor lens, waves or parallax, just the still grid
+    // Reduced motion (or economy mode without a worker): no cursor lens, waves or parallax, just the still grid
     if (!reduceMotion) {
       window.addEventListener('pointermove', onMove, { passive: true })
       window.addEventListener('pointerdown', onDown, { passive: true })

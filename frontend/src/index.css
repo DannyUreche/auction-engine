@@ -510,6 +510,9 @@ html.lite *:not(.animate-spin, .animate-pulse), html.lite *::before, html.lite *
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
 }
+/* Entrance animations whose resting state is the visible element: none at all, since a 0.01 ms run could still
+   leave an element at its first keyframe (opacity 0) when the browser skipped the frame that would finish it */
+html.lite .animate-fade-up, html.lite .animate-fade-in, html.lite .animate-slide-in { animation: none !important; }
 html.lite * { backdrop-filter: none !important; }
 html.lite .backdrop-aurora, html.lite .room-aurora { display: none; }
 html.lite .market-track { animation: none; }
