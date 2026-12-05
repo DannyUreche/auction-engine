@@ -65,7 +65,7 @@ export default function HowItWorks() {
     : []
 
   return (
-    <section ref={section} className="relative mt-16 overflow-hidden rounded-3xl bg-white/85 px-6 py-12 ring-1 ring-slate-200/80 sm:px-10">
+    <section ref={section} className="relative mt-16 defer-render overflow-hidden rounded-3xl bg-white/85 px-6 py-12 ring-1 ring-slate-200/80 sm:px-10">
       <div ref={(el) => (blobs.current[0] = el)} aria-hidden="true" className="pointer-events-none absolute -top-10 -left-16 h-64 w-64 rounded-full bg-indigo-400/25 blur-3xl" />
       <div ref={(el) => (blobs.current[1] = el)} aria-hidden="true" className="pointer-events-none absolute top-1/2 -right-16 h-72 w-72 rounded-full bg-fuchsia-400/20 blur-3xl" />
 

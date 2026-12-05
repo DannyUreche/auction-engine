@@ -502,6 +502,12 @@ html.dark .text-indigo-500:not(.stay-dark, .stay-dark *) { color: #817fff; }
 /* Sections marked data-motion stop their animations while off screen (reveal.jsx adds the class) */
 .motion-paused, .motion-paused *, .motion-paused *::before, .motion-paused *::after { animation-play-state: paused !important; }
 
+/* Big sections lower on the home page: the browser skips their style, layout and painting until they come near the
+   screen (they stay in the accessibility tree and in find-in-page). Only on sections that already clip their content
+   (overflow-hidden) and hold nothing position: fixed, since this also clips and contains them. "auto" remembers the
+   real height once seen. */
+.defer-render { content-visibility: auto; contain-intrinsic-size: auto 640px; }
+
 /* ---------- Economy mode (html.lite, set by public/theme.js and src/perf.js) ----------
    Weak phones: decorative animations jump to their end state (like reduced motion, but loaders keep spinning),
    no backdrop blur (re-blurred on every scroll frame), and the two huge blurred colour layers are not drawn at all

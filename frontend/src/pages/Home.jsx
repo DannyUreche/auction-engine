@@ -297,7 +297,7 @@ export default function Home() {
       <Recommendations />
 
       {/* Map of Romania: auctions per county; a click filters the list below */}
-      <section className="mt-10 overflow-hidden rounded-3xl bg-white/85 p-5 shadow-xl ring-1 shadow-indigo-500/5 ring-slate-200/80 backdrop-blur sm:p-7">
+      <section className="mt-10 defer-render overflow-hidden rounded-3xl bg-white/85 p-5 shadow-xl ring-1 shadow-indigo-500/5 ring-slate-200/80 backdrop-blur sm:p-7">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900 sm:text-xl">
