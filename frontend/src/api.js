@@ -1,5 +1,7 @@
 // Comunicarea cu backend-ul Spring. Toate cererile merg la /api (vezi proxy-ul din vite.config.js).
 
+import { preparePhoto } from './photoPrep.js'
+
 const TOKEN_KEY = 'auction_token'
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
@@ -45,10 +47,11 @@ export async function api(path, { method = 'GET', body, auth = true } = {}) {
 
 export const MAX_IMAGES = 5
 
-// Adauga o poza la sfarsitul listei
-export function uploadItemImage(itemId, file) {
+// Adauga o poza la sfarsitul listei. Big or sideways photos are shrunk/turned upright in the browser first and
+// the GPS position is cut out (photoPrep.js), so the server gets ~300 KB instead of a 5 MB camera file.
+export async function uploadItemImage(itemId, file) {
   const form = new FormData()
-  form.append('image', file)
+  form.append('image', await preparePhoto(file))
   return api(`/items/${itemId}/images`, { method: 'POST', body: form })
 }
 
@@ -64,10 +67,13 @@ export const setMainItemImage = (itemId, imageUrl) =>
 // Aceleasi reguli ca pe server, ca utilizatorul sa afle imediat daca fisierul nu e bun
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+// Photos are shrunk before the upload (photoPrep.js), so a camera file may be bigger; GIFs are sent as they are
+export const MAX_PHOTO_BYTES = 30 * 1024 * 1024
 
 export function checkImage(file) {
   if (!IMAGE_TYPES.includes(file.type)) return 'Fisierul trebuie sa fie o imagine JPG, PNG, WebP sau GIF!'
-  if (file.size > MAX_IMAGE_BYTES) return 'Imaginea poate avea maxim 5 MB!'
+  if (file.type === 'image/gif' && file.size > MAX_IMAGE_BYTES) return 'O imagine GIF poate avea maxim 5 MB!'
+  if (file.size > MAX_PHOTO_BYTES) return 'Imaginea poate avea maxim 30 MB!'
   return null
 }
 

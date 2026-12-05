@@ -24,6 +24,11 @@ public class ItemImage {
     @Column(nullable = false)
     private byte[] data;
 
+    // Metadata (GPS) removed and upright at most 2048 px (PhotoOptimizer). New rows are always optimized;
+    // the column default FALSE (V55) marks the photos stored before, which a background job processes
+    @Column(nullable = false)
+    private boolean optimized = true;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 }

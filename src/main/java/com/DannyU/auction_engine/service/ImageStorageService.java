@@ -62,7 +62,8 @@ public class ImageStorageService {
         ItemImage image = new ItemImage();
         image.setFilename(UUID.randomUUID() + "." + type.extension);
         image.setContentType(type.contentType);
-        image.setData(data);
+        // No GPS position in public photos, upright, at most 2048 px (usually already done by the browser)
+        image.setData(PhotoOptimizer.optimize(data));
         return itemImageRepository.save(image).getFilename();
     }
 

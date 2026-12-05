@@ -87,7 +87,7 @@ flowchart TB
     end
     subgraph Data["Persistence"]
         Repos["Spring Data JPA repositories<br/>(row locks where money moves)"]
-        Flyway["Flyway migrations V1..V54<br/>+ trigger bids_chain"]
+        Flyway["Flyway migrations V1..V55<br/>+ trigger bids_chain"]
     end
     Filters --> Controllers --> Domain
     Domain --> Repos
@@ -195,7 +195,7 @@ says "check your inbox". SDP and IP addresses never reach other visitors.
 
 ## 5. Data model
 
-The core tables (54 migrations in total; the rest are features around these: questions, chat, reviews, alerts,
+The core tables (55 migrations in total; the rest are features around these: questions, chat, reviews, alerts,
 collections, campaigns, moderation, audit log, status checks...).
 
 ```mermaid
@@ -260,7 +260,7 @@ frontend appends `Z`); deleting a user anonymizes instead of deleting, so auctio
 | **Input and output** | Bean Validation on DTOs; one error format `{"eroare": "..."}`; emails never in nested user objects. |
 | **Browser hardening** | Strict CSP without inline scripts, HSTS, COOP, Permissions-Policy; checked by `SecurityHeadersTest` and OWASP ZAP in CI. |
 | **Outbound calls** | Only to allow-listed hosts (push services, Stripe, Google): no SSRF through user-supplied URLs. |
-| **Uploads** | Type from magic bytes, 5 MB, decompression-bomb guard on dimensions before decoding. |
+| **Uploads** | Type from magic bytes, 5 MB, decompression-bomb guard on dimensions before decoding; EXIF/GPS, XMP and IPTC removed from every JPEG (in the browser and again on the server), so a photo never reveals where it was taken. |
 | **Observability** | Actuator + Prometheus (admin only), per-minute self-checks for the public `/status` page, grouped server and browser errors in the admin, an external ping that opens a GitHub issue on downtime. |
 | **Testing** | 179 backend tests on a real PostgreSQL (no H2, no mocks of the database), Vitest for pure frontend logic, 9 Playwright journeys incl. axe-core accessibility and WebRTC, a load test, Lighthouse and ZAP in CI. |
 | **Delivery** | Push to `main` -> CI -> Render deploys the Docker image. Nightly encrypted backup with a real restore check. |
@@ -372,7 +372,7 @@ Each record: the situation, the decision, what else was considered, and the cons
 
 - **Context:** Render's free plan has no persistent disk, and no object storage was available for free without
   another account.
-- **Decision:** photos as `bytea` rows, at most 5 per item, 5 MB each; 480 px thumbnails generated on first request
+- **Decision:** photos as `bytea` rows, at most 5 per item, 5 MB each (camera photos are shrunk to 2048 px at JPEG quality 0.95 in the browser first, ~10x smaller; small upright JPEGs keep their exact pixels); 480 px thumbnails generated on first request
   and stored; hashed static assets cached for a year.
 - **Alternatives:** object storage (S3, R2) with signed URLs, the standard answer at scale.
 - **Consequences:** one backup covers everything and deletes cascade. The database grows with photos and image bytes

@@ -4,26 +4,15 @@ import com.DannyU.auction_engine.entity.ImageThumbnail;
 import com.DannyU.auction_engine.entity.ItemImage;
 import com.DannyU.auction_engine.repository.ImageThumbnailRepository;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.imageio.IIOImage;
-import javax.imageio.ImageIO;
-import javax.imageio.ImageWriteParam;
-import javax.imageio.ImageWriter;
-import javax.imageio.stream.ImageOutputStream;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.util.Optional;
 
 // Thumbnails for cards and lists: a 480px-wide JPEG made the first time it is asked for and stored, so a page
-// with 12 cards downloads ~30 KB per photo instead of the full uploads (up to 5 MB each).
-@Slf4j
+// with 12 cards downloads ~30 KB per photo instead of the full photos (up to 2048 px).
+
 @Service
 @RequiredArgsConstructor
 public class ThumbnailService {
@@ -58,41 +47,9 @@ public class ThumbnailService {
     }
 
     static byte[] resize(byte[] original) {
-        // Pictures stored before the upload check could still be oversized: never decode those (the original is served)
-        if (!ImageDimensions.acceptable(original)) {
-            return null;
-        }
-        try {
-            BufferedImage source = ImageIO.read(new ByteArrayInputStream(original));
-            if (source == null) {
-                return null;
-            }
-            int width = Math.min(WIDTH, source.getWidth());
-            int height = Math.max(1, Math.round(source.getHeight() * (width / (float) source.getWidth())));
-            BufferedImage target = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-            Graphics2D g = target.createGraphics();
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-            g.setColor(java.awt.Color.WHITE); // transparent PNGs get a white background
-            g.fillRect(0, 0, width, height);
-            g.drawImage(source, 0, 0, width, height, null);
-            g.dispose();
-
-            ImageWriter writer = ImageIO.getImageWritersByFormatName("jpg").next();
-            ImageWriteParam params = writer.getDefaultWriteParam();
-            params.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
-            params.setCompressionQuality(QUALITY);
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            try (ImageOutputStream stream = ImageIO.createImageOutputStream(out)) {
-                writer.setOutput(stream);
-                writer.write(null, new IIOImage(target, null, null), params);
-            } finally {
-                writer.dispose();
-            }
-            return out.toByteArray();
-        } catch (IOException | RuntimeException e) {
-            log.warn("Could not make a thumbnail: {}", e.getMessage());
-            return null;
-        }
+        // Upright (EXIF rotation) and never decoded when oversized (pictures stored before the upload check):
+        // then the original is served
+        BufferedImage source = PhotoOptimizer.upright(original, WIDTH * 2);
+        return source == null ? null : PhotoOptimizer.jpeg(PhotoOptimizer.scaleToFit(source, WIDTH, Integer.MAX_VALUE), QUALITY);
     }
 }

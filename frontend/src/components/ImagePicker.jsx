@@ -71,7 +71,7 @@ export default function ImagePicker({ files, onChange, onError }) {
         >
           <Icon name="image" size={46} />
           <span className="text-sm font-semibold text-slate-700">Alege pana la {MAX_IMAGES} poze sau trage-le aici</span>
-          <span className="text-xs text-slate-500">JPG, PNG, WebP sau GIF, maxim 5 MB fiecare</span>
+          <span className="text-xs text-slate-500">JPG, PNG, WebP sau GIF; pozele mari se micsoreaza automat, fara pierderi vizibile</span>
         </button>
       ) : (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">

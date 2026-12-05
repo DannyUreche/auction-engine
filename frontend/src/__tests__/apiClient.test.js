@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, checkImage, deleteItemImage, MAX_IMAGE_BYTES, setMainItemImage } from '../api.js'
+import { api, checkImage, deleteItemImage, MAX_IMAGE_BYTES, MAX_PHOTO_BYTES, setMainItemImage } from '../api.js'
 
 // A fake fetch answering with the given status and body
 function respond(status, body) {
@@ -58,9 +58,11 @@ describe('api', () => {
 })
 
 describe('checkImage', () => {
-  it('accepts photos up to 5 MB and explains what is wrong otherwise', () => {
+  it('accepts camera photos up to 30 MB (they are shrunk first), GIFs up to 5 MB', () => {
     expect(checkImage({ type: 'image/jpeg', size: 1000 })).toBeNull()
+    expect(checkImage({ type: 'image/jpeg', size: 20 * 1024 * 1024 })).toBeNull()
     expect(checkImage({ type: 'application/pdf', size: 1000 })).toMatch(/JPG, PNG, WebP sau GIF/)
-    expect(checkImage({ type: 'image/png', size: MAX_IMAGE_BYTES + 1 })).toMatch(/5 MB/)
+    expect(checkImage({ type: 'image/png', size: MAX_PHOTO_BYTES + 1 })).toMatch(/30 MB/)
+    expect(checkImage({ type: 'image/gif', size: MAX_IMAGE_BYTES + 1 })).toMatch(/5 MB/)
   })
 })

@@ -49,7 +49,7 @@ export function Privacy() {
           primim parola Google si nu avem acces la alte date din contul tau Google.
         </li>
         <li>
-          <b>Activitatea pe site:</b> obiectele puse la vanzare (cu poze si descrieri), ofertele, obiectele urmarite, intrebarile
+          <b>Activitatea pe site:</b> obiectele puse la vanzare (cu poze si descrieri; din poze stergem datele ascunse puse de telefon, precum locul GPS unde au fost facute, inainte sa fie salvate), ofertele, obiectele urmarite, intrebarile
           si raspunsurile, mesajele din chat dupa o vanzare, recenziile, raportarile, notificarile si colectiile tale (cele publice le poate vedea oricine are linkul si apar pe profilul tau).
         </li>
         <li>
