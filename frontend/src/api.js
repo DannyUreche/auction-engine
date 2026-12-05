@@ -1,7 +1,5 @@
 // Comunicarea cu backend-ul Spring. Toate cererile merg la /api (vezi proxy-ul din vite.config.js).
 
-import { preparePhoto } from './photoPrep.js'
-
 const TOKEN_KEY = 'auction_token'
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
@@ -48,8 +46,10 @@ export async function api(path, { method = 'GET', body, auth = true } = {}) {
 export const MAX_IMAGES = 5
 
 // Adauga o poza la sfarsitul listei. Big or sideways photos are shrunk/turned upright in the browser first and
-// the GPS position is cut out (photoPrep.js), so the server gets ~300 KB instead of a 5 MB camera file.
+// the GPS position is cut out (photoPrep.js, loaded only when a photo is uploaded), so the server gets ~300 KB
+// instead of a 5 MB camera file.
 export async function uploadItemImage(itemId, file) {
+  const { preparePhoto } = await import('./photoPrep.js')
   const form = new FormData()
   form.append('image', await preparePhoto(file))
   return api(`/items/${itemId}/images`, { method: 'POST', body: form })
