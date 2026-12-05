@@ -229,18 +229,24 @@ jobs:
       - name: Scoruri in sumar
         if: always()
         run: |
-          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import glob, json
-          print("### Lighthouse (mobil)")
-          print()
-          print("| Pagina | Performanta | Accesibilitate | Bune practici | SEO | CLS |")
-          print("|---|---|---|---|---|---|")
-          for f in sorted(glob.glob(".lighthouseci/lhr-*.json")):
-              r = json.load(open(f))
-              c = {k: round(v["score"] * 100) for k, v in r["categories"].items()}
-              path = r["finalDisplayedUrl"].replace("http://localhost:8080", "") or "/"
-              cls = r["audits"]["cumulative-layout-shift"]["displayValue"]
-              print(f"| `{path}` | {c['performance']} | {c['accessibility']} | {c['best-practices']} | {c['seo']} | {cls} |")
+          python3 - <<'PY'
+          import glob, json, os
+          # The table goes to the run summary; one notice per page as well, since annotations can be read through
+          # the public API (the summary can't), to compare performance between commits
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              print("### Lighthouse (mobil)", file=summary)
+              print(file=summary)
+              print("| Pagina | Performanta | Accesibilitate | Bune practici | SEO | CLS |", file=summary)
+              print("|---|---|---|---|---|---|", file=summary)
+              for f in sorted(glob.glob(".lighthouseci/lhr-*.json")):
+                  r = json.load(open(f))
+                  c = {k: round(v["score"] * 100) for k, v in r["categories"].items()}
+                  path = r["finalDisplayedUrl"].replace("http://localhost:8080", "") or "/"
+                  a = r["audits"]
+                  cls = a["cumulative-layout-shift"]["displayValue"]
+                  print(f"| `{path}` | {c['performance']} | {c['accessibility']} | {c['best-practices']} | {c['seo']} | {cls} |", file=summary)
+                  print(f"::notice title=Lighthouse {path}::performanta {c['performance']}, accesibilitate {c['accessibility']}, "
+                        f"TBT {round(a['total-blocking-time']['numericValue'])} ms, LCP {round(a['largest-contentful-paint']['numericValue'])} ms, CLS {cls}")
           PY
       - name: Rapoarte Lighthouse
         if: always()
