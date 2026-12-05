@@ -5,7 +5,7 @@ system: its parts, the main flows and the data. The second half records the deci
 alternatives that were considered and what the choice costs (ADR format).
 
 - Live: https://auction-engine.onrender.com
-- API reference: `/swagger-ui.html` (186 endpoints)
+- API reference: `/swagger-ui.html` (187 endpoints)
 - Setup and features: [README](../README.md)
 
 ## Contents
@@ -87,7 +87,7 @@ flowchart TB
     end
     subgraph Data["Persistence"]
         Repos["Spring Data JPA repositories<br/>(row locks where money moves)"]
-        Flyway["Flyway migrations V1..V55<br/>+ trigger bids_chain"]
+        Flyway["Flyway migrations V1..V56<br/>+ trigger bids_chain"]
     end
     Filters --> Controllers --> Domain
     Domain --> Repos
@@ -195,7 +195,7 @@ says "check your inbox". SDP and IP addresses never reach other visitors.
 
 ## 5. Data model
 
-The core tables (55 migrations in total; the rest are features around these: questions, chat, reviews, alerts,
+The core tables (56 migrations in total; the rest are features around these: questions, chat, reviews, alerts,
 collections, campaigns, moderation, audit log, status checks...).
 
 ```mermaid
@@ -372,7 +372,7 @@ Each record: the situation, the decision, what else was considered, and the cons
 
 - **Context:** Render's free plan has no persistent disk, and no object storage was available for free without
   another account.
-- **Decision:** photos as `bytea` rows, at most 5 per item, 5 MB each (camera photos are shrunk to 2048 px at JPEG quality 0.95 in the browser first, ~10x smaller; small upright JPEGs keep their exact pixels); 480 px thumbnails generated on first request
+- **Decision:** photos as `bytea` rows, at most 5 per item, 5 MB each (camera photos are shrunk to 2048 px at JPEG quality 0.95 in the browser first, ~10x smaller; small upright JPEGs keep their exact pixels); 480 px thumbnails and 1280 px phone copies (`srcset`) generated on first request
   and stored; hashed static assets cached for a year.
 - **Alternatives:** object storage (S3, R2) with signed URLs, the standard answer at scale.
 - **Consequences:** one backup covers everything and deletes cascade. The database grows with photos and image bytes

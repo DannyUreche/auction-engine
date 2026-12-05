@@ -28,8 +28,8 @@ the winner and open the order; buyers and sellers hear about everything in the a
 
 | | |
 |---|---|
-| **186** REST endpoints, all documented in Swagger | **55** Flyway database migrations |
-| **210** backend integration tests on a real PostgreSQL | **83** frontend unit tests + **9** browser tests (Playwright) |
+| **187** REST endpoints, all documented in Swagger | **56** Flyway database migrations |
+| **211** backend integration tests on a real PostgreSQL | **83** frontend unit tests + **9** browser tests (Playwright) |
 | **0** chart, animation or 3D libraries: plain SVG, CSS and canvas | Security scan (OWASP ZAP), CodeQL and Lighthouse on every push |
 
 ## Screenshots
@@ -175,7 +175,7 @@ flowchart LR
         Jobs["Schedulers<br/>closing, Dutch prices,<br/>campaigns, status checks"]
         SSE["SSE stream<br/>/api/events"]
     end
-    DB[("PostgreSQL on Neon<br/>55 Flyway migrations")]
+    DB[("PostgreSQL on Neon<br/>56 Flyway migrations")]
     UI -- "REST + JWT" --> API --> Services --> DB
     Jobs --> Services
     Services -- "events after commit" --> SSE -- "live updates" --> UI
@@ -202,7 +202,7 @@ src/main/java/.../auction_engine
   service/           business logic: bids, wallet, orders, campaigns, feed, moderation...
   entity/ repository/ JPA model and queries
   config/            security, CSP, OpenAPI
-src/main/resources/db/migration   Flyway migrations V1..V55
+src/main/resources/db/migration   Flyway migrations V1..V56
 src/test/java/                     integration tests (real PostgreSQL)
 frontend/src/
   pages/             one file per route

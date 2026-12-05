@@ -9,14 +9,19 @@ const PLACEHOLDER_COLORS = [
 ]
 
 // small: pentru miniaturi (ex: tabelul din pagina de administrare)
-// Cards and lists get the server-made thumbnail (?size=thumb, ~30 KB); full = the original photo (item page).
+// Cards and lists get the server-made thumbnail (?size=thumb, ~30 KB); full = the big photo (item page): the browser
+// picks the 1280 px copy (?size=medium) or the original (up to 2048 px) for the screen through srcset/sizes.
 // The photo fades in from a blur when it has loaded.
-export default function ItemImage({ item, className = '', small = false, full = false }) {
+export const photoSrcSet = (url) => `${url}?size=medium 1280w, ${url} 2048w`
+
+export default function ItemImage({ item, className = '', small = false, full = false, sizes = '100vw' }) {
   const [loaded, setLoaded] = useState(false)
   if (item.imageUrl) {
     return (
       <img
         src={full ? item.imageUrl : `${item.imageUrl}?size=thumb`}
+        srcSet={full ? photoSrcSet(item.imageUrl) : undefined}
+        sizes={full ? sizes : undefined}
         alt={item.name}
         loading="lazy"
         decoding="async"

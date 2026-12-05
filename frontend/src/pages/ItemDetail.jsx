@@ -18,7 +18,7 @@ import { attributeText, findCategory, locateSubcategory, useAttributes, useCateg
 import Countdown, { CountdownTiles, useNow } from '../components/Countdown.jsx'
 import { useWallet } from '../wallet.js'
 import EditItemForm from '../components/EditItemForm.jsx'
-import ItemImage from '../components/ItemImage.jsx'
+import ItemImage, { photoSrcSet } from '../components/ItemImage.jsx'
 import PriceChart from '../components/PriceChart.jsx'
 import { ItemReviews } from '../components/Reviews.jsx'
 import ChatBox from '../components/ChatBox.jsx'
@@ -505,6 +505,8 @@ function Gallery({ item, isSeller, onChange }) {
           <img
             data-main-image
             src={urls[current]}
+            srcSet={photoSrcSet(urls[current])}
+            sizes="(min-width: 1024px) 728px, 100vw"
             alt={item.name}
             style={{ viewTransitionName: 'vt-photo' }}
             className="aspect-[16/10] w-full bg-slate-100 object-contain"

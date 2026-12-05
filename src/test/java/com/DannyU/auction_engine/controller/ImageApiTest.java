@@ -102,6 +102,46 @@ class ImageApiTest {
     }
 
     @Test
+    void phonesGetA1280PixelCopyOfBigJpegsOnly() throws Exception {
+        User seller = createUser("vanzator");
+        Item item = createItem(seller);
+        BufferedImage big = new BufferedImage(1600, 1200, BufferedImage.TYPE_INT_RGB);
+        for (int x = 0; x < 1600; x += 7) {
+            for (int y = 0; y < 1200; y += 5) {
+                big.setRGB(x, y, (x * 131 + y * 71) & 0xFFFFFF);
+            }
+        }
+        ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
+        ImageIO.write(big, "jpg", jpeg);
+        String imageUrl = upload(item, seller, new MockMultipartFile("image", "mare.jpg", "image/jpeg", jpeg.toByteArray()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()
+                .replaceAll(".*\"imageUrl\":\"([^\"]+)\".*", "$1");
+
+        byte[] medium = mockMvc.perform(get(imageUrl).param("size", "medium"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/jpeg"))
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("max-age")))
+                .andReturn().getResponse().getContentAsByteArray();
+        BufferedImage read = ImageIO.read(new java.io.ByteArrayInputStream(medium));
+        assertThat(read.getWidth()).isEqualTo(1280);
+        assertThat(read.getHeight()).isEqualTo(960);
+        // Second request (and two at once) use the stored copy
+        mockMvc.perform(get(imageUrl).param("size", "medium")).andExpect(content().bytes(medium));
+
+        // A PNG (transparency) and a small photo are served exactly as uploaded
+        byte[] png = pngBytes();
+        String json = upload(item, seller, new MockMultipartFile("image", "mic.png", "image/png", png))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        java.util.regex.Matcher found = java.util.regex.Pattern.compile("/api/images/[0-9a-f-]{36}\\.png").matcher(json);
+        assertThat(found.find()).isTrue();
+        String pngUrl = found.group();
+        mockMvc.perform(get(pngUrl).param("size", "medium"))
+                .andExpect(header().string("Content-Type", "image/png"))
+                .andExpect(content().bytes(png));
+        mockMvc.perform(get("/api/images/nu-exista.jpg").param("size", "medium")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void tipulImaginiiSeStabilesteDupaContinutNuDupaExtensie() throws Exception {
         User seller = createUser("vanzator");
         Item item = createItem(seller);

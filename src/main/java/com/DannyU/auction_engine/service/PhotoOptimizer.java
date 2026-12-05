@@ -232,8 +232,9 @@ public class PhotoOptimizer {
         if (optimized != data) {
             log.info("Optimized stored photo {}: {} KB -> {} KB", filename, data.length / 1024, optimized.length / 1024);
             image.setData(optimized);
-            // Its thumbnail may have been made sideways from the old bytes: made again on the next request
+            // Its smaller copies may have been made sideways from the old bytes: made again on the next request
             entityManager.createNativeQuery("DELETE FROM image_thumbnails WHERE filename = :f").setParameter("f", filename).executeUpdate();
+            entityManager.createNativeQuery("DELETE FROM image_mediums WHERE filename = :f").setParameter("f", filename).executeUpdate();
         }
         image.setOptimized(true);
         // Detach the bytes right away: the next photo shouldn't keep this one in memory
