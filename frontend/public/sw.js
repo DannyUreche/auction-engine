@@ -43,7 +43,10 @@ self.addEventListener('push', (event) => {
 // Clicking a notification focuses an open tab (navigating it to the link) or opens a new one
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const url = event.notification.data?.url || '/'
+  // launch=1: the app keeps this page when it starts (see launchTarget in src/pwa.js)
+  const link = new URL(event.notification.data?.url || '/', self.location.origin)
+  link.searchParams.set('launch', '1')
+  const url = link.pathname + link.search + link.hash
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((tabs) => {
       const tab = tabs.find((client) => new URL(client.url).origin === self.location.origin)

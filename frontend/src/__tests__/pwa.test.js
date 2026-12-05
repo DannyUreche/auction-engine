@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { installPlatform, urlBase64ToUint8Array } from '../pwa.js'
+import { installPlatform, launchTarget, urlBase64ToUint8Array } from '../pwa.js'
 
 describe('urlBase64ToUint8Array', () => {
   it('decodes base64url without padding (VAPID public keys)', () => {
@@ -35,5 +35,29 @@ describe('installPlatform', () => {
     expect(installPlatform(ua.firefox, 5)).toBe('firefox')
     expect(installPlatform(ua.edge, 0)).toBe('desktop')
     expect(installPlatform(ua.firefoxDesktop, 0)).toBe('other')
+  })
+})
+
+describe('launchTarget', () => {
+  const start = (over) => launchTarget({ standalone: true, navigationType: 'navigate', referrer: '', pathname: '/items/7', search: '', ...over })
+
+  it('starts the installed app on the home page', () => {
+    expect(start()).toBe('/')
+    expect(start({ pathname: '/account', search: '?tab=wallet' })).toBe('/')
+    expect(start({ pathname: '/' })).toBeNull()
+  })
+
+  it('leaves the browser, reloads, back/forward and links from other apps alone', () => {
+    expect(start({ standalone: false })).toBeNull()
+    expect(start({ navigationType: 'reload' })).toBeNull()
+    expect(start({ navigationType: 'back_forward' })).toBeNull()
+    expect(start({ referrer: 'android-app://com.whatsapp/' })).toBeNull()
+    expect(start({ pathname: '/reset-password', search: '?token=abc' })).toBeNull()
+  })
+
+  it('keeps the page of notifications and shortcuts and drops their marker', () => {
+    expect(start({ pathname: '/live', search: '?launch=1' })).toBe('/live')
+    expect(start({ pathname: '/account', search: '?tab=orders&launch=1' })).toBe('/account?tab=orders')
+    expect(start({ standalone: false, pathname: '/items/7', search: '?launch=1' })).toBe('/items/7')
   })
 })

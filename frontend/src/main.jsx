@@ -6,11 +6,13 @@ import { LanguageProvider } from './i18n.jsx'
 import App from './App.jsx'
 import { WatchlistProvider } from './watchlist.jsx'
 import './index.css'
-import { registerServiceWorker } from './pwa.js'
+import { applyLaunchTarget, registerServiceWorker } from './pwa.js'
 import { installErrorReporting } from './errorReporting.js'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { ignoreAnimationEvents, watchFrameRate } from './perf.js'
 
+// The installed app starts on the home page (see pwa.js); before the router reads the address
+applyLaunchTarget()
 registerServiceWorker()
 installErrorReporting()
 watchFrameRate()

@@ -31,6 +31,40 @@ export function isStandalone() {
   return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true
 }
 
+// Marker on the links the app itself opens on purpose (notifications, home screen shortcuts): they keep their page
+export const LAUNCH_MARKER = 'launch'
+
+// Where the installed app should be when it starts (owner's request 2026-12-05: always the home page, with the
+// auctions and the turning carousel). iPhones keep the page the icon was added from and phones may reopen the last
+// page, so a fresh start elsewhere goes to "/". Kept as they are: reloads and back/forward, links from another app
+// (Android gives them an android-app:// referrer), notification and shortcut links (LAUNCH_MARKER, removed from the
+// address) and email links with a token (password reset, email confirmation).
+// Returns the address to show instead, or null to leave it.
+export function launchTarget({ standalone, navigationType, referrer, pathname, search }) {
+  const params = new URLSearchParams(search)
+  if (params.has(LAUNCH_MARKER)) {
+    params.delete(LAUNCH_MARKER)
+    const rest = params.toString()
+    return pathname + (rest ? `?${rest}` : '')
+  }
+  if (!standalone || navigationType !== 'navigate') return null
+  if (referrer || pathname === '/' || params.has('token')) return null
+  return '/'
+}
+
+// Applied once, before React reads the address
+export function applyLaunchTarget() {
+  if (typeof window === 'undefined') return
+  const target = launchTarget({
+    standalone: isStandalone(),
+    navigationType: performance.getEntriesByType?.('navigation')[0]?.type,
+    referrer: document.referrer,
+    pathname: location.pathname,
+    search: location.search,
+  })
+  if (target) history.replaceState(history.state, '', target + location.hash)
+}
+
 // Which install instructions fit this device: ios | android | samsung | firefox | desktop | other.
 // iPhone and iPad never offer an install prompt (only Share -> Add to Home Screen); iPadOS reports itself as a Mac.
 export function installPlatform(userAgent = navigator.userAgent, touchPoints = navigator.maxTouchPoints ?? 0) {

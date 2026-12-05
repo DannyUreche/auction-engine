@@ -19,9 +19,9 @@
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ],
   "shortcuts": [
-    { "name": "Licitatii live", "short_name": "Live", "url": "/live", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Vinde un obiect", "short_name": "Vinde", "url": "/sell", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Contul meu", "short_name": "Cont", "url": "/account", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Licitatii live", "short_name": "Live", "url": "/live?launch=1", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Vinde un obiect", "short_name": "Vinde", "url": "/sell?launch=1", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Contul meu", "short_name": "Cont", "url": "/account?launch=1", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ],
   "screenshots": [
     { "src": "/screenshots/phone-home.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "Licitatiile active pe telefon" },

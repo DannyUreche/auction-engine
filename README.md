@@ -29,7 +29,7 @@ the winner and open the order; buyers and sellers hear about everything in the a
 | | |
 |---|---|
 | **187** REST endpoints, all documented in Swagger | **56** Flyway database migrations |
-| **211** backend integration tests on a real PostgreSQL | **83** frontend unit tests + **9** browser tests (Playwright) |
+| **211** backend integration tests on a real PostgreSQL | **86** frontend unit tests + **9** browser tests (Playwright) |
 | **0** chart, animation or 3D libraries: plain SVG, CSS and canvas | Security scan (OWASP ZAP), CodeQL and Lighthouse on every push |
 
 ## Screenshots
