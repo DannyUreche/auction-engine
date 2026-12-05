@@ -142,15 +142,16 @@ public class UserController {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("Utilizatorul nu a fost gasit!"));
         List<Item> items = itemRepository.findBySellerUsernameOrderByIdDesc(username);
+        ReviewService.Rating rating = reviewService.ratingOf(username);
         return new PublicProfile(
                 user.getId(),
                 user.getUsername(),
                 user.getCreatedAt(),
                 items.stream().filter(Item::getActive).toList(),
                 items.stream().filter(item -> !item.getActive() && item.getWinner() != null).toList(),
-                reviewService.ratingOf(username),
+                rating,
                 reviewService.receivedBy(username),
-                badgeService.badgesOf(user),
+                badgeService.badgesOf(user, rating),
                 followService.followers(username));
     }
 

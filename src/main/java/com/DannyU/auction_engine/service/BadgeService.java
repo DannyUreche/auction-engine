@@ -44,16 +44,26 @@ public class BadgeService {
 
     @Transactional(readOnly = true)
     public List<BadgeDto> badgesOf(User user) {
-        Integer id = user.getId();
-        long sold = count("SELECT COUNT(i) FROM Item i WHERE i.seller.id = :id AND i.winner IS NOT NULL", id);
-        long listed = count("SELECT COUNT(i) FROM Item i WHERE i.seller.id = :id", id);
-        long won = count("SELECT COUNT(i) FROM Item i WHERE i.winner.id = :id AND i.active = false", id);
-        long bids = count("SELECT COUNT(b) FROM Bid b WHERE b.bidder.id = :id", id);
-        long firstBids = ((Number) entityManager.createNativeQuery("""
-                        SELECT COUNT(*) FROM bids b WHERE b.bidder_id = :id
-                        AND b.created_at = (SELECT MIN(b2.created_at) FROM bids b2 WHERE b2.item_id = b.item_id)""")
-                .setParameter("id", id).getSingleResult()).longValue();
-        ReviewService.Rating rating = reviewService.ratingOf(user.getUsername());
+        return badgesOf(user, reviewService.ratingOf(user.getUsername()));
+    }
+
+    // With the rating the caller already has (the public profile shows it too)
+    @Transactional(readOnly = true)
+    public List<BadgeDto> badgesOf(User user, ReviewService.Rating rating) {
+        // All the counts in one round trip to the database
+        Object[] counts = (Object[]) entityManager.createNativeQuery("""
+                        SELECT (SELECT COUNT(*) FROM items WHERE seller_id = :id AND winner_id IS NOT NULL),
+                               (SELECT COUNT(*) FROM items WHERE seller_id = :id),
+                               (SELECT COUNT(*) FROM items WHERE winner_id = :id AND active = FALSE),
+                               (SELECT COUNT(*) FROM bids WHERE bidder_id = :id),
+                               (SELECT COUNT(*) FROM bids b WHERE b.bidder_id = :id
+                                    AND b.created_at = (SELECT MIN(b2.created_at) FROM bids b2 WHERE b2.item_id = b.item_id))""")
+                .setParameter("id", user.getId()).getSingleResult();
+        long sold = ((Number) counts[0]).longValue();
+        long listed = ((Number) counts[1]).longValue();
+        long won = ((Number) counts[2]).longValue();
+        long bids = ((Number) counts[3]).longValue();
+        long firstBids = ((Number) counts[4]).longValue();
 
         List<BadgeDto> badges = new ArrayList<>();
         add(badges, Badge.TRUSTED_SELLER, sold >= 5 && rating.count() > 0 && rating.average() >= 4.5);
@@ -74,7 +84,4 @@ public class BadgeService {
         }
     }
 
-    private long count(String jpql, Integer id) {
-        return entityManager.createQuery(jpql, Long.class).setParameter("id", id).getSingleResult();
-    }
 }
