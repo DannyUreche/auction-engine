@@ -91,9 +91,13 @@ public class AdminController {
         return new DemoStatus(true, items, 0);
     }
 
-    @io.swagger.v3.oas.annotations.Operation(summary = "Adauga un catalog mare de produse demo (pentru cautare si recomandari)")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Adauga un lot de produse demo in catalogul mare (max 100 pe cerere, repeta pentru mai multe)")
     @PostMapping("/demo-data/bulk")
-    public DemoStatus generateBulk(@RequestParam(defaultValue = "1000") int count, Authentication authentication) {
+    public DemoStatus generateBulk(@RequestParam(defaultValue = "100") int count, Authentication authentication) {
+        // Small batches: one request with 1000 listings ran the free 512 MB instance out of memory
+        if (count < 1 || count > DemoDataService.BULK_BATCH) {
+            throw new IllegalArgumentException("Alege intre 1 si " + DemoDataService.BULK_BATCH + " de produse pe cerere.");
+        }
         int items = demoDataService.generateBulk(count, true);
         auditService.record(authentication.getName(), AuditEntry.Action.DEMO_GENERATE, null, null, null, items + " produse (catalog mare)");
         return new DemoStatus(true, items, 0);

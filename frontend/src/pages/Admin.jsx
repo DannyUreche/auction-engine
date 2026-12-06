@@ -449,6 +449,9 @@ function EmailPanel() {
   )
 }
 
+const BULK_TOTAL = 1000
+const BULK_BATCH = 100
+
 // Date demo pentru prezentari: umple site-ul cu obiecte, poze si oferte realiste (si le sterge la loc)
 function DemoDataPanel({ onChange }) {
   const [exists, setExists] = useState(null)
@@ -482,14 +485,24 @@ function DemoDataPanel({ onChange }) {
         onChange()
         return
       }
-      const data = await api(bulk ? '/admin/demo-data/bulk?count=1000' : '/admin/demo-data', { method })
+      if (bulk) {
+        // 1000 listings in batches of 100 (one big transaction ran the free hosting out of memory)
+        let added = 0
+        while (added < BULK_TOTAL) {
+          const step = await api(`/admin/demo-data/bulk?count=${BULK_BATCH}`, { method })
+          if (!step.items) break
+          added += step.items
+          setExists(true)
+          setResult(`Se adauga produsele... ${added} din ${BULK_TOTAL}.`)
+        }
+        setResult(`Gata: ${added} produse adaugate in catalogul mare.`)
+        onChange()
+        return
+      }
+      const data = await api('/admin/demo-data', { method })
       setExists(data.exists)
       setResult(
-        bulk
-          ? `Gata: ${data.items} produse adaugate in catalogul mare.`
-          : data.exists
-            ? `Gata: ${data.items} obiecte demo create.`
-            : `Gata: ${data.items} obiecte demo sterse.`,
+        data.exists ? `Gata: ${data.items} obiecte demo create.` : `Gata: ${data.items} obiecte demo sterse.`,
       )
       onChange()
     } catch (err) {

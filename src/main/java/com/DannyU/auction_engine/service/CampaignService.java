@@ -311,18 +311,18 @@ public class CampaignService {
         return item;
     }
 
-    // Demo data: about a third of the demo sellers' eligible items join the running campaign (or the next one)
+    // Demo data: about a third of the given eligible items join the running campaign (or the next one)
     @Transactional
-    public void enrollDemo(List<Integer> sellerIds, java.util.Random random) {
+    public void enrollDemo(List<Item> items, java.util.Random random) {
         ensureCalendar(LocalDate.now(ZoneOffset.UTC).getYear());
         List<Campaign> open = campaigns().stream().filter(c -> c.state().equals("RUNNING") || c.state().equals("UPCOMING")).toList();
-        if (open.isEmpty() || sellerIds.isEmpty()) {
+        if (open.isEmpty() || items.isEmpty()) {
             return;
         }
         int[] discounts = {10, 15, 20, 25, 30, 40};
         for (Campaign campaign : open.subList(0, Math.min(2, open.size()))) {
-            for (Item item : itemRepository.findBySeller_IdInAndActiveTrueOrderByEndTimeAsc(sellerIds)) {
-                if (ineligible(item) != null || !item.getEndTime().isAfter(campaign.startsAt())
+            for (Item item : items) {
+                if (!Boolean.TRUE.equals(item.getActive()) || ineligible(item) != null || !item.getEndTime().isAfter(campaign.startsAt())
                         || random.nextInt(3) != 0) {
                     continue;
                 }

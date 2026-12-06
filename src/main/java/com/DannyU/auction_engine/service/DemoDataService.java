@@ -181,7 +181,7 @@ public class DemoDataService {
             }
         }
         int catalog = generateCatalog(users, random, now);
-        campaignService.enrollDemo(users.stream().map(User::getId).toList(), random);
+        campaignService.enrollDemo(itemRepository.findBySeller_IdInAndActiveTrueOrderByEndTimeAsc(users.stream().map(User::getId).toList()), random);
         demoActivityService.everywhere(users, random);
         if (requester != null) {
             demoActivityService.forUser(requester, users, random);
@@ -259,8 +259,12 @@ public class DemoDataService {
             "ionut", "larisa", "marius", "nicoleta", "ovidiu", "paula", "radu_m", "sorina", "tudor", "valentina", "zoe"};
 
     // Large catalog for testing search and recommendations: `count` listings from DemoBulkCatalog by 20 extra demo sellers
-    // (deleted together with the other demo data). The pictures come from a shared pool (one per shape and colour), so
-    // 1000 listings take ~100 pictures instead of 3000 - the free database stays small. About 45% get bids, 5% are sold.
+    // (deleted together with the other demo data). The pictures come from a shared pool (one per shape and colour, kept
+    // between calls), so 1000 listings take ~100 pictures instead of 3000 - the free database stays small. About 45% get
+    // bids, 5% are sold. The admin page asks for BULK_BATCH listings per request: one transaction with 1000 listings,
+    // their bids and pictures ran the free 512 MB instance out of memory (502).
+    public static final int BULK_BATCH = 100;
+
     @Transactional
     public int generateBulk(int count, boolean photos) {
         if (count < 1 || count > 3000) {
@@ -281,6 +285,7 @@ public class DemoDataService {
             }));
         }
         java.util.Map<String, String> pictures = new java.util.HashMap<>();
+        List<Item> created = new ArrayList<>();
         List<DemoCatalog.Listing> listings = DemoBulkCatalog.generate(count, random.nextLong());
         for (int i = 0; i < listings.size(); i++) {
             DemoCatalog.Listing demo = listings.get(i);
@@ -299,9 +304,10 @@ public class DemoDataService {
             item.setEndTime(now.plusMinutes(120 + random.nextInt(10 * 24 * 60)));
             if (photos) {
                 String key = demo.shape() + "-" + demo.color();
-                item.getImageFilenames().add(pictures.computeIfAbsent(key, k -> saveImage(DemoImagePainter.paint(demo.shape(), demo.color(), 0, random))));
+                item.getImageFilenames().add(pictures.computeIfAbsent(key, k -> sharedPicture(demo)));
             }
             itemRepository.save(item);
+            created.add(item);
 
             boolean sold = random.nextInt(100) < 5;
             if (sold || random.nextInt(100) < 45) {
@@ -318,7 +324,7 @@ public class DemoDataService {
             }
         }
         // About a third of the eligible listings join the running / next discount campaign
-        campaignService.enrollDemo(sellers.stream().map(User::getId).toList(), random);
+        campaignService.enrollDemo(created, random);
         taxonomyService.backfill();
         attributeService.backfill();
         return listings.size();
@@ -449,6 +455,21 @@ public class DemoDataService {
     }
 
     private static final String DEMO_EMAILS = "%@demo.licitatii.live";
+
+    // One picture per shape and colour for the bulk catalog, under a fixed name so later batches reuse it
+    // (deleted with the demo data once no listing uses it). Drawn with a seed from the name: browsers cache pictures by
+    // name, so a picture recreated after a delete must look the same
+    private String sharedPicture(DemoCatalog.Listing demo) {
+        String filename = "demo-bulk-" + demo.shape().name().toLowerCase() + "-" + String.format("%06x", demo.color() & 0xffffff) + ".jpg";
+        if (!itemImageRepository.existsById(filename)) {
+            ItemImage stored = new ItemImage();
+            stored.setFilename(filename);
+            stored.setContentType("image/jpeg");
+            stored.setData(DemoImagePainter.paint(demo.shape(), demo.color(), 0, new Random(filename.hashCode())));
+            itemImageRepository.save(stored);
+        }
+        return filename;
+    }
 
     private String saveImage(byte[] jpeg) {
         ItemImage stored = new ItemImage();

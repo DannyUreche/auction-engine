@@ -55,6 +55,8 @@ class AdminApiTest {
     private BidService bidService;
     @Autowired
     private ApplicationEvents events;
+    @Autowired
+    private jakarta.persistence.EntityManager entityManager;
 
     private User admin;
     private User seller;
@@ -262,6 +264,33 @@ class AdminApiTest {
         assertThat(userRepository.findByUsername(ADMIN).orElseThrow().getBalance()).isEqualByComparingTo(balanceBefore);
         mockMvc.perform(get("/api/collections/mine").header("Authorization", bearer(admin)))
                 .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void theBigCatalogComesInBatchesThatShareThePictures() throws Exception {
+        removeExistingDemoData();
+        mockMvc.perform(post("/api/admin/demo-data/bulk?count=1000").header("Authorization", bearer(admin)))
+                .andExpect(status().isBadRequest());
+        // Two batches: the second reuses the pictures the first one drew (fixed names), so they stay one per shape+colour
+        for (int batch = 0; batch < 2; batch++) {
+            mockMvc.perform(post("/api/admin/demo-data/bulk?count=60").header("Authorization", bearer(admin)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items").value(60))
+                    .andExpect(jsonPath("$.exists").value(true));
+        }
+        Number listings = (Number) entityManager.createNativeQuery(
+                "SELECT COUNT(*) FROM item_photos WHERE image_filename LIKE 'demo-bulk-%'").getSingleResult();
+        Number pictures = (Number) entityManager.createNativeQuery(
+                "SELECT COUNT(*) FROM item_images WHERE filename LIKE 'demo-bulk-%'").getSingleResult();
+        Number used = (Number) entityManager.createNativeQuery(
+                "SELECT COUNT(DISTINCT image_filename) FROM item_photos WHERE image_filename LIKE 'demo-bulk-%'").getSingleResult();
+        assertThat(listings.intValue()).isEqualTo(120);
+        assertThat(pictures.intValue()).isEqualTo(used.intValue()).isLessThan(120);
+
+        removeExistingDemoData();
+        Number left = (Number) entityManager.createNativeQuery(
+                "SELECT COUNT(*) FROM item_images WHERE filename LIKE 'demo-bulk-%'").getSingleResult();
+        assertThat(left.intValue()).isZero();
     }
 
     // ---------- Metode ajutatoare ----------
