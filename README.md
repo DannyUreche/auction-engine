@@ -298,3 +298,9 @@ point-in-time restore covers the last hours as well.
 County outlines of Romania from [@svg-maps/romania](https://github.com/VictorCazanave/svg-maps) by Popa Ioan Alexandru,
 licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). In-browser AI models from the Hugging Face hub
 (`onnx-community/ormbg-ONNX`, Apache-2.0; MobileNetV4).
+
+## License
+
+Copyright (c) 2026 DannyUreche. All rights reserved. The code is public so it can be read; copying, modifying,
+running or redistributing it needs written permission. See [LICENSE](LICENSE). Third-party components keep their
+own licenses (see Credits).

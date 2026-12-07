@@ -1,0 +1,22 @@
+Copyright (c) 2026 DannyUreche. All rights reserved.
+
+This repository and everything in it (source code, user interface, texts, graphics, database migrations and
+documentation) is the property of the copyright holder. It is published only so that it can be viewed.
+
+Without the prior written permission of the copyright holder, you may not:
+  - copy, reproduce or redistribute it, in whole or in part;
+  - modify it or create derivative works based on it;
+  - use it, run it or host it, for commercial or non-commercial purposes;
+  - sublicense, sell or otherwise make it available to third parties.
+
+Viewing the repository on GitHub, and the forking that GitHub's Terms of Service allow on GitHub itself, do not
+grant any of the rights above.
+
+Third-party components keep their own licenses: the open-source libraries listed in pom.xml and
+frontend/package.json, and the county outlines of Romania from @svg-maps/romania (CC BY 4.0, see the Credits
+section of README.md).
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
+
+For permission requests, contact the copyright holder through GitHub: https://github.com/DannyUreche
