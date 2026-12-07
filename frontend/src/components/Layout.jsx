@@ -167,8 +167,9 @@ export default function Layout() {
         <Outlet />
       </main>
 
+      {/* pb-24: the fixed Feedback / LIVE buttons sit over the bottom of the page, the last line stays above them */}
       <footer className="border-t border-slate-200/70 bg-white/50 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pt-8 pb-24 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
             <Logo />
             <p className="mt-2 text-xs text-slate-500">
@@ -213,12 +214,20 @@ export default function Layout() {
                 {t('Aplicatia')}
               </Link>
             </p>
+            <p className="mt-2 text-xs text-slate-500">
+              © {COPYRIGHT_YEARS} DannyUreche. {t('Toate drepturile rezervate.')}
+            </p>
           </div>
         </div>
       </footer>
     </div>
   )
 }
+
+// The site and its code are all rights reserved (LICENSE in the repository)
+const COPYRIGHT_SINCE = 2026
+const COPYRIGHT_YEARS =
+  new Date().getFullYear() > COPYRIGHT_SINCE ? `${COPYRIGHT_SINCE}-${new Date().getFullYear()}` : `${COPYRIGHT_SINCE}`
 
 // Money available for bids, in the header (opens the wallet tab of the account page)
 function WalletChip({ user }) {

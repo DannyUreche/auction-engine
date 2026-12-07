@@ -64,6 +64,7 @@ const EN = {
   'Portofelul tau (disponibil pentru oferte)': 'Your wallet (available for bids)',
   'Licitatii in timp real · oferte instant · castigator stabilit automat ·': 'Real-time auctions · instant bids · winner picked automatically ·',
   'Despre proiect': 'About the project',
+  'Toate drepturile rezervate.': 'All rights reserved.',
   Confidentialitate: 'Privacy',
   Termeni: 'Terms',
   'Instaleaza aplicatia': 'Install the app',
