@@ -106,7 +106,7 @@
 		<dependency>
 			<groupId>com.anthropic</groupId>
 			<artifactId>anthropic-java</artifactId>
-			<version>3.14.0</version>
+			<version>3.17.0</version>
 		</dependency>
 		<!-- Cryptography provider used by web-push (EC keys, ECDH) -->
 		<dependency>
