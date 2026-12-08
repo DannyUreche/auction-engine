@@ -169,51 +169,8 @@ public class ItemController {
                                          @RequestParam(defaultValue = "12") int size,
                                          @io.swagger.v3.oas.annotations.Parameter(hidden = true)
                                          @RequestParam java.util.Map<String, String> params) {
-        Category category = null;
-        if (cat != null && !cat.isBlank()) {
-            try {
-                category = Category.valueOf(cat);
-            } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException("Categorie necunoscuta: " + cat);
-            }
-        }
-        java.util.Set<Integer> subIds = null;
-        List<ItemSearchService.AttributeFilter> attributes = new java.util.ArrayList<>();
-        List<String> countKeys = new java.util.ArrayList<>();
-        if (sub != null && !sub.isBlank()) {
-            var node = taxonomyService.bySlug(sub).orElseThrow(() -> new IllegalArgumentException("Subcategorie necunoscuta: " + sub));
-            if (category == null) {
-                category = node.getCategory();
-            }
-            subIds = taxonomyService.withDescendants(sub);
-            for (AttributeService.Definition definition : attributeService.forSlug(sub)) {
-                if (definition.kind() == AttributeService.Kind.SELECT) {
-                    countKeys.add(definition.key());
-                    String chosen = params.get("a." + definition.key());
-                    java.util.Set<String> values = new java.util.LinkedHashSet<>();
-                    if (chosen != null) {
-                        for (String value : chosen.split(",")) {
-                            definition.option(value).ifPresent(values::add);
-                        }
-                    }
-                    if (!values.isEmpty()) {
-                        attributes.add(new ItemSearchService.AttributeFilter(definition.key(), values, null, null));
-                    }
-                } else if (definition.kind() == AttributeService.Kind.NUMBER) {
-                    BigDecimal from = number(params.get("a." + definition.key() + ".min"));
-                    BigDecimal to = number(params.get("a." + definition.key() + ".max"));
-                    if (from != null || to != null) {
-                        attributes.add(new ItemSearchService.AttributeFilter(definition.key(), null, from, to));
-                    }
-                }
-            }
-        }
-        return itemSearchService.search(new ItemSearchService.Filters(q, category, subIds, county, min, max, type, sort, attributes),
-                page, size, countKeys);
-    }
-
-    private static BigDecimal number(String raw) {
-        return raw == null || raw.isBlank() ? null : AttributeService.parseNumber(raw);
+        ItemSearchService.Request request = itemSearchService.parse(params);
+        return itemSearchService.search(request.filters(), page, size, request.countKeys());
     }
 
     // What similar items sold for (public); 204 when there are not enough sales to compare

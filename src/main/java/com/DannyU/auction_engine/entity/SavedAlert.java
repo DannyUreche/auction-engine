@@ -1,18 +1,24 @@
 package com.DannyU.auction_engine.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.Data;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 
-// A saved search: notify the user when a new auction matches it (any field left empty matches everything)
+// A saved search: the URL parameters of the search page (q, cat, sub, a.<key>, type, county, min, max, cur, sort),
+// a name, and whether a new matching auction sends a notification (AlertService)
 @Data
 @Entity
 @Table(name = "saved_alerts")
 public class SavedAlert {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -23,35 +29,27 @@ public class SavedAlert {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Column(length = 100)
-    private String query;
+    @Column(nullable = false, length = 80)
+    private String name;
 
-    @Enumerated(EnumType.STRING)
-    @Column(length = 30)
-    private Category category;
+    // JSON object, keys sorted (two equal searches give the same text)
+    @JsonIgnore
+    @Column(name = "filters", nullable = false)
+    private String filtersJson;
 
-    @Column(name = "min_price")
-    private BigDecimal minPrice;
-
-    @Column(name = "max_price")
-    private BigDecimal maxPrice;
+    // a new matching auction sends a notification
+    @Column(name = "notify", nullable = false)
+    private boolean notifications = true;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    public boolean matches(Item item) {
-        if (category != null && category != item.getCategory()) {
-            return false;
-        }
-        BigDecimal price = item.getCurrentPrice();
-        if (minPrice != null && price.compareTo(minPrice) < 0 || maxPrice != null && price.compareTo(maxPrice) > 0) {
-            return false;
-        }
-        if (query == null || query.isBlank()) {
-            return true;
-        }
-        String needle = query.trim().toLowerCase(Locale.ROOT);
-        String haystack = (item.getName() + " " + (item.getDescription() == null ? "" : item.getDescription())).toLowerCase(Locale.ROOT);
-        return haystack.contains(needle);
+    @JsonProperty("filters")
+    public Map<String, String> getFilters() {
+        return JSON.readValue(filtersJson, new TypeReference<TreeMap<String, String>>() { });
+    }
+
+    public void setFilters(Map<String, String> filters) {
+        filtersJson = JSON.writeValueAsString(new TreeMap<>(filters));
     }
 }

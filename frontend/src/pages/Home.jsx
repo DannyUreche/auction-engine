@@ -20,8 +20,8 @@ import { isItemChange, useAuctionEvents } from '../events.jsx'
 import { throttle } from '../throttle.js'
 import Hero3D from '../hero/Hero3D.jsx'
 import { useT } from '../i18n.jsx'
-import { useAuth } from '../auth.jsx'
 import { COUNTIES } from '../counties.js'
+import SaveSearchButton from '../components/SaveSearchButton.jsx'
 
 const SORTS = {
   ending: { label: 'Se termina curand' },
@@ -91,7 +91,6 @@ export default function Home() {
   const categories = useCategories()
   const tree = useCategoryTree()
   const t = useT()
-  const { user } = useAuth()
 
   // Filtrele stau in adresa paginii (ex: /?cat=TELEFOANE_GADGETURI&max=500), ca sa poata fi trimise ca link
   // Filtrele sunt tinute local (sursa de adevar) si copiate in adresa paginii (ex: /?cat=TELEFOANE_GADGETURI&max=500),
@@ -467,12 +466,7 @@ export default function Home() {
             {minPrice && <FilterPill onRemove={() => setFilter('min', '')}>{t('de la')} {minPrice} RON</FilterPill>}
             {maxPrice && <FilterPill onRemove={() => setFilter('max', '')}>{t('pana la')} {maxPrice} RON</FilterPill>}
             {county && <FilterPill onRemove={() => setFilter('county', '')}>{t('jud.')} {county}</FilterPill>}
-            {user && (term || category || minPrice || maxPrice) && (
-              <SaveAlertButton
-                key={`${term}|${category}|${minPrice}|${maxPrice}`}
-                filters={{ query: term, category: category || null, minPrice: minPrice || null, maxPrice: maxPrice || null }}
-              />
-            )}
+            <SaveSearchButton filters={{ ...filters, sort: sort === 'ending' ? '' : sort }} className="ml-auto" />
           </div>
         )}
       </section>
@@ -551,29 +545,3 @@ function FilterPill({ children, onRemove }) {
   )
 }
 
-// Saves the current search as an alert (notification when a matching auction opens)
-function SaveAlertButton({ filters }) {
-  const t = useT()
-  const [state, setState] = useState({ busy: false, text: '', ok: true })
-  async function save() {
-    setState({ busy: true, text: '', ok: true })
-    try {
-      await api('/alerts', { method: 'POST', body: filters })
-      setState({ busy: false, text: t('Alerta salvata! O gasesti in Contul meu.'), ok: true })
-    } catch (err) {
-      setState({ busy: false, text: err.message, ok: false })
-    }
-  }
-  return (
-    <span className="ml-auto flex flex-wrap items-center gap-2">
-      {state.text && <span className={`text-sm ${state.ok ? 'text-emerald-700' : 'text-red-600'}`}>{state.text}</span>}
-      <button
-        onClick={save}
-        disabled={state.busy || Boolean(state.ok && state.text)}
-        className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-3 py-1.5 text-sm font-semibold text-white shadow-md shadow-violet-500/25 transition hover:bg-violet-500 disabled:opacity-60"
-      >
-        <Icon name="bell" size={16} mono /> {t('Salveaza ca alerta')}
-      </button>
-    </span>
-  )
-}

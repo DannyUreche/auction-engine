@@ -130,6 +130,20 @@ public class ExchangeRateService {
         }
     }
 
+    // amount in `from` -> `to` through BNR (else the ECB), like the converter in the browser; empty when a rate is missing
+    public java.util.Optional<BigDecimal> convert(BigDecimal amount, String from, String to) {
+        if (from.equals(to)) {
+            return java.util.Optional.of(amount);
+        }
+        for (String id : List.of("bnr", "ecb")) {
+            Source source = sources.get(id);
+            if (source != null && source.rates().containsKey(from) && source.rates().containsKey(to)) {
+                return java.util.Optional.of(amount.multiply(source.rates().get(from)).divide(source.rates().get(to), MathContext.DECIMAL64));
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
     public List<Source> visible() {
         return all().stream().filter(s -> !s.kind().equals("MARKER")).toList();
     }

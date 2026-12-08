@@ -41,6 +41,8 @@ public class ItemSearchService {
     public static final int MAX_PAGE_SIZE = 48;
 
     private final EntityManager entityManager;
+    private final TaxonomyService taxonomyService;
+    private final AttributeService attributeService;
 
     // subcategoryIds: a subcategory with its descendants (null = any); type: one or more of buy|dutch|today|soon,
     // comma separated (an item matching any of them is shown)
@@ -64,6 +66,105 @@ public class ItemSearchService {
     }
 
     private enum Scope { ALL, NO_CATEGORY, NO_SUBCATEGORY }
+
+    // The filters from the URL parameters of a search (GET /api/items/search, a saved search) and the list
+    // characteristics whose values are counted
+    public record Request(Filters filters, List<String> countKeys) {
+    }
+
+    // q, cat, sub, county, min, max, type, sort; with sub also a.<key>=v1,v2 (list characteristics) and
+    // a.<key>.min / a.<key>.max (numbers). Unknown characteristic keys and values are ignored; an unknown category,
+    // subcategory or county is an error (400)
+    public Request parse(Map<String, String> params) {
+        String cat = params.get("cat");
+        Category category = null;
+        if (cat != null && !cat.isBlank()) {
+            try {
+                category = Category.valueOf(cat);
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Categorie necunoscuta: " + cat);
+            }
+        }
+        String sub = params.get("sub");
+        Set<Integer> subIds = null;
+        List<AttributeFilter> attributes = new ArrayList<>();
+        List<String> countKeys = new ArrayList<>();
+        if (sub != null && !sub.isBlank()) {
+            var node = taxonomyService.bySlug(sub).orElseThrow(() -> new IllegalArgumentException("Subcategorie necunoscuta: " + sub));
+            if (category == null) {
+                category = node.getCategory();
+            }
+            subIds = taxonomyService.withDescendants(sub);
+            for (AttributeService.Definition definition : attributeService.forSlug(sub)) {
+                if (definition.kind() == AttributeService.Kind.SELECT) {
+                    countKeys.add(definition.key());
+                    String chosen = params.get("a." + definition.key());
+                    Set<String> values = new java.util.LinkedHashSet<>();
+                    if (chosen != null) {
+                        for (String value : chosen.split(",")) {
+                            definition.option(value).ifPresent(values::add);
+                        }
+                    }
+                    if (!values.isEmpty()) {
+                        attributes.add(new AttributeFilter(definition.key(), values, null, null));
+                    }
+                } else if (definition.kind() == AttributeService.Kind.NUMBER) {
+                    BigDecimal from = number(params.get("a." + definition.key() + ".min"));
+                    BigDecimal to = number(params.get("a." + definition.key() + ".max"));
+                    if (from != null || to != null) {
+                        attributes.add(new AttributeFilter(definition.key(), null, from, to));
+                    }
+                }
+            }
+        }
+        String county = params.get("county");
+        if (county != null && !county.isBlank()) {
+            county = Counties.canonical(county);
+        }
+        return new Request(new Filters(params.get("q"), category, subIds, county, price(params.get("min")), price(params.get("max")),
+                params.get("type"), params.get("sort"), attributes), countKeys);
+    }
+
+    private static BigDecimal number(String raw) {
+        return raw == null || raw.isBlank() ? null : AttributeService.parseNumber(raw);
+    }
+
+    private static BigDecimal price(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            BigDecimal value = new BigDecimal(raw.trim());
+            if (value.signum() < 0) {
+                throw new IllegalArgumentException("Pretul nu poate fi negativ!");
+            }
+            return value;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Pret invalid: " + raw);
+        }
+    }
+
+    // How many active auctions match (the saved searches show it)
+    @Transactional(readOnly = true)
+    public long count(Filters filters) {
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<Long> query = cb.createQuery(Long.class);
+        Root<Item> item = query.from(Item.class);
+        query.select(cb.count(item)).where(predicates(cb, query, item, filters, LocalDateTime.now(), Scope.ALL, null));
+        return entityManager.createQuery(query).getSingleResult();
+    }
+
+    // Whether this item is among the results of the search (a saved search and a newly opened auction)
+    @Transactional(readOnly = true)
+    public boolean matches(Filters filters, Integer itemId) {
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<Long> query = cb.createQuery(Long.class);
+        Root<Item> item = query.from(Item.class);
+        List<Predicate> where = new ArrayList<>(Arrays.asList(predicates(cb, query, item, filters, LocalDateTime.now(), Scope.ALL, null)));
+        where.add(cb.equal(item.get("id"), itemId));
+        query.select(cb.count(item)).where(where.toArray(Predicate[]::new));
+        return entityManager.createQuery(query).getSingleResult() > 0;
+    }
 
     @Transactional(readOnly = true)
     public Page search(Filters filters, int page, int size) {

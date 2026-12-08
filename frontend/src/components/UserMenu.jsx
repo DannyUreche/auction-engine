@@ -46,6 +46,7 @@ export default function UserMenu({ user, onLogout }) {
     { to: '/account?tab=wallet', icon: 'wallet', label: t('Portofel') },
     { to: '/account?tab=watched', icon: 'heart', label: t('Urmarite') },
     { to: '/account?tab=collections', icon: 'bookmark', label: t('Colectii') },
+    { to: '/account?tab=alerts', icon: 'search', label: t('Cautari salvate') },
     { to: '/pentru-tine', icon: 'sparkles', label: t('Pentru tine') },
     { to: '/account?tab=settings', icon: 'shield', label: t('Setari cont') },
     ...(user.admin ? [{ to: '/admin', icon: 'server', label: 'Admin' }] : []),

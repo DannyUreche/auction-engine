@@ -10,4 +10,6 @@ public interface SavedAlertRepository extends JpaRepository<SavedAlert, Integer>
     List<SavedAlert> findByUserUsernameOrderByCreatedAtDesc(String username);
 
     long countByUserUsername(String username);
+
+    List<SavedAlert> findByNotificationsTrue();
 }

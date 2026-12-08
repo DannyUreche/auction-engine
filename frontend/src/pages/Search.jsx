@@ -12,6 +12,7 @@ import ItemImage from '../components/ItemImage.jsx'
 import { CategoryIcon, Icon } from '../components/icons.jsx'
 import { EmptyState } from '../components/ui.jsx'
 import Countdown from '../components/Countdown.jsx'
+import SaveSearchButton from '../components/SaveSearchButton.jsx'
 
 const PAGE_SIZE = 24
 const SORTS = [
@@ -189,7 +190,9 @@ export default function Search() {
               ))}
               <span className="ml-2 text-sm text-slate-600">{result ? `${result.total} rezultate` : ''}</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {/* the prices are typed in the chosen currency: a saved search keeps it */}
+              <SaveSearchButton filters={{ ...filters, cur: (filters.min || filters.max) && cur !== 'RON' ? cur : '' }} />
               <Dropdown
                 label={SORTS.find(([key]) => key === filters.sort)?.[1] ?? 'Sortare'}
                 icon="chart"

@@ -296,9 +296,11 @@ public class DemoActivityService {
             active.stream().filter(item -> !item.getSeller().getId().equals(me.getId())).limit(5)
                     .forEach(item -> collectionService.addItem(list.id(), item.getId(), me.getUsername()));
         }
-        // A saved search alert
-        if (alertService.list(me.getUsername()).size() < 10) {
-            extras.add("alert:" + alertService.create(me.getUsername(), "ceas", Category.IMBRACAMINTE_INCALTAMINTE, null, BigDecimal.valueOf(3000)).getId());
+        // A saved search (checked first: the same search saved twice is refused)
+        java.util.Map<String, String> watches = java.util.Map.of("q", "ceas", "cat", Category.IMBRACAMINTE_INCALTAMINTE.name(), "max", "3000");
+        List<AlertService.SavedSearch> searches = alertService.list(me.getUsername());
+        if (searches.size() < AlertService.MAX_ALERTS && searches.stream().noneMatch(saved -> saved.filters().equals(watches))) {
+            extras.add("alert:" + alertService.create(me.getUsername(), "Ceasuri sub 3000 lei", watches, true).getId());
         }
         // Views in one category, so "Pentru tine" leans towards it
         Category favourite = Category.AUDIO_VIDEO_FOTO;

@@ -23,7 +23,7 @@ const TABS = [
   { key: 'orders', label: 'Comenzi' },
   { key: 'wallet', label: 'Portofel' },
   { key: 'stats', label: 'Statistici' },
-  { key: 'alerts', label: 'Alerte' },
+  { key: 'alerts', label: 'Cautari salvate' },
   { key: 'settings', label: 'Setari cont' },
 ]
 
