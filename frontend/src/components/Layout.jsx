@@ -91,7 +91,7 @@ export default function Layout() {
           <Link to="/" aria-label="Licitatii.live - pagina principala">
             <Logo compact />
           </Link>
-          <HistoryButtons />
+          <HistoryButtons className="hidden sm:flex" />
 
           <nav className="hidden items-center gap-1 xl:flex">
             <NavItem to="/cauta">{t('Cauta')}</NavItem>
@@ -149,17 +149,20 @@ export default function Layout() {
           </div>
         </div>
 
-        {/* Navigare pe telefon */}
-        <nav className="flex gap-1 overflow-x-auto border-t border-white/60 px-4 py-2 xl:hidden">
-          <NavItem to="/cauta">{t('Cauta')}</NavItem>
-          <NavItem to="/sell">{t('Vinde')}</NavItem>
-          <NavItem to="/live">Live</NavItem>
-          <NavItem to="/clasament">{t('Clasament')}</NavItem>
-          <NavItem to="/piata">{t('Piata')}</NavItem>
-          <NavItem to="/campanii">{t('Reduceri')}</NavItem>
-          <NavItem to="/despre">{t('Despre')}</NavItem>
-          {user?.admin && <NavItem to="/admin">Admin</NavItem>}
-        </nav>
+        {/* Navigare pe telefon: inapoi/inainte fixe in stanga, meniul se deruleaza langa ele */}
+        <div className="flex items-center border-t border-white/60 xl:hidden">
+          <HistoryButtons className="flex shrink-0 border-r border-slate-200/70 py-1 pr-2.5 pl-4 sm:hidden" />
+          <nav className="nav-scroll flex min-w-0 flex-1 gap-1 overflow-x-auto px-3 py-2 sm:px-4">
+            <NavItem to="/cauta">{t('Cauta')}</NavItem>
+            <NavItem to="/sell">{t('Vinde')}</NavItem>
+            <NavItem to="/live">Live</NavItem>
+            <NavItem to="/clasament">{t('Clasament')}</NavItem>
+            <NavItem to="/piata">{t('Piata')}</NavItem>
+            <NavItem to="/campanii">{t('Reduceri')}</NavItem>
+            <NavItem to="/despre">{t('Despre')}</NavItem>
+            {user?.admin && <NavItem to="/admin">Admin</NavItem>}
+          </nav>
+        </div>
       </header>
 
       {/* key: la schimbarea paginii, continutul apare cu o animatie scurta */}
