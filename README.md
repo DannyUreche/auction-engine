@@ -220,6 +220,13 @@ load-test/                         bid storm and recommendation simulation
 
 Requirements: JDK 21+, Node.js 22, Docker.
 
+**One click (Windows):** double-click `start.cmd` (or press `Ctrl+Shift+B` in VS Code, or run `.\start.ps1`).
+It starts Docker Desktop if needed, the database, the API and the UI in their own windows, and opens
+http://localhost:5173 once the API answers; `stop.cmd` (`.\start.ps1 -Stop`) stops all three.
+The first time, create `local.properties` as below.
+
+Step by step:
+
 ```bash
 docker compose up -d                          # PostgreSQL on port 5433
 cp local.properties.example local.properties  # then set jwt.secret

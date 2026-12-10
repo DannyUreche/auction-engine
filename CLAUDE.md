@@ -7,6 +7,7 @@ Spring Boot 4.2 / Java 21 REST API for auctions (PostgreSQL, Flyway, Spring Secu
 ## Running
 
 - Start the DB first: `docker compose up -d` — Postgres is exposed on **port 5433** (not 5432), db/user/pass `auction_db`/`admin`/`password`.
+- One command for everything (Windows): `start.cmd` / `.\start.ps1` (also the default VS Code build task `Ctrl+Shift+B` in `.vscode/tasks.json`, the only tracked file in `.vscode/`) starts Docker Desktop if needed, `docker compose up -d`, the API (finds a JDK in `~/.jdks` when `JAVA_HOME` is unset) and Vite in their own windows, skips whatever already listens (checked with `Get-NetTCPConnection`: Vite listens only on IPv6 `::1`), then opens :5173 once `/api/health` answers; `stop.cmd` / `-Stop` ends what listens on 8080/5173 and stops the container.
 - Use the Maven wrapper: `./mvnw spring-boot:run`, `./mvnw test` (on Windows PowerShell: `.\mvnw.cmd ...`). `JAVA_HOME` may not be set globally; on the author's machine a JDK is at `C:\Users\urech\.jdks\openjdk-27.0.1.0.3`.
 - The JWT secret comes from `local.properties` in the project root (git-ignored, imported via `spring.config.import`) or the `JWT_SECRET` env var; the app won't start without it. See `local.properties.example`.
 - `git push` from the agent shell fails ("terminal prompts disabled"): the user's GitHub login lives in VS Code's own auth, not in Git Credential Manager. Commit, then ask the user to push via the VS Code Source Control button.

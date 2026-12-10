@@ -1,0 +1,20 @@
+{
+    // Ctrl+Shift+B = "Porneste aplicatia" (database + API + UI, see start.ps1).
+    // Terminal > Run Task... for "Opreste aplicatia".
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Porneste aplicatia",
+            "type": "shell",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}/start.ps1\"",
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": []
+        },
+        {
+            "label": "Opreste aplicatia",
+            "type": "shell",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}/start.ps1\" -Stop",
+            "problemMatcher": []
+        }
+    ]
+}
