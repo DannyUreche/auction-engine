@@ -22,6 +22,7 @@ import Hero3D from '../hero/Hero3D.jsx'
 import { useT } from '../i18n.jsx'
 import { COUNTIES } from '../counties.js'
 import SaveSearchButton from '../components/SaveSearchButton.jsx'
+import SearchHint from '../components/SearchHint.jsx'
 
 const SORTS = {
   ending: { label: 'Se termina curand' },
@@ -473,6 +474,7 @@ export default function Home() {
 
       <div className="mt-4">
         <Alert>{error}</Alert>
+        <SearchHint result={result} onPick={(q) => setFilter('q', q)} />
         {items === null && !error && (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {[0, 1, 2, 3, 4, 5].map((i) => (

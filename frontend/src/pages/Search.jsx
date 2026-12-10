@@ -13,6 +13,7 @@ import { CategoryIcon, Icon } from '../components/icons.jsx'
 import { EmptyState } from '../components/ui.jsx'
 import Countdown from '../components/Countdown.jsx'
 import SaveSearchButton from '../components/SaveSearchButton.jsx'
+import SearchHint from '../components/SearchHint.jsx'
 
 const PAGE_SIZE = 24
 const SORTS = [
@@ -205,6 +206,7 @@ export default function Search() {
             </div>
           </div>
 
+          <SearchHint result={result} onPick={(q) => (setDraft(q), set({ q }))} />
           {result && items.length === 0 && !loading ? (
             <EmptyState title="Niciun rezultat">Incearca alte cuvinte sau scoate cateva filtre din dreapta.</EmptyState>
           ) : filters.view === 'list' ? (

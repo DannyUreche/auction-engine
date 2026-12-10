@@ -211,6 +211,11 @@ const FEATURES = [
     text: 'Poza de studio (fundal eliminat) si ghicirea categoriei ruleaza direct pe dispozitivul tau (WebGPU), fara cheie API si fara sa trimita poza.',
   },
   { icon: 'eye', title: 'Camera live', text: 'Vezi cine urmareste licitatia acum, scrii in chatul public si ofertele noi apar animat.' },
+  {
+    icon: 'search',
+    title: 'Cautare inteligenta',
+    text: 'Gaseste anuntul si cand scrii cu diacritice, cu greseli de tastare sau la plural; intelege sinonime, cuvinte in engleza, marci si categoriile, si iti propune „Ai vrut sa scrii...?”.',
+  },
   { icon: 'bell', title: 'Alerte si statistici', text: 'Salvezi o cautare si esti anuntat cand apare ceva potrivit; vanzatorii vad vizualizari si oferte.' },
   { icon: 'trophy', title: 'Licitatia saptamanii si clasament', text: 'Licitatia evidentiata pe prima pagina, podiumul lunii si provocari cu insigne.' },
   { icon: 'coins', title: 'Oferte private', text: 'Propui vanzatorului un pret; el accepta, refuza sau face o contraoferta.' },

@@ -69,6 +69,11 @@ public class TaxonomyService {
                         .toList())).toList();
     }
 
+    // every active group and subcategory, groups first (cached)
+    public List<Subcategory> subcategories() {
+        return all();
+    }
+
     public Optional<Subcategory> byId(Integer id) {
         return id == null ? Optional.empty() : all().stream().filter(s -> s.getId().equals(id)).findFirst();
     }

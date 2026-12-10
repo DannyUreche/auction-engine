@@ -23,6 +23,7 @@ const GROUPS = [
     icon: 'gavel',
     title: 'Licitare',
     items: [
+      ['Nu stiu exact cum se scrie. Gasesc totusi anuntul?', 'Da. Cautarea ignora diacriticele si literele mari, iarta greselile de tastare (o litera gresita, lipsa sau doua litere inversate; doua greseli la cuvintele lungi) si gaseste alte forme ale cuvantului (bicicleta, biciclete). Intelege si sinonime, cuvinte in engleza (bike, phone), marci (telefon gaseste si iPhone) si categoriile. Daca ai scris gresit, iti propune „Ai vrut sa scrii...?”, iar daca niciun anunt nu are toate cuvintele, iti arata anunturile cele mai apropiate.'],
       ['Cum functioneaza o licitatie?', 'Oferi o suma cel putin egala cu „oferta minima” afisata. Cine are cea mai mare oferta la final castiga. Preturile se actualizeaza instant pe ecranul tuturor.'],
       ['Care e pasul minim?', 'Depinde de pret: 1 RON sub 100 RON, 5 RON sub 1.000 RON, 10 RON sub 10.000 RON si 50 RON peste.'],
       ['De ce s-a prelungit licitatia?', 'O oferta in ultimele 2 minute muta finalul cu 2 minute (anti-sniping), ca toti sa aiba timp sa raspunda. La licitatiile live fereastra e de 15 secunde.'],

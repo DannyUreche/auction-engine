@@ -14,6 +14,7 @@ import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
+import jakarta.persistence.criteria.Expression;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +28,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -43,6 +43,7 @@ public class ItemSearchService {
     private final EntityManager entityManager;
     private final TaxonomyService taxonomyService;
     private final AttributeService attributeService;
+    private final SmartSearch smartSearch;
 
     // subcategoryIds: a subcategory with its descendants (null = any); type: one or more of buy|dutch|today|soon,
     // comma separated (an item matching any of them is shown)
@@ -62,7 +63,15 @@ public class ItemSearchService {
 
     public record Page(List<Item> items, long total, int page, int size, int totalPages,
                        Map<Category, Long> categoryCounts, long allCategories, Map<Integer, Long> subcategoryCounts,
-                       Map<String, Map<String, Long>> attributeCounts) {
+                       Map<String, Map<String, Long>> attributeCounts, String didYouMean, boolean relaxed) {
+    }
+
+    // The understood query words; relaxed = one word may be missing (only when no listing has all of them)
+    private record Text(List<SmartSearch.Term> terms, boolean relaxed) {
+    }
+
+    private Text text(Filters filters) {
+        return new Text(smartSearch.terms(filters.q()), false);
     }
 
     private enum Scope { ALL, NO_CATEGORY, NO_SUBCATEGORY }
@@ -147,20 +156,22 @@ public class ItemSearchService {
     // How many active auctions match (the saved searches show it)
     @Transactional(readOnly = true)
     public long count(Filters filters) {
+        Text text = text(filters);
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         CriteriaQuery<Long> query = cb.createQuery(Long.class);
         Root<Item> item = query.from(Item.class);
-        query.select(cb.count(item)).where(predicates(cb, query, item, filters, LocalDateTime.now(), Scope.ALL, null));
+        query.select(cb.count(item)).where(predicates(cb, query, item, filters, text, LocalDateTime.now(), Scope.ALL, null));
         return entityManager.createQuery(query).getSingleResult();
     }
 
     // Whether this item is among the results of the search (a saved search and a newly opened auction)
     @Transactional(readOnly = true)
     public boolean matches(Filters filters, Integer itemId) {
+        Text text = text(filters);
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         CriteriaQuery<Long> query = cb.createQuery(Long.class);
         Root<Item> item = query.from(Item.class);
-        List<Predicate> where = new ArrayList<>(Arrays.asList(predicates(cb, query, item, filters, LocalDateTime.now(), Scope.ALL, null)));
+        List<Predicate> where = new ArrayList<>(Arrays.asList(predicates(cb, query, item, filters, text, LocalDateTime.now(), Scope.ALL, null)));
         where.add(cb.equal(item.get("id"), itemId));
         query.select(cb.count(item)).where(where.toArray(Predicate[]::new));
         return entityManager.createQuery(query).getSingleResult() > 0;
@@ -178,24 +189,31 @@ public class ItemSearchService {
         int safePage = Math.max(page, 0);
         LocalDateTime now = LocalDateTime.now();
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        Text text = text(filters);
+
+        long total = total(cb, filters, text, now);
+        // no listing has every word: show the ones missing a single word rather than an empty page
+        if (total == 0 && text.terms().size() >= 2) {
+            Text relaxed = new Text(text.terms(), true);
+            long found = total(cb, filters, relaxed, now);
+            if (found > 0) {
+                text = relaxed;
+                total = found;
+            }
+        }
 
         CriteriaQuery<Item> query = cb.createQuery(Item.class);
         Root<Item> item = query.from(Item.class);
-        query.select(item).where(predicates(cb, query, item, filters, now, Scope.ALL, null)).orderBy(order(cb, item, filters.sort()));
+        query.select(item).where(predicates(cb, query, item, filters, text, now, Scope.ALL, null)).orderBy(order(cb, item, filters, text));
         List<Item> items = entityManager.createQuery(query)
                 .setFirstResult(safePage * safeSize)
                 .setMaxResults(safeSize)
                 .getResultList();
 
-        CriteriaQuery<Long> countQuery = cb.createQuery(Long.class);
-        Root<Item> counted = countQuery.from(Item.class);
-        countQuery.select(cb.count(counted)).where(predicates(cb, countQuery, counted, filters, now, Scope.ALL, null));
-        long total = entityManager.createQuery(countQuery).getSingleResult();
-
         CriteriaQuery<Object[]> perCategory = cb.createQuery(Object[].class);
         Root<Item> grouped = perCategory.from(Item.class);
         perCategory.multiselect(grouped.get("category"), cb.count(grouped))
-                .where(predicates(cb, perCategory, grouped, filters, now, Scope.NO_CATEGORY, null))
+                .where(predicates(cb, perCategory, grouped, filters, text, now, Scope.NO_CATEGORY, null))
                 .groupBy(grouped.get("category"));
         Map<Category, Long> counts = new EnumMap<>(Category.class);
         long all = 0;
@@ -208,7 +226,7 @@ public class ItemSearchService {
             CriteriaQuery<Object[]> perSub = cb.createQuery(Object[].class);
             Root<Item> bySub = perSub.from(Item.class);
             perSub.multiselect(bySub.get("subcategoryId"), cb.count(bySub))
-                    .where(cb.and(predicates(cb, perSub, bySub, filters, now, Scope.NO_SUBCATEGORY, null)), cb.isNotNull(bySub.get("subcategoryId")))
+                    .where(cb.and(predicates(cb, perSub, bySub, filters, text, now, Scope.NO_SUBCATEGORY, null)), cb.isNotNull(bySub.get("subcategoryId")))
                     .groupBy(bySub.get("subcategoryId"));
             for (Object[] row : entityManager.createQuery(perSub).getResultList()) {
                 subCounts.put((Integer) row[0], (Long) row[1]);
@@ -221,20 +239,29 @@ public class ItemSearchService {
         // keys without a filter of their own: one query; each filtered key: a query without its own filter
         List<String> plain = countKeys.stream().filter(key -> !filtered.contains(key)).toList();
         if (!plain.isEmpty()) {
-            countValues(cb, filters, now, plain, null, attributeCounts);
+            countValues(cb, filters, text, now, plain, null, attributeCounts);
         }
-        countKeys.stream().filter(filtered::contains).forEach(key -> countValues(cb, filters, now, List.of(key), key, attributeCounts));
+        Text chosen = text;
+        countKeys.stream().filter(filtered::contains).forEach(key -> countValues(cb, filters, chosen, now, List.of(key), key, attributeCounts));
         int totalPages = (int) Math.ceil(total / (double) safeSize);
-        return new Page(items, total, safePage, safeSize, totalPages, counts, all, subCounts, attributeCounts);
+        String didYouMean = text.terms().isEmpty() ? null : smartSearch.didYouMean(text.terms());
+        return new Page(items, total, safePage, safeSize, totalPages, counts, all, subCounts, attributeCounts, didYouMean, text.relaxed());
     }
 
-    private void countValues(CriteriaBuilder cb, Filters filters, LocalDateTime now, List<String> keys, String skip,
+    private long total(CriteriaBuilder cb, Filters filters, Text text, LocalDateTime now) {
+        CriteriaQuery<Long> countQuery = cb.createQuery(Long.class);
+        Root<Item> counted = countQuery.from(Item.class);
+        countQuery.select(cb.count(counted)).where(predicates(cb, countQuery, counted, filters, text, now, Scope.ALL, null));
+        return entityManager.createQuery(countQuery).getSingleResult();
+    }
+
+    private void countValues(CriteriaBuilder cb, Filters filters, Text text, LocalDateTime now, List<String> keys, String skip,
                              Map<String, Map<String, Long>> into) {
         CriteriaQuery<Object[]> query = cb.createQuery(Object[].class);
         Root<Item> item = query.from(Item.class);
         Join<Item, ItemAttribute> attribute = item.join("attributeValues");
         query.multiselect(attribute.get("attrKey"), attribute.get("value"), cb.count(item))
-                .where(cb.and(predicates(cb, query, item, filters, now, Scope.ALL, skip)), attribute.get("attrKey").in(keys))
+                .where(cb.and(predicates(cb, query, item, filters, text, now, Scope.ALL, skip)), attribute.get("attrKey").in(keys))
                 .groupBy(attribute.get("attrKey"), attribute.get("value"));
         for (Object[] row : entityManager.createQuery(query).getResultList()) {
             into.get((String) row[0]).put((String) row[1], (Long) row[2]);
@@ -257,15 +284,20 @@ public class ItemSearchService {
     }
 
     // skipAttribute: the characteristic whose own filter is left out (for its counts); null = none
-    private Predicate[] predicates(CriteriaBuilder cb, AbstractQuery<?> query, Root<Item> item, Filters filters, LocalDateTime now,
+    private Predicate[] predicates(CriteriaBuilder cb, AbstractQuery<?> query, Root<Item> item, Filters filters, Text text, LocalDateTime now,
                                    Scope scope, String skipAttribute) {
         List<Predicate> list = new ArrayList<>();
         list.add(cb.isTrue(item.get("active")));
-        if (filters.q() != null && !filters.q().isBlank()) {
-            String pattern = "%" + escapeLike(filters.q().trim().toLowerCase(Locale.ROOT)) + "%";
-            list.add(cb.or(
-                    cb.like(cb.lower(item.get("name")), pattern, '\\'),
-                    cb.like(cb.lower(item.get("description")), pattern, '\\')));
+        // every word must fit (relaxed: all but one) - see SmartSearch for what fits
+        List<Predicate> words = text.terms().stream().map(term -> fits(cb, item, term)).toList();
+        if (!words.isEmpty() && !text.relaxed()) {
+            list.addAll(words);
+        } else if (!words.isEmpty()) {
+            Expression<Integer> found = cb.literal(0);
+            for (Predicate word : words) {
+                found = cb.sum(found, cb.<Integer>selectCase().when(word, 1).otherwise(0));
+            }
+            list.add(cb.greaterThanOrEqualTo(found, words.size() - 1));
         }
         if (scope != Scope.NO_CATEGORY && filters.category() != null) {
             list.add(cb.equal(item.get("category"), filters.category()));
@@ -320,6 +352,71 @@ public class ItemSearchService {
         return list.toArray(Predicate[]::new);
     }
 
+    // One query word in the listing: the word itself (ignoring diacritics), another form or a typo of it, a synonym,
+    // or the listing's subcategory / category (SmartSearch works these out; search_doc is ' word word ... ', V58)
+    private Predicate fits(CriteriaBuilder cb, Root<Item> item, SmartSearch.Term term) {
+        Expression<String> doc = item.get("searchDoc");
+        List<Predicate> any = new ArrayList<>();
+        any.add(literally(cb, doc, term));
+        alternatives(cb, doc, term, any);
+        term.nearWords().forEach(word -> any.add(cb.like(doc, "% " + word + " %")));
+        if (!term.subcategoryIds().isEmpty()) {
+            any.add(item.get("subcategoryId").in(term.subcategoryIds()));
+        }
+        if (!term.categories().isEmpty()) {
+            any.add(item.get("category").in(term.categories()));
+        }
+        return cb.or(any.toArray(Predicate[]::new));
+    }
+
+    // the typed word as it is: anywhere, or under 4 letters only at the start of a word ("tel" is not in "hotel")
+    private Predicate literally(CriteriaBuilder cb, Expression<String> doc, SmartSearch.Term term) {
+        return cb.like(doc, (term.shortWord() ? "% " : "%") + term.word() + "%");
+    }
+
+    // stems and split model numbers anywhere, synonyms at the start of a word, short synonyms as whole words
+    // (every text is [a-z0-9 ] only, so nothing in it is a LIKE wildcard)
+    private void alternatives(CriteriaBuilder cb, Expression<String> doc, SmartSearch.Term term, List<Predicate> into) {
+        term.contains().forEach(text -> into.add(cb.like(doc, "%" + text + "%")));
+        term.prefixes().forEach(text -> into.add(cb.like(doc, "% " + text + "%")));
+        term.wholeWords().forEach(text -> into.add(cb.like(doc, "% " + text + " %")));
+    }
+
+    // With a text query the best matches come first, each word scoring 0 (in the name) .. 6 (missing, relaxed only):
+    // 0 in the name, 1 in the description, 2 another form or a synonym, 3 only with a typo, 4 only through the
+    // subcategory or category. Equal scores keep the chosen order.
+    private List<Order> order(CriteriaBuilder cb, Root<Item> item, Filters filters, Text text) {
+        if (text.terms().isEmpty()) {
+            return order(cb, item, filters.sort());
+        }
+        // the name alone, shaped like search_doc
+        Expression<String> words = cb.function("regexp_replace", String.class,
+                cb.function("search_norm", String.class, item.get("name")), cb.literal("[^a-z0-9]+"), cb.literal(" "), cb.literal("g"));
+        Expression<String> name = cb.concat(cb.concat(" ", words), " ");
+        Expression<String> doc = item.get("searchDoc");
+        Expression<Integer> score = cb.literal(0);
+        for (SmartSearch.Term term : text.terms()) {
+            List<Predicate> other = new ArrayList<>();
+            alternatives(cb, doc, term, other);
+            CriteriaBuilder.Case<Integer> wordScore = cb.<Integer>selectCase()
+                    .when(literally(cb, name, term), 0)
+                    .when(literally(cb, doc, term), 1);
+            if (!other.isEmpty()) {
+                wordScore = wordScore.when(cb.or(other.toArray(Predicate[]::new)), 2);
+            }
+            if (!term.nearWords().isEmpty()) {
+                wordScore = wordScore.when(cb.or(term.nearWords().stream()
+                        .map(word -> cb.like(doc, "% " + word + " %")).toArray(Predicate[]::new)), 3);
+            }
+            wordScore = wordScore.when(fits(cb, item, term), 4);
+            score = cb.sum(score, wordScore.otherwise(6));
+        }
+        List<Order> orders = new ArrayList<>();
+        orders.add(cb.asc(score));
+        orders.addAll(order(cb, item, filters.sort()));
+        return orders;
+    }
+
     private List<Order> order(CriteriaBuilder cb, Root<Item> item, String sort) {
         return switch (sort == null ? "" : sort) {
             case "price-asc" -> List.of(cb.asc(item.get("currentPrice")), cb.asc(item.get("id")));
@@ -336,10 +433,5 @@ public class ItemSearchService {
             return List.of();
         }
         return Arrays.stream(type.split(",")).map(String::trim).filter(TYPES::contains).distinct().toList();
-    }
-
-    // % and _ typed by the user are searched literally
-    private static String escapeLike(String text) {
-        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }

@@ -28,7 +28,7 @@ the winner and open the order; buyers and sellers hear about everything in the a
 
 | | |
 |---|---|
-| **188** REST endpoints, all documented in Swagger | **57** Flyway database migrations |
+| **188** REST endpoints, all documented in Swagger | **58** Flyway database migrations |
 | **211** backend integration tests on a real PostgreSQL | **86** frontend unit tests + **9** browser tests (Playwright) |
 | **0** chart, animation or 3D libraries: plain SVG, CSS and canvas | Security scan (OWASP ZAP), CodeQL and Lighthouse on every push |
 
@@ -104,6 +104,7 @@ the winner and open the order; buyers and sellers hear about everything in the a
 <details>
 <summary><b>Discovery</b></summary>
 
+- Smart search that forgives diacritics, typos (swapped letters too) and other word forms, understands synonyms, English words, brand names and the category tree, offers "did you mean" and shows the closest listings when none has every word.
 - Server-side search with filters (category, county, price, type), saved searches (every filter, a name, optional notifications), an interactive map of Romania with
   auctions per county.
 - "For you" recommendations with explanations and a clearable view history; comparison of up to three items.
@@ -175,7 +176,7 @@ flowchart LR
         Jobs["Schedulers<br/>closing, Dutch prices,<br/>campaigns, status checks"]
         SSE["SSE stream<br/>/api/events"]
     end
-    DB[("PostgreSQL on Neon<br/>57 Flyway migrations")]
+    DB[("PostgreSQL on Neon<br/>58 Flyway migrations")]
     UI -- "REST + JWT" --> API --> Services --> DB
     Jobs --> Services
     Services -- "events after commit" --> SSE -- "live updates" --> UI
@@ -202,7 +203,7 @@ src/main/java/.../auction_engine
   service/           business logic: bids, wallet, orders, campaigns, feed, moderation...
   entity/ repository/ JPA model and queries
   config/            security, CSP, OpenAPI
-src/main/resources/db/migration   Flyway migrations V1..V57
+src/main/resources/db/migration   Flyway migrations V1..V58
 src/test/java/                     integration tests (real PostgreSQL)
 frontend/src/
   pages/             one file per route

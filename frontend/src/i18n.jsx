@@ -66,6 +66,8 @@ const EN = {
   'Licitatii in timp real · oferte instant · castigator stabilit automat ·': 'Real-time auctions · instant bids · winner picked automatically ·',
   'Despre proiect': 'About the project',
   'Toate drepturile rezervate.': 'All rights reserved.',
+  'Ai vrut sa scrii:': 'Did you mean:',
+  'Niciun anunt nu contine toate cuvintele. Iti aratam anunturile cele mai apropiate.': 'No listing has every word. Here are the closest ones.',
   Confidentialitate: 'Privacy',
   Termeni: 'Terms',
   'Instaleaza aplicatia': 'Install the app',

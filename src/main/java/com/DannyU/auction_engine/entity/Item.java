@@ -28,6 +28,11 @@ public class Item {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    // Name + description in lower case without diacritics, computed by PostgreSQL (V58); only the search reads it
+    @JsonIgnore
+    @Column(name = "search_doc", insertable = false, updatable = false, columnDefinition = "TEXT")
+    private String searchDoc;
+
     @Column(name = "start_price", nullable = false)
     private BigDecimal startPrice;
 
