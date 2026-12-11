@@ -90,7 +90,7 @@ export default function BottomNav() {
   )
 }
 
-// Drop-up list above the Profil tab, like the avatar menu on laptops: "Licitatii active" ... "Iesire"
+// Drop-up list above the Profil tab: the account pages, what did not fit in the header, more pages, "Iesire"
 function MenuSheet({ user, onClose }) {
   const t = useT()
   const { logout } = useAuth()
@@ -105,19 +105,15 @@ function MenuSheet({ user, onClose }) {
   }, [onClose])
 
   const items = [
-    { to: '/', icon: 'gavel', label: t('Licitatii active') },
     ...(user
       ? [
           { to: '/account', icon: 'house', label: t('Profilul si contul meu') },
+          { to: '/account?tab=settings', icon: 'shield', label: t('Setari cont') },
           { to: '/account?tab=items', icon: 'tag', label: t('Obiectele mele') },
           { to: '/account?tab=bids', icon: 'gavel', label: t('Ofertele mele') },
           { to: '/account?tab=orders', icon: 'box', label: t('Comenzi') },
           { to: '/account?tab=wallet', icon: 'wallet', label: t('Portofel') },
-          { to: '/account?tab=watched', icon: 'heart', label: t('Urmarite') },
           { to: '/account?tab=collections', icon: 'bookmark', label: t('Colectii') },
-          { to: '/account?tab=alerts', icon: 'search', label: t('Cautari salvate') },
-          { to: '/pentru-tine', icon: 'sparkles', label: t('Pentru tine') },
-          { to: '/account?tab=settings', icon: 'shield', label: t('Setari cont') },
           ...(user.admin ? [{ to: '/admin', icon: 'server', label: 'Admin' }] : []),
         ]
       : []),

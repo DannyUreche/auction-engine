@@ -59,6 +59,7 @@ export default function PhoneShortcuts() {
     const element = box.current
     const measure = () => {
       if (!element.offsetParent) return publish([]) // 640 px and up: the whole row is hidden, the header shows all
+      // offsetTop counts from the box (it is `relative`; without it, from the header, and everything looked wrapped)
       // hidden = on the clipped second line, or switched off for small phones (display: none has no offsetParent)
       publish(
         [...element.querySelectorAll(':scope > [data-key]')]
@@ -67,8 +68,10 @@ export default function PhoneShortcuts() {
       )
     }
     measure()
+    // the box and every button: one that appears later (install, bell) moves the others without resizing the box
     const observer = new ResizeObserver(measure)
     observer.observe(element)
+    element.querySelectorAll(':scope > [data-key]').forEach((item) => observer.observe(item))
     return () => {
       observer.disconnect()
       publish([])
@@ -78,7 +81,7 @@ export default function PhoneShortcuts() {
   return (
     <>
       {/* h-7 + overflow-hidden: a wrapped item is clipped away; justify-end keeps the visible ones next to the bell */}
-      <div ref={box} className="flex h-7 min-w-0 flex-1 flex-wrap items-center justify-end gap-[3px] overflow-hidden sm:hidden">
+      <div ref={box} className="relative flex h-7min-w-0 flex-1 flex-wrap items-center justify-end gap-[3px] overflow-hidden sm:hidden">
         <span data-key="favorites" className="flex shrink-0">
           <NavLink
             to={user ? '/account?tab=watched' : '/login'}
