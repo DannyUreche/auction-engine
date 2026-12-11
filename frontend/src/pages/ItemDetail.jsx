@@ -263,7 +263,7 @@ export default function ItemDetail() {
                     {item.seller?.username}
                   </Link>
                 }
-                extra={<SellerBadges username={item.seller?.username} />}
+                extra={<SellerBadges username={item.seller?.username} itemId={item.id} />}
               />
               <Detail
                 label={t('Categorie')}
@@ -634,7 +634,7 @@ function Detail({ label, value, extra }) {
 }
 
 // The seller's reputation badges, next to their name
-function SellerBadges({ username }) {
+function SellerBadges({ username, itemId }) {
   const [badges, setBadges] = useState([])
   useEffect(() => {
     if (!username) return
@@ -646,6 +646,13 @@ function SellerBadges({ username }) {
     <span className="flex flex-wrap items-center gap-1.5">
       <Badges badges={badges} compact />
       <FollowButton username={username} compact />
+      {/* Chat with the seller before buying: for now the clickable demo (docs/IDEI.md, section 4) */}
+      <Link
+        to={`/demo/chat-plata?ecran=mesaje&item=${itemId}`}
+        className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm hover:bg-indigo-500"
+      >
+        <Icon name="chat" size={14} mono /> Scrie vanzatorului
+      </Link>
     </span>
   )
 }
