@@ -17,7 +17,7 @@ public class Notification {
     // MESSAGE = mesaj nou in chat-ul unui obiect vandut
     // STARTED = a scheduled auction you watch (or sell) has started; QUESTION / ANSWER = questions about items
     public enum Type { OUTBID, NEW_BID, WON, SOLD, UNSOLD, MESSAGE, STARTED, QUESTION, ANSWER, ALERT, OFFER, OFFER_REPLY, NEW_LISTING, LIVE_SHOW,
-        ORDER_SHIPPED, ORDER_COMPLETED, ORDER_DISPUTE, ORDER_RESOLVED, MODERATION, DEAL }
+        ORDER_SHIPPED, ORDER_COMPLETED, ORDER_DISPUTE, ORDER_RESOLVED, MODERATION, DEAL, WATCH_ENDED }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

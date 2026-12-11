@@ -216,11 +216,39 @@ function WatchedItems({ items, loaded }) {
       </EmptyState>
     )
   }
+  // Running auctions first; the ones that ended get a SOLD OUT (or "no bids") stamp
+  const running = items.filter((item) => item.active)
+  const ended = items.filter((item) => !item.active)
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((item) => (
-        <ItemCard key={item.id} item={item} />
-      ))}
+    <div className="space-y-8">
+      {running.length > 0 && (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {running.map((item) => (
+            <ItemCard key={item.id} item={item} />
+          ))}
+        </div>
+      )}
+      {ended.length > 0 && (
+        <section>
+          <h3 className="mb-3 text-sm font-bold tracking-wide text-slate-500 uppercase">Incheiate ({ended.length})</h3>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {ended.map((item) => (
+              <div key={item.id} className="relative">
+                <div className="opacity-75 grayscale-[35%]">
+                  <ItemCard item={item} />
+                </div>
+                <span
+                  className={`pointer-events-none absolute top-6 left-1/2 z-10 -translate-x-1/2 -rotate-6 rounded-lg border-[3px] bg-white/90 px-4 py-1.5 text-xl font-black tracking-widest whitespace-nowrap uppercase shadow-lg ${
+                    item.winner ? 'border-rose-600 text-rose-600' : 'border-slate-500 text-slate-600'
+                  }`}
+                >
+                  {item.winner ? 'Sold out' : 'Fara oferte'}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   )
 }

@@ -81,7 +81,39 @@ class NotificationApiTest {
         mockMvc.perform(get("/api/notifications")).andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void whoeverWatchedAnEndedAuctionIsToldHowItEnded() throws Exception {
+        User seller = createUser("vanzator");
+        User ana = createUser("ana");
+        User ion = createUser("ion");
+        Item sold = createItem(seller);
+        Item unsold = createItem(seller);
+        for (Item item : new Item[] {sold, unsold}) {
+            watch(item, ion);
+            watch(item, ana);
+        }
+        bid(sold, ana, 120).andExpect(status().isOk());
+
+        auctionScheduler.closeAuction(sold);
+        auctionScheduler.closeAuction(unsold);
+
+        notifications(ion)
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[?(@.itemId == " + sold.getId() + ")].type").value("WATCH_ENDED"))
+                .andExpect(jsonPath("$.items[?(@.itemId == " + sold.getId() + ")].message").value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.containsString("vandut cu 120"))))
+                .andExpect(jsonPath("$.items[?(@.itemId == " + unsold.getId() + ")].message").value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.containsString("fara oferte"))));
+        // The winner gets only WON for the item she won, not a second "it ended" one
+        notifications(ana)
+                .andExpect(jsonPath("$.items[?(@.itemId == " + sold.getId() + ")].type").value(org.hamcrest.Matchers.contains("WON")))
+                .andExpect(jsonPath("$.items[?(@.itemId == " + unsold.getId() + ")].type").value("WATCH_ENDED"));
+    }
+
     // ---------- Metode ajutatoare ----------
+
+    private void watch(Item item, User user) throws Exception {
+        mockMvc.perform(post("/api/items/" + item.getId() + "/watch").header("Authorization", bearer(user)))
+                .andExpect(status().isOk());
+    }
 
     private ResultActions notifications(User user) throws Exception {
         return mockMvc.perform(get("/api/notifications").header("Authorization", bearer(user)));

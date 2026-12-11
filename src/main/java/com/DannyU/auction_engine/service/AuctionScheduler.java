@@ -125,6 +125,7 @@ public class AuctionScheduler {
             notificationService.notify(item.getSeller(), Notification.Type.UNSOLD, item,
                     "Licitatia pentru \"" + item.getName() + "\" s-a incheiat fara oferte.");
         }
+        notifyWatchers(item);
 
         if (winningBid.isPresent()) {
             Bid winner = winningBid.get();
@@ -135,5 +136,17 @@ public class AuctionScheduler {
             System.out.println("⏳ [LICITATIE INCHEIATA] '" + item.getName() +
                     "' a expirat fara nicio oferta.");
         }
+    }
+
+    // Everyone else who watched the auction hears how it ended (the winner and the seller got their own notification above)
+    private void notifyWatchers(Item item) {
+        String message = item.getWinner() == null
+                ? "Licitatia pentru \"" + item.getName() + "\" pe care o urmaresti s-a incheiat fara oferte."
+                : "Licitatia pentru \"" + item.getName() + "\" pe care o urmaresti s-a incheiat: vandut cu " + item.getCurrentPrice() + " RON.";
+        watchedItemRepository.findByItemId(item.getId()).stream()
+                .map(watch -> watch.getUser())
+                .filter(user -> !user.getId().equals(item.getSeller().getId()))
+                .filter(user -> item.getWinner() == null || !user.getId().equals(item.getWinner().getId()))
+                .forEach(user -> notificationService.notify(user, Notification.Type.WATCH_ENDED, item, message));
     }
 }
