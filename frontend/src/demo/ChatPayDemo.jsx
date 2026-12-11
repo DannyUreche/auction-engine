@@ -1,22 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { api, formatPrice } from '../api.js'
+import { useAuth } from '../auth.jsx'
 import { convert, formatAmount, useFx } from '../fx.js'
+import { useWallet } from '../wallet.js'
 import { Icon } from '../components/icons.jsx'
 import ItemImage from '../components/ItemImage.jsx'
 import { launchConfetti } from '../confetti.js'
 import { dealFor, saveDeal } from './demoDeals.js'
 
-// Clickable demo (docs/IDEI.md, sections 1 and 4): Vinted-style checkout + buyer-seller chat with an offers tab, all simulated in the
-// browser on a real listing. Nothing here is sent to the server except reading the listing and the exchange rates.
+// Buyer-seller chat with price offers, "Cumpara" checkout and the order with the seller's balance (docs/IDEI.md, sections
+// 1 and 4). Built like a phone app (owner, 2026-12-11): every screen fills the phone with its own top bar and the main
+// action fixed at the bottom, so nothing has to be scrolled to. Still simulated in the browser: the seller answers
+// automatically and nothing is sent or paid; one grey line in the chat says so.
 
-const SCREENS = [
-  { id: 'obiect', label: '1. Pagina obiectului' },
-  { id: 'mesaje', label: '2. Chat + oferte' },
-  { id: 'cumpara', label: '3. Cumpara' },
-  { id: 'comanda', label: '4. Comanda si soldul' },
-]
+const SCREENS = ['mesaje', 'cumpara', 'comanda']
 
 const DELIVERY = [
   { id: 'curier', label: 'Curier la adresa', note: '1-2 zile lucratoare', price: 20 },
@@ -26,95 +25,72 @@ const DELIVERY = [
 
 // Buyer protection = 2 RON + 5% (to be confirmed, see docs/IDEI.md)
 const protection = (price) => Math.round((2 + price * 0.05) * 100) / 100
-
-const BUYER = { name: 'andrei_m', currency: 'EUR', country: 'Germania' }
+// the simulated seller accepts an offer from this share of the price
+const ACCEPT_FROM = 0.85
 
 export default function ChatPayDemo() {
   const [params, setParams] = useSearchParams()
-  const asked = params.get('ecran') === 'plata' ? 'cumpara' : params.get('ecran') // old links said "plata"
-  const screen = SCREENS.some((s) => s.id === asked) ? asked : 'obiect'
-  const go = (id) => {
-    setParams((p) => (p.set('ecran', id), p), { replace: true })
-    window.scrollTo({ top: 0 })
-  }
+  const navigate = useNavigate()
+  const asked = { plata: 'cumpara', obiect: 'mesaje' }[params.get('ecran')] ?? params.get('ecran') // older links
+  const screen = SCREENS.includes(asked) ? asked : 'mesaje'
+  const itemId = params.get('item')
   const [item, setItem] = useState(null)
-  const [deal, setDeal] = useState(null) // agreed price (RON) from the offers tab
+  const [deal, setDeal] = useState(null) // price agreed in the chat (RON)
   const [order, setOrder] = useState(null)
 
   useEffect(() => {
-    const id = params.get('item')
-    const load = id
-      ? api(`/items/${id}`, { auth: false })
+    const load = itemId
+      ? api(`/items/${itemId}`, { auth: false })
       : api('/items/search?size=48', { auth: false }).then(
           (r) => r.items.find((i) => i.imageUrl && i.buyNowPrice) ?? r.items.find((i) => i.imageUrl) ?? r.items[0],
         )
     load
       .then((found) => {
         setItem(found)
-        // a price agreed earlier in the chat (kept in this browser for "Ofertele mele")
         setDeal(found ? dealFor(found.id) : null)
       })
       .catch(() => setItem(false))
-  }, [params])
+  }, [itemId])
 
-  if (item === null) return <p className="text-slate-500">Se incarca anuntul pentru demo...</p>
-  if (!item) return <p className="text-slate-500">Nu am gasit niciun anunt activ pentru demo. Genereaza date demo din Admin.</p>
+  // a new screen is a new history entry, so the phone's back button goes back one screen
+  const go = (id) => {
+    setParams((p) => (p.set('ecran', id), p))
+    window.scrollTo({ top: 0 })
+  }
+  const back = (fallback) => (window.history.state?.idx > 0 ? navigate(-1) : navigate(fallback))
 
-  const price = deal ?? Number(item.buyNowPrice ?? item.currentPrice)
+  if (item === null) return <p className="text-slate-500">Se incarca...</p>
+  if (!item) return <p className="text-slate-500">Anuntul nu mai exista.</p>
 
+  const buyPrice = deal ?? (item.buyNowPrice && item.active !== false ? Number(item.buyNowPrice) : null)
+
+  if (screen === 'cumpara' && buyPrice)
+    return (
+      <BuyScreen
+        item={item}
+        price={buyPrice}
+        fromOffer={deal != null}
+        order={order}
+        onPaid={setOrder}
+        onNext={() => go('comanda')}
+        onBack={() => back(`/demo/chat-plata?item=${item.id}&ecran=mesaje`)}
+      />
+    )
+  if (screen === 'comanda')
+    return <OrderScreen item={item} order={order ?? sampleOrder(buyPrice ?? Number(item.currentPrice))} onBack={() => navigate('/ofertele-mele')} />
   return (
-    <div className="space-y-6">
-      <div className="rounded-2xl bg-gradient-to-r from-amber-100 to-orange-100 p-4 ring-1 ring-amber-300">
-        <p className="text-sm font-bold text-amber-900">DEMO · Plata ca pe Vinted + chat vanzator - cumparator</p>
-        <p className="mt-1 text-xs text-amber-900/80">
-          Totul e simulat in browser pe un anunt real; nu se trimite nimic si nu se misca bani. Vanzatorul raspunde
-          automat dupa cateva secunde: accepta o oferta de cel putin 85% din pret si o refuza pe una mai mica.
-        </p>
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {SCREENS.map((s) => (
-            <button
-              key={s.id}
-              onClick={() => go(s.id)}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                screen === s.id ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 ring-1 ring-amber-300 hover:bg-amber-50'
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {screen === 'obiect' && <ItemScreen item={item} price={price} onChat={() => go('mesaje')} onBuy={() => go('cumpara')} />}
-      {screen === 'mesaje' && (
-        <InboxScreen
-          item={item}
-          onAgreed={(amount) => {
-            saveDeal(item.id, amount)
-            setDeal(amount)
-            setOrder(null)
-          }}
-          onBuy={() => go('cumpara')}
-        />
-      )}
-      {screen === 'cumpara' && <CheckoutScreen item={item} price={price} fromOffer={deal != null} paid={order != null} onPaid={setOrder} />}
-      {/* after "Cumpara": Next, at the bottom in the middle, leads to the order and the balance (owner, 2026-12-11) */}
-      {screen === 'cumpara' &&
-        order &&
-        createPortal(
-        <div className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center sm:bottom-8">
-          <button
-            onClick={() => go('comanda')}
-            className="pointer-events-auto flex animate-fade-up flex-col items-center rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-10 py-2.5 text-white shadow-xl ring-4 ring-white/70"
-          >
-            <span className="text-base font-bold">Next ›</span>
-            <span className="text-xs text-emerald-50">Comanda si soldul</span>
-          </button>
-        </div>,
-          document.body,
-        )}
-      {screen === 'comanda' && <OrderScreen item={item} order={order ?? sampleOrder(price)} onRestart={() => (setDeal(null), setOrder(null), go('obiect'))} />}
-    </div>
+    <ChatScreen
+      item={item}
+      buyPrice={buyPrice}
+      deal={deal}
+      onAgreed={(amount) => {
+        saveDeal(item.id, amount)
+        setDeal(amount)
+        setOrder(null)
+      }}
+      onBuy={() => go('cumpara')}
+      onBack={() => back('/ofertele-mele')}
+    />
   )
 }
 
@@ -123,136 +99,89 @@ function sampleOrder(price) {
   return { price, fee, shipping: DELIVERY[0].price, delivery: DELIVERY[0], method: 'card', total: price + fee + DELIVERY[0].price }
 }
 
-/* ---------- 1. Item page ---------- */
+/* ---------- the app-like frame: top bar, scrolling middle, fixed bottom ---------- */
 
-function ItemScreen({ item, price, onChat, onBuy }) {
-  const fee = protection(price)
+// Phones: covers the whole screen (also the site's header and bottom bar), like a chat in a phone app.
+// sm and up: a tall card in the page.
+// phones: the screen covers the whole page like an app screen (site header and bottom bar included); it goes to
+// <body> because a parent with a transform/blur would trap a fixed element under the header
+const PHONE = '(max-width: 639px)'
+const subscribePhone = (change) => {
+  const query = matchMedia(PHONE)
+  query.addEventListener('change', change)
+  return () => query.removeEventListener('change', change)
+}
+const usePhone = () => useSyncExternalStore(subscribePhone, () => matchMedia(PHONE).matches)
+
+function Shell(props) {
+  const phone = usePhone()
+  useEffect(() => {
+    if (!phone) return
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = overflow
+    }
+  }, [phone])
+  return phone ? createPortal(<ShellBody {...props} />, document.body) : <ShellBody {...props} />
+}
+
+function ShellBody({ onBack, title, subtitle, image, action, children, bottom }) {
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
-      <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-white/80 ring-1 ring-slate-200">
-        <ItemImage item={item} full className="h-full w-full object-cover" />
-      </div>
-      <div className="space-y-4">
-        <h1 className="text-2xl font-bold text-slate-900">{item.name}</h1>
-        <div className="rounded-2xl bg-white/80 p-5 ring-1 ring-slate-200">
-          <p className="text-sm text-slate-500">Cumpara acum</p>
-          <p className="text-3xl font-extrabold text-slate-900">{formatPrice(price)}</p>
-          <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-teal-700">
-            <Icon name="shield" size={16} mono /> {formatPrice(price + fee)} cu protectia cumparatorului
-          </p>
-          <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            <button onClick={onBuy} className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3 text-sm font-semibold text-white shadow-md">
-              Cumpara acum
-            </button>
-            <button onClick={onChat} className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50">
-              <Icon name="chat" size={18} /> Scrie vanzatorului
-            </button>
-          </div>
-          <button onClick={onChat} className="mt-2 w-full rounded-xl px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50">
-            Fa o oferta de pret
-          </button>
+    <div className="fixed inset-0 z-[70] flex flex-col bg-slate-50 sm:relative sm:inset-auto sm:z-auto sm:mx-auto sm:h-[80vh] sm:max-w-2xl sm:overflow-hidden sm:rounded-3xl sm:bg-white/80 sm:shadow-xl sm:ring-1 sm:ring-slate-200">
+      <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-2 pt-[env(safe-area-inset-top)] sm:bg-transparent">
+        <button onClick={onBack} aria-label="Inapoi" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-2xl text-slate-700 hover:bg-slate-100">
+          ‹
+        </button>
+        {image}
+        <div className="min-w-0 flex-1 py-2.5">
+          <p className="truncate font-semibold text-slate-900">{title}</p>
+          {subtitle && <p className="truncate text-xs text-slate-500">{subtitle}</p>}
         </div>
-        <div className="flex items-center gap-3 rounded-2xl bg-white/80 p-4 ring-1 ring-slate-200">
-          <Avatar name={item.seller?.username ?? 'vanzator'} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold text-slate-900">{item.seller?.username}</p>
-            <p className="text-xs text-slate-500">Raspunde de obicei in ~1 ora · ★ 4,9 (23)</p>
-          </div>
-          <button onClick={onChat} className="rounded-lg bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">
-            Mesaj
-          </button>
-        </div>
-        <ul className="space-y-2 rounded-2xl bg-teal-50 p-4 text-sm text-teal-900 ring-1 ring-teal-200">
-          <li className="flex gap-2"><Icon name="shield" size={18} mono /> Banii stau la noi pana confirmi ca ai primit obiectul.</li>
-          <li className="flex gap-2"><Icon name="hourglass" size={18} mono /> Ai 48 h dupa livrare sa verifici; altfel te rambursam.</li>
-          <li className="flex gap-2"><Icon name="coins" size={18} mono /> Vanzatorul primeste 100% din pret, fara comision.</li>
-        </ul>
-      </div>
+        {action && <div className="shrink-0 pr-1">{action}</div>}
+      </header>
+      <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+      {bottom && <div className="border-t border-slate-200 bg-white px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:bg-transparent">{bottom}</div>}
     </div>
   )
 }
 
-/* ---------- 2. Inbox: conversations + chat with an offers tab ---------- */
+/* ---------- chat with price offers in the same timeline ---------- */
 
-function InboxScreen({ item, onAgreed, onBuy }) {
-  const seller = item.seller?.username ?? 'vanzator'
-  const [open, setOpen] = useState(true) // phones: list or conversation
-  const [as, setAs] = useState('buyer') // whose eyes we look through
-  const conversations = [
-    { id: 1, user: seller, item, last: 'Buna! Mai e disponibil?', unread: 0, active: true },
-    { id: 2, user: 'ioana.vinde', item: { name: 'Geaca de iarna The North Face' }, last: 'Ti-am trimis AWB-ul', unread: 2 },
-    { id: 3, user: 'colectii_vechi', item: { name: 'Aparat foto Zenit E' }, last: 'Oferta: 240 RON', unread: 1 },
-  ]
-  return (
-    <div className="overflow-hidden rounded-2xl bg-white/80 ring-1 ring-slate-200">
-      <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-        <h1 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-          <Icon name="chat" size={22} /> Mesaje
-        </h1>
-        <div className="flex rounded-full bg-slate-100 p-0.5 text-xs font-semibold">
-          {[
-            ['buyer', `Cumparator (${BUYER.currency})`],
-            ['seller', 'Vanzator (RON)'],
-          ].map(([id, label]) => (
-            <button key={id} onClick={() => setAs(id)} className={`rounded-full px-3 py-1.5 ${as === id ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500'}`}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="grid md:grid-cols-[280px_1fr]">
-        <ul className={`border-r border-slate-200 ${open ? 'hidden md:block' : ''}`}>
-          {conversations.map((c) => (
-            <li key={c.id}>
-              <button
-                onClick={() => c.active && setOpen(true)}
-                className={`flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50 ${c.active ? 'bg-indigo-50/70' : ''}`}
-              >
-                <Avatar name={as === 'seller' && c.active ? BUYER.name : c.user} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-slate-900">{as === 'seller' && c.active ? BUYER.name : c.user}</span>
-                  <span className="block truncate text-xs text-slate-500">{c.item.name}</span>
-                  <span className="block truncate text-xs text-slate-600">{c.last}</span>
-                </span>
-                {c.unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white">{c.unread}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className={open ? '' : 'hidden md:block'}>
-          <Conversation item={item} seller={seller} as={as} onBack={() => setOpen(false)} onAgreed={onAgreed} onBuy={onBuy} />
-        </div>
-      </div>
-    </div>
-  )
+const STARTERS = ['Mai e disponibil?', 'In ce stare este?', 'Cand il poti trimite?']
+
+function sellerAnswer(text) {
+  const t = text.toLowerCase()
+  if (/disponibil|available/.test(t)) return 'Buna! Da, e inca disponibil.'
+  if (/stare|defect|zgarieturi|condition/.test(t)) return 'E in stare foarte buna, fara defecte. Pot sa-ti trimit si alte poze.'
+  if (/trimit|livr|curier|easybox|send|ship/.test(t)) return 'Il pot trimite chiar maine, prin curier sau easybox.'
+  return 'Sigur! Intreaba-ma orice despre el.'
 }
 
-function Conversation({ item, seller, as, onBack, onAgreed, onBuy }) {
+function ChatScreen({ item, buyPrice, deal, onAgreed, onBuy, onBack }) {
+  const { user } = useAuth()
   const fx = useFx()
   const ecb = fx?.sources?.find((s) => s.id === 'ecb') ?? fx?.sources?.[0]
   const listPrice = Number(item.buyNowPrice ?? item.currentPrice)
-  const [tab, setTab] = useState('chat')
-  const [typing, setTyping] = useState(false)
+  const seller = item.seller?.username ?? 'vanzator'
+  // offers are typed in the buyer's currency and kept in RON, the currency of the payment
+  const currency = user?.currency && user.currency !== 'RON' && convert(ecb, 1, user.currency, 'RON') ? user.currency : 'RON'
+  const toMine = (ron) => (currency === 'RON' ? ron : convert(ecb, ron, 'RON', currency))
+  const toRon = (value) => (currency === 'RON' ? value : convert(ecb, value, currency, 'RON'))
+  const show = (ron) => (currency === 'RON' ? formatPrice(ron) : `${formatAmount(toMine(ron), currency)} ${currency}`)
+
+  const [entries, setEntries] = useState([])
   const [text, setText] = useState('')
-  const [messages, setMessages] = useState([
-    { from: 'buyer', text: 'Buna! Mai e disponibil?', at: '10:02' },
-    { from: 'seller', text: 'Buna! Da, e disponibil si in stare foarte buna.', at: '10:05' },
-  ])
-  const [offers, setOffers] = useState([])
+  const [typing, setTyping] = useState(false)
+  const [offering, setOffering] = useState(false)
   const [amount, setAmount] = useState('')
   const end = useRef(null)
   useEffect(() => {
     // braces: newer Chrome returns a promise from scrollIntoView, which React would take for a clean-up
-    end.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-  }, [messages, offers, typing, tab])
+    end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' })
+  }, [entries, typing])
 
-  const me = as
-  const myCurrency = me === 'buyer' ? BUYER.currency : 'RON'
-  const toMine = (ron) => (myCurrency === 'RON' ? ron : convert(ecb, ron, 'RON', myCurrency))
-  const toRon = (value) => (myCurrency === 'RON' ? value : convert(ecb, value, myCurrency, 'RON'))
-  const rate = convert(ecb, 1, 'EUR', 'RON')
-  const show = (ron) => `${formatAmount(toMine(ron), myCurrency)} ${myCurrency}`
-
+  const add = (entry) => setEntries((list) => [...list, { id: Date.now() + Math.random(), at: now(), ...entry }])
   function reply(fn, delay = 1600) {
     setTyping(true)
     setTimeout(() => {
@@ -261,112 +190,168 @@ function Conversation({ item, seller, as, onBack, onAgreed, onBuy }) {
     }, delay)
   }
 
-  function send(event) {
-    event.preventDefault()
-    if (!text.trim()) return
-    setMessages((m) => [...m, { from: me, text: text.trim(), at: now() }])
+  function send(message) {
+    const clean = message.trim()
+    if (!clean) return
+    add({ from: 'me', text: clean })
     setText('')
-    if (me === 'buyer')
-      reply(() => setMessages((m) => [...m, { from: 'seller', text: 'Sigur! Pot sa-l trimit maine prin curier sau easybox.', at: now() }]))
+    reply(() => add({ from: 'seller', text: sellerAnswer(clean) }))
   }
 
   function makeOffer(event) {
     event.preventDefault()
     const typed = Number(String(amount).replace(',', '.'))
-    const ron = toRon(typed)
-    if (!ron || ron <= 0) return
-    const offer = { id: Date.now(), by: me, ron: Math.round(ron * 100) / 100, typed, typedIn: myCurrency, status: 'PENDING', at: now() }
-    setOffers((o) => [...o, offer])
-    setMessages((m) => [...m, { from: me, offerId: offer.id, at: offer.at }])
+    const ron = Math.round((toRon(typed) ?? 0) * 100) / 100
+    if (!(ron > 0)) return
+    const id = Date.now()
+    add({ id, from: 'me', offer: { ron, typed, typedIn: currency, status: 'PENDING' } })
     setAmount('')
-    if (me !== 'buyer') return
-    // the simulated seller: accepts from 85% of the price, refuses below
-    const floor = Math.ceil((listPrice * 0.85) / 5) * 5
+    setOffering(false)
+    const floor = Math.ceil((listPrice * ACCEPT_FROM) / 5) * 5
     reply(() => {
-      const accepted = ron >= listPrice * 0.85
-      setOffers((list) => list.map((o) => (o.id === offer.id ? { ...o, status: accepted ? 'ACCEPTED' : 'REJECTED' } : o)))
-      setMessages((m) => [
-        ...m,
-        {
-          from: 'seller',
-          text: accepted
-            ? `Accept oferta de ${formatPrice(offer.ron)}. O poti cumpara acum la pretul asta.`
-            : `Imi pare rau, ${formatPrice(offer.ron)} e prea putin. Sub ${formatPrice(floor)} nu pot sa-l dau.`,
-          at: now(),
-        },
-      ])
+      const accepted = ron >= listPrice * ACCEPT_FROM
+      setEntries((list) => list.map((e) => (e.id === id ? { ...e, offer: { ...e.offer, status: accepted ? 'ACCEPTED' : 'REJECTED' } } : e)))
+      add({
+        from: 'seller',
+        text: accepted
+          ? `Accept oferta de ${formatPrice(ron)}. O poti cumpara acum la pretul asta.`
+          : `Imi pare rau, ${formatPrice(ron)} e prea putin. Sub ${formatPrice(floor)} nu pot sa-l dau.`,
+      })
       if (accepted) {
         launchConfetti()
-        onAgreed(offer.ron)
+        onAgreed(ron)
       }
     }, 2200)
   }
 
-  // the other side's offer: accept or refuse it, which also shows up as a message
-  function answer(id, status) {
-    const offer = offers.find((o) => o.id === id)
-    setOffers((list) => list.map((o) => (o.id === id ? { ...o, status } : o)))
-    setMessages((m) => [...m, { from: me, text: `${status === 'ACCEPTED' ? 'Am acceptat' : 'Am refuzat'} oferta de ${formatPrice(offer.ron)}.`, at: now() }])
-    if (status === 'ACCEPTED') {
-      launchConfetti()
-      onAgreed(offer.ron)
-    }
-  }
-
-  const other = me === 'buyer' ? seller : BUYER.name
-  const pending = offers.filter((o) => o.status === 'PENDING').length
+  const quick = [0.95, 0.9, 0.85].map((share) => {
+    const mine = toMine(listPrice * share)
+    return mine == null ? null : Math.floor(mine)
+  })
+  const typedRon = amount && currency !== 'RON' ? toRon(Number(amount.replace(',', '.'))) : null
 
   return (
-    <div className="flex h-[560px] flex-col">
-      <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
-        <button onClick={onBack} className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 md:hidden" aria-label="Inapoi la conversatii">
-          ‹
-        </button>
-        <ItemImage item={item} className="h-11 w-11 rounded-lg object-cover" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-slate-900">{other}</p>
-          <p className="truncate text-xs text-slate-500">
-            {item.name} · {show(listPrice)}
-          </p>
-        </div>
-      </div>
-      <div className="flex gap-1 border-b border-slate-200 px-3 pt-2 text-sm font-semibold">
-        {[
-          ['chat', 'Mesaje'],
-          ['oferte', `Oferte${pending ? ` (${pending})` : ''}`],
-        ].map(([id, label]) => (
-          <button key={id} onClick={() => setTab(id)} className={`rounded-t-lg px-4 py-2 ${tab === id ? 'bg-indigo-50 text-indigo-700 ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800'}`}>
-            {label}
+    <Shell
+      onBack={onBack}
+      image={<ItemImage item={item} small className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-indigo-100" />}
+      title={seller}
+      subtitle={`${item.name} · ${show(listPrice)}`}
+      action={
+        buyPrice && (
+          <button onClick={onBuy} className="rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-md">
+            Cumpara
           </button>
-        ))}
-      </div>
-
-      <div className="flex-1 space-y-2 overflow-y-auto bg-slate-50/60 p-4">
-        {tab === 'chat' &&
-          messages.map((m, i) => {
-            const offer = m.offerId && offers.find((o) => o.id === m.offerId)
-            return offer ? (
-              <OfferCard key={i} offer={offer} me={me} show={show} onAnswer={answer} onBuy={onBuy} />
-            ) : (
-              <Bubble key={i} mine={m.from === me} at={m.at}>
-                {m.text}
-              </Bubble>
-            )
-          })}
-        {tab === 'oferte' && (
-          <>
-            <p className="rounded-xl bg-white p-3 text-xs text-slate-600 ring-1 ring-slate-200">
-              Ofertele se scriu in moneda ta si se pastreaza in RON (moneda platii). Curs BCE: 1 EUR = {rate ? formatAmount(rate, 'RON') : '…'} RON.
-              {me === 'buyer' ? ' Tu vezi in EUR, vanzatorul vede in RON.' : ' Tu vezi in RON, cumparatorul vede in EUR.'}
-            </p>
-            {offers.length === 0 && <p className="py-6 text-center text-sm text-slate-500">Nicio oferta inca. Trimite prima oferta mai jos.</p>}
-            {offers.map((o) => (
-              <OfferCard key={o.id} offer={o} me={me} show={show} onAnswer={answer} onBuy={onBuy} />
-            ))}
-          </>
+        )
+      }
+      bottom={
+        <>
+          {offering && (
+            <form onSubmit={makeOffer} className="mb-2.5 animate-fade-up rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200">
+              <div className="flex items-center justify-between">
+                <p className="font-semibold text-slate-900">Fa o oferta</p>
+                <button type="button" onClick={() => setOffering(false)} aria-label="Inchide" className="grid h-8 w-8 place-items-center rounded-full text-slate-500 hover:bg-slate-200">
+                  ✕
+                </button>
+              </div>
+              <p className="text-xs text-slate-500">Pretul: {show(listPrice)}</p>
+              <div className="mt-2 flex gap-1.5">
+                {quick.map(
+                  (value, i) =>
+                    value != null && (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => setAmount(String(value))}
+                        className={`flex-1 rounded-full px-2 py-1.5 text-xs font-semibold ring-1 ${String(value) === amount ? 'bg-indigo-600 text-white ring-indigo-600' : 'bg-white text-slate-700 ring-slate-300'}`}
+                      >
+                        {formatAmount(value, currency)} {currency}
+                      </button>
+                    ),
+                )}
+              </div>
+              <div className="mt-2 flex gap-2">
+                <div className="flex min-w-0 flex-1 items-center rounded-xl bg-white ring-1 ring-slate-300 focus-within:ring-2 focus-within:ring-indigo-500">
+                  <input
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    inputMode="decimal"
+                    autoFocus
+                    placeholder="Suma"
+                    aria-label="Suma oferita"
+                    className="min-w-0 flex-1 rounded-xl bg-transparent px-3 py-2.5 outline-none"
+                  />
+                  <span className="pr-3 text-sm font-semibold text-slate-500">{currency}</span>
+                </div>
+                <button className="rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white disabled:opacity-40" disabled={!amount}>
+                  Trimite oferta
+                </button>
+              </div>
+              {typedRon != null && <p className="mt-1 text-xs text-slate-500">≈ {formatPrice(typedRon)}</p>}
+            </form>
+          )}
+          {entries.length === 0 && !offering && (
+            <div className="mb-2 flex gap-1.5 overflow-x-auto">
+              {STARTERS.map((starter) => (
+                <button key={starter} onClick={() => send(starter)} className="shrink-0 rounded-full bg-white px-3 py-1.5 text-sm text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">
+                  {starter}
+                </button>
+              ))}
+            </div>
+          )}
+          <form
+            onSubmit={(event) => {
+              event.preventDefault()
+              send(text)
+            }}
+            className="flex items-center gap-2"
+          >
+            <button
+              type="button"
+              onClick={() => setOffering((open) => !open)}
+              aria-expanded={offering}
+              className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold ring-1 ${offering ? 'bg-indigo-600 text-white ring-indigo-600' : 'bg-white text-indigo-700 ring-indigo-200'}`}
+            >
+              <Icon name="tag" size={18} mono /> Oferta
+            </button>
+            <input
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Mesaj..."
+              aria-label="Mesaj"
+              className="h-11 min-w-0 flex-1 rounded-full bg-white px-4 ring-1 ring-slate-300 outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <button aria-label="Trimite" disabled={!text.trim()} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-indigo-600 text-lg text-white disabled:opacity-40">
+              ➤
+            </button>
+          </form>
+        </>
+      }
+    >
+      <div className="space-y-2 p-3">
+        <div className="mx-auto flex max-w-xs flex-col items-center gap-2 py-4 text-center">
+          <ItemImage item={item} small className="h-20 w-20 rounded-2xl object-cover" />
+          <p className="font-semibold text-slate-900">{item.name}</p>
+          <p className="text-sm text-slate-500">
+            {show(listPrice)} · {seller}
+          </p>
+          <p className="text-xs text-slate-400">Previzualizare: vanzatorul raspunde automat, mesajele nu ajung inca la el.</p>
+        </div>
+        {deal && entries.length === 0 && (
+          <p className="mx-auto w-fit rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">
+            Vanzatorul a acceptat oferta ta de {formatPrice(deal)}
+          </p>
+        )}
+        {entries.map((entry) =>
+          entry.offer ? (
+            <OfferBubble key={entry.id} offer={entry.offer} at={entry.at} show={show} onBuy={onBuy} />
+          ) : (
+            <Bubble key={entry.id} mine={entry.from === 'me'} at={entry.at}>
+              {entry.text}
+            </Bubble>
+          ),
         )}
         {typing && (
-          <div className="flex w-fit gap-1 rounded-2xl bg-white px-3 py-2.5 ring-1 ring-slate-200">
+          <div className="flex w-fit gap-1 rounded-2xl bg-white px-3 py-2.5 ring-1 ring-slate-200" aria-label="Scrie...">
             {[0, 150, 300].map((d) => (
               <span key={d} className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400" style={{ animationDelay: `${d}ms` }} />
             ))}
@@ -374,62 +359,31 @@ function Conversation({ item, seller, as, onBack, onAgreed, onBuy }) {
         )}
         <div ref={end} />
       </div>
-
-      {tab === 'chat' ? (
-        <form onSubmit={send} className="flex gap-2 border-t border-slate-200 p-3">
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Scrie un mesaj..." className="min-w-0 flex-1 rounded-xl bg-white px-3 py-2.5 text-sm ring-1 ring-slate-300 outline-none focus:ring-indigo-500" />
-          <button type="button" onClick={() => setTab('oferte')} className="rounded-xl bg-white px-3 text-sm font-semibold text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50">
-            Oferta
-          </button>
-          <button className="rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white">Trimite</button>
-        </form>
-      ) : (
-        <form onSubmit={makeOffer} className="flex flex-wrap items-center gap-2 border-t border-slate-200 p-3">
-          <div className="flex min-w-0 flex-1 items-center rounded-xl bg-white ring-1 ring-slate-300 focus-within:ring-indigo-500">
-            <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder={`Oferta ta in ${myCurrency}`} className="min-w-0 flex-1 rounded-xl bg-transparent px-3 py-2.5 text-sm outline-none" />
-            <span className="pr-3 text-sm font-semibold text-slate-500">{myCurrency}</span>
-          </div>
-          {amount && myCurrency !== 'RON' && toRon(Number(amount.replace(',', '.'))) && (
-            <span className="text-xs text-slate-500">≈ {formatAmount(toRon(Number(amount.replace(',', '.'))), 'RON')} RON</span>
-          )}
-          <button className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">Trimite oferta</button>
-        </form>
-      )}
-    </div>
+    </Shell>
   )
 }
 
 const STATUS = {
-  PENDING: ['In asteptare', 'bg-amber-100 text-amber-800'],
-  COUNTERED: ['Contraoferta primita', 'bg-slate-100 text-slate-600'],
-  ACCEPTED: ['Acceptata', 'bg-emerald-100 text-emerald-800'],
-  REJECTED: ['Refuzata', 'bg-rose-100 text-rose-800'],
+  PENDING: ['Asteapta raspuns', 'bg-white/20 text-white'],
+  ACCEPTED: ['Acceptata', 'bg-emerald-400 text-emerald-950'],
+  REJECTED: ['Refuzata', 'bg-white/20 text-white'],
 }
 
-function OfferCard({ offer, me, show, onAnswer, onBuy }) {
-  const mine = offer.by === me
+function OfferBubble({ offer, at, show, onBuy }) {
   const [label, tone] = STATUS[offer.status]
   return (
-    <div className={`max-w-sm rounded-2xl p-4 ring-1 ${mine ? 'ml-auto bg-indigo-600 text-white ring-indigo-600' : 'bg-white ring-slate-200'}`}>
-      <p className={`text-xs ${mine ? 'text-indigo-100' : 'text-slate-500'}`}>{mine ? 'Oferta ta' : offer.by === 'seller' ? 'Contraoferta vanzatorului' : 'Oferta cumparatorului'} · {offer.at}</p>
-      <p className="mt-1 text-2xl font-extrabold">{show(offer.ron)}</p>
-      {offer.typedIn !== 'RON' && <p className={`text-xs ${mine ? 'text-indigo-100' : 'text-slate-500'}`}>scrisa ca {formatAmount(offer.typed, offer.typedIn)} {offer.typedIn} = {formatAmount(offer.ron, 'RON')} RON</p>}
-      <span className={`mt-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>{label}</span>
-      {!mine && offer.status === 'PENDING' && (
-        <div className="mt-3 flex gap-2">
-          <button onClick={() => onAnswer(offer.id, 'ACCEPTED')} className="flex-1 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white">
-            Accept
+    <div className="flex justify-end">
+      <div className={`w-60 rounded-3xl rounded-br-md p-4 text-white shadow-md ${offer.status === 'REJECTED' ? 'bg-slate-500' : 'bg-gradient-to-br from-indigo-600 to-violet-600'}`}>
+        <p className="text-xs text-indigo-100">Oferta ta · {at}</p>
+        <p className={`mt-0.5 text-2xl font-extrabold ${offer.status === 'REJECTED' ? 'line-through opacity-80' : ''}`}>{show(offer.ron)}</p>
+        {offer.typedIn !== 'RON' && <p className="text-xs text-indigo-100">= {formatPrice(offer.ron)}</p>}
+        <span className={`mt-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>{label}</span>
+        {offer.status === 'ACCEPTED' && (
+          <button onClick={onBuy} className="mt-3 w-full rounded-xl bg-white px-3 py-2.5 text-sm font-bold text-indigo-700">
+            Cumpara la {show(offer.ron)}
           </button>
-          <button onClick={() => onAnswer(offer.id, 'REJECTED')} className="flex-1 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-300">
-            Refuz
-          </button>
-        </div>
-      )}
-      {me === 'buyer' && offer.status === 'ACCEPTED' && (
-        <button onClick={onBuy} className={`mt-3 w-full rounded-lg px-3 py-2 text-sm font-semibold ${mine ? 'bg-white text-indigo-700' : 'bg-indigo-600 text-white'}`}>
-          Cumpara la {show(offer.ron)}
-        </button>
-      )}
+        )}
+      </div>
     </div>
   )
 }
@@ -437,24 +391,29 @@ function OfferCard({ offer, me, show, onAnswer, onBuy }) {
 function Bubble({ mine, at, children }) {
   return (
     <div className={`flex ${mine ? 'justify-end' : ''}`}>
-      <div className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm ${mine ? 'rounded-br-md bg-indigo-600 text-white' : 'rounded-bl-md bg-white text-slate-800 ring-1 ring-slate-200'}`}>
+      <div className={`max-w-[78%] rounded-3xl px-4 py-2 text-[15px] ${mine ? 'rounded-br-md bg-indigo-600 text-white' : 'rounded-bl-md bg-white text-slate-800 ring-1 ring-slate-200'}`}>
         {children}
-        <span className={`ml-2 text-[10px] ${mine ? 'text-indigo-100' : 'text-slate-400'}`}>{at}{mine && ' ✓✓'}</span>
+        <span className={`ml-2 text-[10px] ${mine ? 'text-indigo-100' : 'text-slate-400'}`}>
+          {at}
+          {mine && ' ✓✓'}
+        </span>
       </div>
     </div>
   )
 }
 
-/* ---------- 3. Checkout ---------- */
+/* ---------- Cumpara: delivery, payment, summary; the button stays at the bottom ---------- */
 
-function CheckoutScreen({ item, price, fromOffer, paid, onPaid }) {
+function BuyScreen({ item, price, fromOffer, order, onPaid, onNext, onBack }) {
+  const { user } = useAuth()
+  const { wallet } = useWallet(user)
   const [delivery, setDelivery] = useState(DELIVERY[0])
   const [method, setMethod] = useState('card')
   const [paying, setPaying] = useState(false)
   const fee = protection(price)
   const total = price + fee + delivery.price
-  const wallet = 300
-  const fromWallet = method === 'mixt' ? Math.min(wallet, total) : method === 'sold' ? total : 0
+  const available = Number(wallet?.available ?? 0)
+  const paid = order != null
 
   function pay() {
     setPaying(true)
@@ -466,81 +425,90 @@ function CheckoutScreen({ item, price, fromOffer, paid, onPaid }) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-      <div className="space-y-4">
-        <h1 className="text-2xl font-bold text-slate-900">Cumpara</h1>
-        <Section title="Obiectul">
-          <div className="flex items-center gap-3">
-            <ItemImage item={item} className="h-16 w-16 rounded-xl object-cover" />
-            <div>
-              <p className="font-semibold text-slate-900">{item.name}</p>
-              <p className="text-sm text-slate-500">
-                {fromOffer ? 'Pret negociat in chat' : 'Cumpara acum'} · vanzator {item.seller?.username}
-              </p>
-            </div>
+    <Shell
+      onBack={onBack}
+      title="Cumpara"
+      subtitle={item.name}
+      bottom={
+        paid ? (
+          // after buying: Next, in the middle, leads to the order and the balance (owner, 2026-12-11)
+          <div className="flex justify-center">
+            <button onClick={onNext} className="flex animate-fade-up flex-col items-center rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-12 py-2 text-white shadow-lg">
+              <span className="text-base font-bold">Next ›</span>
+              <span className="text-xs text-emerald-50">Comanda si soldul</span>
+            </button>
           </div>
-        </Section>
-        <Section title="Livrare">
-          <div className="grid gap-2 sm:grid-cols-3">
-            {DELIVERY.map((d) => (
-              <button key={d.id} onClick={() => setDelivery(d)} className={`rounded-xl p-3 text-left ring-1 transition ${delivery.id === d.id ? 'bg-indigo-50 ring-2 ring-indigo-500' : 'bg-white ring-slate-200 hover:ring-slate-300'}`}>
-                <p className="text-sm font-semibold text-slate-900">{d.label}</p>
-                <p className="text-xs text-slate-500">{d.note}</p>
-                <p className="mt-1 text-sm font-bold text-slate-900">{d.price ? formatPrice(d.price) : 'Gratuit'}</p>
-              </button>
-            ))}
-          </div>
-          {delivery.id !== 'personal' && (
-            <div className="mt-3 rounded-xl bg-white p-3 text-sm ring-1 ring-slate-200">
-              <p className="font-semibold text-slate-900">{delivery.id === 'easybox' ? 'Easybox Iulius Mall, Suceava' : 'Andrei M., Str. Universitatii 13, Suceava'}</p>
-              <button className="text-xs font-semibold text-indigo-700">Schimba</button>
-            </div>
-          )}
-        </Section>
-        <Section title="Plata">
-          <div className="grid gap-2 sm:grid-cols-3">
-            {[
-              ['card', 'Card', 'Visa •••• 4242'],
-              ['sold', 'Din sold', `${formatPrice(wallet)} disponibil`],
-              ['mixt', 'Sold + card', 'intai soldul, restul cu cardul'],
-            ].map(([id, label, note]) => (
-              <button key={id} disabled={id === 'sold' && wallet < total} onClick={() => setMethod(id)} className={`rounded-xl p-3 text-left ring-1 transition disabled:opacity-40 ${method === id ? 'bg-indigo-50 ring-2 ring-indigo-500' : 'bg-white ring-slate-200 hover:ring-slate-300'}`}>
-                <p className="text-sm font-semibold text-slate-900">{label}</p>
-                <p className="text-xs text-slate-500">{note}</p>
-              </button>
-            ))}
-          </div>
-        </Section>
-      </div>
-
-      <aside className="h-fit space-y-3 rounded-2xl bg-white/80 p-5 ring-1 ring-slate-200 lg:sticky lg:top-24">
-        <h2 className="font-bold text-slate-900">Sumar</h2>
-        <Row label="Pretul obiectului" value={formatPrice(price)} />
-        <Row label={<span className="inline-flex items-center gap-1">Protectia cumparatorului <Icon name="shield" size={14} mono /></span>} value={formatPrice(fee)} hint="2 RON + 5%" />
-        <Row label={`Livrare (${delivery.label.toLowerCase()})`} value={delivery.price ? formatPrice(delivery.price) : 'Gratuit'} />
-        <div className="border-t border-slate-200 pt-3">
-          <Row label={<b>Total</b>} value={<b className="text-lg">{formatPrice(total)}</b>} />
-          {fromWallet > 0 && method === 'mixt' && <p className="mt-1 text-xs text-slate-500">{formatPrice(fromWallet)} din sold + {formatPrice(total - fromWallet)} cu cardul</p>}
-        </div>
-        {paid ? (
-          <p className="rounded-xl bg-emerald-50 px-4 py-3 text-center text-sm font-semibold text-emerald-800 ring-1 ring-emerald-200">
-            ✓ Ai cumparat obiectul. Apasa Next ca sa vezi comanda.
-          </p>
         ) : (
-          <button onClick={pay} disabled={paying} className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3 text-sm font-semibold text-white shadow-md disabled:opacity-60">
-            {paying ? 'Se proceseaza plata...' : `Cumpara · ${formatPrice(total)}`}
-          </button>
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-slate-500">Total</p>
+              <p className="text-lg font-extrabold text-slate-900">{formatPrice(total)}</p>
+            </div>
+            <button onClick={pay} disabled={paying} className="h-12 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 px-8 font-semibold text-white shadow-md disabled:opacity-60">
+              {paying ? 'Se proceseaza...' : 'Cumpara'}
+            </button>
+          </div>
+        )
+      }
+    >
+      <div className="space-y-3 p-3">
+        {paid && (
+          <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-center font-semibold text-emerald-800 ring-1 ring-emerald-200">
+            ✓ Ai cumparat obiectul! Apasa Next ca sa vezi comanda.
+          </p>
         )}
-        <p className="flex gap-2 text-xs text-teal-800">
-          <Icon name="shield" size={16} mono /> Banii stau in siguranta pana confirmi ca totul e in regula. Daca obiectul nu ajunge sau nu e ca in
-          descriere, iti dam banii inapoi.
+        <div className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-slate-200">
+          <ItemImage item={item} small className="h-16 w-16 rounded-xl object-cover" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold text-slate-900">{item.name}</p>
+            <p className="text-sm text-slate-500">{fromOffer ? 'Pretul acceptat in chat' : 'Pret de cumparare imediata'}</p>
+            <p className="font-bold text-slate-900">{formatPrice(price)}</p>
+          </div>
+        </div>
+
+        <Group title="Livrare">
+          {DELIVERY.map((d) => (
+            <Choice key={d.id} selected={delivery.id === d.id} disabled={paid} onClick={() => setDelivery(d)} title={d.label} note={d.note} value={d.price ? formatPrice(d.price) : 'Gratuit'} />
+          ))}
+        </Group>
+        {delivery.id !== 'personal' && (
+          <Group title={delivery.id === 'easybox' ? 'Lockerul' : 'Adresa'}>
+            <div className="flex items-center gap-3 px-4 py-3">
+              <Icon name="pin" size={20} />
+              <p className="min-w-0 flex-1 text-sm text-slate-700">{delivery.id === 'easybox' ? 'Alegi lockerul cel mai apropiat' : 'Adresa ta de livrare'}</p>
+              <span className="text-sm font-semibold text-indigo-700">Schimba</span>
+            </div>
+          </Group>
+        )}
+        <Group title="Plata">
+          {[
+            ['card', 'Card', 'Visa •••• 4242'],
+            ['sold', 'Din sold', wallet ? `${formatPrice(available)} disponibil` : 'se incarca soldul...'],
+            ['mixt', 'Sold + card', 'intai soldul, restul cu cardul'],
+          ].map(([id, label, note]) => (
+            <Choice key={id} selected={method === id} disabled={paid || (id === 'sold' && (!wallet || available < total))} onClick={() => setMethod(id)} title={label} note={note} />
+          ))}
+        </Group>
+        <Group title="Sumar">
+          <div className="space-y-1.5 px-4 py-3">
+            <Row label="Pretul obiectului" value={formatPrice(price)} />
+            <Row label="Protectia cumparatorului (2 RON + 5%)" value={formatPrice(fee)} />
+            <Row label="Livrare" value={delivery.price ? formatPrice(delivery.price) : 'Gratuit'} />
+            <div className="border-t border-slate-100 pt-1.5">
+              <Row label={<b>Total</b>} value={<b>{formatPrice(total)}</b>} />
+            </div>
+          </div>
+        </Group>
+        <p className="flex gap-2 px-1 pb-2 text-xs text-teal-800">
+          <Icon name="shield" size={16} mono /> Banii stau la noi pana confirmi ca ai primit obiectul. Daca nu ajunge sau nu e ca in descriere, iti dam banii
+          inapoi.
         </p>
-      </aside>
-    </div>
+      </div>
+    </Shell>
   )
 }
 
-/* ---------- 4. Order timeline + seller balance ---------- */
+/* ---------- the order and the seller's balance; the next step is the button at the bottom ---------- */
 
 const STEPS = [
   ['Platit', 'Banii sunt in siguranta la noi'],
@@ -550,7 +518,7 @@ const STEPS = [
   ['Finalizat', 'Vanzatorul a primit banii'],
 ]
 
-function OrderScreen({ item, order, onRestart }) {
+function OrderScreen({ item, order, onBack }) {
   const [step, setStep] = useState(0)
   const [problem, setProblem] = useState(false)
   const [hours, setHours] = useState(48)
@@ -568,127 +536,135 @@ function OrderScreen({ item, order, onRestart }) {
 
   const pending = step < 4 && !problem ? order.price : 0
   const available = step === 4 ? order.price : 0
+  const button = 'h-12 flex-1 rounded-2xl px-4 font-semibold'
+  const next = {
+    0: ['Simuleaza: vanzatorul expediaza', () => setStep(1)],
+    1: ['Simuleaza: coletul e livrat', () => setStep(2)],
+    2: ['Am primit coletul', () => setStep(3)],
+  }[step]
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-      <div className="space-y-4 rounded-2xl bg-white/80 p-5 ring-1 ring-slate-200">
-        <div className="flex items-center gap-3">
-          <ItemImage item={item} className="h-14 w-14 rounded-xl object-cover" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold text-slate-900">{item.name}</p>
-            <p className="text-sm text-slate-500">
-              Comanda #4821 · {formatPrice(order.total)} · {order.delivery.label}
-            </p>
+    <Shell
+      onBack={onBack}
+      title="Comanda si soldul"
+      subtitle={item.name}
+      image={<ItemImage item={item} small className="h-10 w-10 shrink-0 rounded-xl object-cover" />}
+      bottom={
+        problem ? (
+          <button onClick={() => setProblem(false)} className={`${button} w-full bg-white text-slate-700 ring-1 ring-slate-300`}>
+            Anuleaza reclamatia
+          </button>
+        ) : step === 3 ? (
+          <div className="flex gap-2">
+            <button onClick={() => setProblem(true)} className={`${button} bg-white text-rose-700 ring-1 ring-rose-300`}>
+              Am o problema
+            </button>
+            <button onClick={() => setStep(4)} className={`${button} bg-emerald-600 text-white`}>
+              Totul e in regula
+            </button>
           </div>
-        </div>
-        <ol className="space-y-0">
-          {STEPS.map(([title, note], i) => {
-            const done = i < step || (i === 4 && step === 4)
-            const current = i === step && step < 4
-            return (
-              <li key={title} className="relative flex gap-3 pb-5 last:pb-0">
-                {i < STEPS.length - 1 && <span className={`absolute top-7 left-[13px] h-full w-0.5 ${i < step ? 'bg-emerald-500' : 'bg-slate-200'}`} />}
-                <span className={`relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold ${done ? 'bg-emerald-500 text-white' : current ? 'bg-indigo-600 text-white ring-4 ring-indigo-100' : 'bg-slate-200 text-slate-500'}`}>
-                  {done ? '✓' : i + 1}
-                </span>
-                <div>
-                  <p className="font-semibold text-slate-900">{title}</p>
-                  <p className="text-sm text-slate-500">
-                    {i === 1 && step >= 1 ? 'Sameday · AWB 1ONB2483917' : i === 3 && step === 3 && !problem ? `Mai ai ${hours} h sa verifici coletul` : note}
-                  </p>
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-
-        {problem ? (
-          <div className="rounded-xl bg-rose-50 p-4 text-sm text-rose-900 ring-1 ring-rose-200">
-            <p className="font-semibold">Ai raportat o problema</p>
-            <p className="mt-1">Banii raman blocati. Adaugi poze si descrierea; vanzatorul poate propune un retur, altfel decide un administrator.</p>
-            <button onClick={() => setProblem(false)} className="mt-2 text-xs font-semibold text-rose-800 underline">Anuleaza (demo)</button>
-          </div>
+        ) : step === 4 ? (
+          <button onClick={onBack} className={`${button} w-full bg-indigo-600 text-white`}>
+            Inapoi la ofertele mele
+          </button>
         ) : (
-          <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-4">
-            {step === 0 && <DemoAction onClick={() => setStep(1)}>Simuleaza: vanzatorul expediaza</DemoAction>}
-            {step === 1 && <DemoAction onClick={() => setStep(2)}>Simuleaza: coletul e livrat</DemoAction>}
-            {step === 2 && <DemoAction onClick={() => setStep(3)}>Am primit coletul</DemoAction>}
-            {step === 3 && (
-              <>
-                <button onClick={() => setStep(4)} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white">Totul e in regula</button>
-                <button onClick={() => setProblem(true)} className="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 ring-1 ring-rose-300">Am o problema</button>
-              </>
-            )}
-            {step === 4 && (
-              <>
-                <p className="w-full text-sm font-semibold text-emerald-700">Comanda e finalizata. Lasa o recenzie vanzatorului!</p>
-                <DemoAction onClick={onRestart}>Ia demo-ul de la capat</DemoAction>
-              </>
-            )}
-          </div>
-        )}
-      </div>
+          <button onClick={next[1]} className={`${button} w-full bg-indigo-600 text-white`}>
+            {next[0]}
+          </button>
+        )
+      }
+    >
+      <div className="space-y-3 p-3">
+        <div className="rounded-2xl bg-white p-4 ring-1 ring-slate-200">
+          <p className="text-sm text-slate-500">
+            {formatPrice(order.total)} · {order.delivery.label}
+          </p>
+          <ol className="mt-3">
+            {STEPS.map(([title, note], i) => {
+              const done = i < step || (i === 4 && step === 4)
+              const current = i === step && step < 4
+              return (
+                <li key={title} className="relative flex gap-3 pb-4 last:pb-0">
+                  {i < STEPS.length - 1 && <span className={`absolute top-7 left-[13px] h-full w-0.5 ${i < step ? 'bg-emerald-500' : 'bg-slate-200'}`} />}
+                  <span
+                    className={`relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold ${done ? 'bg-emerald-500 text-white' : current ? 'bg-indigo-600 text-white ring-4 ring-indigo-100' : 'bg-slate-200 text-slate-500'}`}
+                  >
+                    {done ? '✓' : i + 1}
+                  </span>
+                  <div>
+                    <p className="font-semibold text-slate-900">{title}</p>
+                    <p className="text-sm text-slate-500">
+                      {i === 1 && step >= 1 ? 'Sameday · AWB 1ONB2483917' : i === 3 && step === 3 && !problem ? `Mai ai ${hours} h sa verifici coletul` : note}
+                    </p>
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
+          {problem && (
+            <p className="mt-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-900 ring-1 ring-rose-200">
+              Ai raportat o problema: banii raman blocati pana se rezolva. Vanzatorul poate propune un retur, altfel decide un administrator.
+            </p>
+          )}
+          {step === 4 && <p className="mt-3 text-sm font-semibold text-emerald-700">Comanda e finalizata. Lasa o recenzie vanzatorului!</p>}
+        </div>
 
-      <aside className="h-fit space-y-3 rounded-2xl bg-slate-900 p-5 text-white stay-dark lg:sticky lg:top-24">
-        <p className="text-xs font-semibold tracking-wide text-slate-400 uppercase">Asa vede vanzatorul ({item.seller?.username})</p>
-        <Balance label="Sold in asteptare" value={pending} note="se elibereaza dupa confirmare sau 48 h" tone="text-amber-300" />
-        <Balance label="Sold disponibil" value={available} note="100% din pret, fara comision" tone="text-emerald-300" />
-        <button disabled={!available} className="w-full rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 disabled:opacity-40">
-          Retrage in contul bancar
-        </button>
-        <p className="text-xs text-slate-400">Retragerea cere o singura data verificarea identitatii (Stripe). Protectia de {formatPrice(order.fee)} o plateste cumparatorul.</p>
-      </aside>
-    </div>
+        <div className="stay-dark space-y-2 rounded-2xl bg-slate-900 p-4 text-white">
+          <p className="text-xs font-semibold tracking-wide text-slate-400 uppercase">Soldul vanzatorului ({item.seller?.username})</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Balance label="In asteptare" value={pending} tone="text-amber-300" />
+            <Balance label="Disponibil" value={available} tone="text-emerald-300" />
+          </div>
+          <p className="text-xs text-slate-400">
+            Vanzatorul primeste 100% din pret dupa confirmarea ta sau dupa 48 h. Protectia de {formatPrice(order.fee)} o platesti tu.
+          </p>
+        </div>
+      </div>
+    </Shell>
   )
 }
 
 /* ---------- small pieces ---------- */
 
-function Balance({ label, value, note, tone }) {
+function Group({ title, children }) {
   return (
-    <div className="rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
-      <p className="text-sm text-slate-300">{label}</p>
-      <p className={`text-2xl font-extrabold ${tone}`}>{formatPrice(value)}</p>
-      <p className="text-xs text-slate-400">{note}</p>
-    </div>
-  )
-}
-
-function DemoAction({ onClick, children }) {
-  return (
-    <button onClick={onClick} className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">
-      {children}
-    </button>
-  )
-}
-
-function Section({ title, children }) {
-  return (
-    <section className="rounded-2xl bg-white/80 p-5 ring-1 ring-slate-200">
-      <h2 className="mb-3 font-bold text-slate-900">{title}</h2>
-      {children}
+    <section>
+      <h2 className="px-1 pb-1 text-xs font-bold tracking-wide text-slate-500 uppercase">{title}</h2>
+      <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200">{children}</div>
     </section>
   )
 }
 
-function Row({ label, value, hint }) {
+function Choice({ selected, disabled, onClick, title, note, value }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 text-sm text-slate-700">
-      <span>
-        {label}
-        {hint && <span className="ml-1 text-xs text-slate-400">({hint})</span>}
+    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={selected} className="flex w-full items-center gap-3 px-4 py-3 text-left disabled:opacity-50">
+      <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ring-2 ${selected ? 'ring-indigo-600' : 'ring-slate-300'}`}>
+        {selected && <span className="h-2.5 w-2.5 rounded-full bg-indigo-600" />}
       </span>
-      <span className="text-slate-900">{value}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold text-slate-900">{title}</span>
+        {note && <span className="block text-xs text-slate-500">{note}</span>}
+      </span>
+      {value && <span className="text-sm font-bold text-slate-900">{value}</span>}
+    </button>
+  )
+}
+
+function Balance({ label, value, tone }) {
+  return (
+    <div className="rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
+      <p className="text-xs text-slate-300">{label}</p>
+      <p className={`text-xl font-extrabold ${tone}`}>{formatPrice(value)}</p>
     </div>
   )
 }
 
-export function Avatar({ name }) {
-  const hue = useMemo(() => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0), [name])
+function Row({ label, value }) {
   return (
-    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-bold text-white" style={{ background: `hsl(${hue} 65% 50%)` }}>
-      {name.slice(0, 1).toUpperCase()}
-    </span>
+    <div className="flex items-baseline justify-between gap-3 text-sm text-slate-700">
+      <span>{label}</span>
+      <span className="text-slate-900">{value}</span>
+    </div>
   )
 }
 
