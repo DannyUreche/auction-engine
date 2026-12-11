@@ -106,11 +106,7 @@ export default function Layout() {
               </span>
             </NavItem>
             <NavItem to="/clasament">{t('Clasament')}</NavItem>
-            <NavItem to="/demo/chat-plata?ecran=mesaje">
-              <span className="inline-flex items-center gap-1.5">
-                <Icon name="chat" size={16} /> Chat
-              </span>
-            </NavItem>
+            <NavItem to="/ofertele-mele">{t('Ofertele mele')}</NavItem>
             {user?.admin && <NavItem to="/admin">Admin</NavItem>}
           </nav>
 
@@ -177,7 +173,7 @@ export default function Layout() {
             <NavItem to="/sell">{t('Vinde')}</NavItem>
             <NavItem to="/live">Live</NavItem>
             <NavItem to="/clasament">{t('Clasament')}</NavItem>
-            <NavItem to="/demo/chat-plata?ecran=mesaje">Chat</NavItem>
+            <NavItem to="/ofertele-mele">{t('Ofertele mele')}</NavItem>
             <NavItem to="/piata">{t('Piata')}</NavItem>
             <NavItem to="/campanii">{t('Reduceri')}</NavItem>
             <NavItem to="/despre">{t('Despre')}</NavItem>

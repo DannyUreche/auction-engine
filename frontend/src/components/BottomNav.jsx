@@ -9,14 +9,14 @@ import { NotificationsInline } from './NotificationBell.jsx'
 import { FeedbackDialog } from './FeedbackButton.jsx'
 import { Icon } from '../components/icons.jsx'
 
-// App-style bottom bar on phones (below 640 px) - Acasa, Cauta, Vinde, Chat, Profil. "Profil" opens a
+// App-style bottom bar on phones (below 640 px) - Acasa, Cauta, Vinde, Ofertele mele, Profil. "Profil" opens a
 // drop-up list like the laptop avatar menu, plus the pages the header's round shortcuts don't cover.
 
 const paths = {
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
   search: 'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm5.2 12.2L21 21',
   plus: 'M12 5v14M5 12h14',
-  chat: 'M4 5h16v11H9l-5 4z',
+  gavel: 'M13 4l7 7M10 7l7 7M11.5 5.5l-5 5 4 4 5-5M8.5 12.5 3 18l2 2 5.5-5.5M4 21h9',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 9a7 7 0 0 1 14 0',
 }
 
@@ -34,15 +34,14 @@ export default function BottomNav() {
   const [menu, setMenu] = useState(false)
   useEffect(() => setMenu(false), [pathname, search])
 
-  const chatOpen = pathname === '/demo/chat-plata' && search.includes('mesaje')
   const tab = 'relative flex w-full flex-col items-center gap-0.5 py-2 text-[11px] font-semibold'
   const tone = (active) => (active ? 'text-indigo-700' : 'text-slate-500')
   const links = [
     { to: '/', label: 'Acasa', icon: paths.home, active: pathname === '/' },
     { to: '/cauta', label: 'Cauta', icon: paths.search, active: pathname === '/cauta' },
     { to: '/sell', label: 'Vinde', icon: paths.plus, big: true, active: pathname === '/sell' },
-    // the chat is still a demo (docs/IDEI.md, section 4)
-    { to: '/demo/chat-plata?ecran=mesaje', label: 'Chat', icon: paths.chat, active: chatOpen },
+    // the running auctions I bid on, each with Chat and Cumpara (the chat/checkout are still the demo)
+    { to: '/ofertele-mele', label: 'Ofertele mele', icon: paths.gavel, active: pathname === '/ofertele-mele' || pathname === '/demo/chat-plata' },
   ]
 
   return (

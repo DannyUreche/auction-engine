@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useSearchParams } from 'react-router'
 import { api, formatPrice } from '../api.js'
 import { convert, formatAmount, useFx } from '../fx.js'
 import { Icon } from '../components/icons.jsx'
 import ItemImage from '../components/ItemImage.jsx'
 import { launchConfetti } from '../confetti.js'
+import { dealFor, saveDeal } from './demoDeals.js'
 
 // Clickable demo (docs/IDEI.md, sections 1 and 4): Vinted-style checkout + buyer-seller chat with an offers tab, all simulated in the
 // browser on a real listing. Nothing here is sent to the server except reading the listing and the exchange rates.
@@ -12,7 +14,7 @@ import { launchConfetti } from '../confetti.js'
 const SCREENS = [
   { id: 'obiect', label: '1. Pagina obiectului' },
   { id: 'mesaje', label: '2. Chat + oferte' },
-  { id: 'plata', label: '3. Plata' },
+  { id: 'cumpara', label: '3. Cumpara' },
   { id: 'comanda', label: '4. Comanda si soldul' },
 ]
 
@@ -29,8 +31,12 @@ const BUYER = { name: 'andrei_m', currency: 'EUR', country: 'Germania' }
 
 export default function ChatPayDemo() {
   const [params, setParams] = useSearchParams()
-  const screen = SCREENS.some((s) => s.id === params.get('ecran')) ? params.get('ecran') : 'obiect'
-  const go = (id) => setParams((p) => (p.set('ecran', id), p), { replace: true })
+  const asked = params.get('ecran') === 'plata' ? 'cumpara' : params.get('ecran') // old links said "plata"
+  const screen = SCREENS.some((s) => s.id === asked) ? asked : 'obiect'
+  const go = (id) => {
+    setParams((p) => (p.set('ecran', id), p), { replace: true })
+    window.scrollTo({ top: 0 })
+  }
   const [item, setItem] = useState(null)
   const [deal, setDeal] = useState(null) // agreed price (RON) from the offers tab
   const [order, setOrder] = useState(null)
@@ -42,7 +48,13 @@ export default function ChatPayDemo() {
       : api('/items/search?size=48', { auth: false }).then(
           (r) => r.items.find((i) => i.imageUrl && i.buyNowPrice) ?? r.items.find((i) => i.imageUrl) ?? r.items[0],
         )
-    load.then(setItem).catch(() => setItem(false))
+    load
+      .then((found) => {
+        setItem(found)
+        // a price agreed earlier in the chat (kept in this browser for "Ofertele mele")
+        setDeal(found ? dealFor(found.id) : null)
+      })
+      .catch(() => setItem(false))
   }, [params])
 
   if (item === null) return <p className="text-slate-500">Se incarca anuntul pentru demo...</p>
@@ -56,7 +68,7 @@ export default function ChatPayDemo() {
         <p className="text-sm font-bold text-amber-900">DEMO · Plata ca pe Vinted + chat vanzator - cumparator</p>
         <p className="mt-1 text-xs text-amber-900/80">
           Totul e simulat in browser pe un anunt real; nu se trimite nimic si nu se misca bani. Vanzatorul raspunde
-          automat dupa cateva secunde. Pe telefon vezi si bara de jos (Acasa, Cauta, Vinde, Chat, Profil).
+          automat dupa cateva secunde: accepta o oferta de cel putin 90% din pret, altfel face o contraoferta.
         </p>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {SCREENS.map((s) => (
@@ -73,27 +85,34 @@ export default function ChatPayDemo() {
         </div>
       </div>
 
-      {screen === 'obiect' && <ItemScreen item={item} price={price} onChat={() => go('mesaje')} onBuy={() => go('plata')} />}
+      {screen === 'obiect' && <ItemScreen item={item} price={price} onChat={() => go('mesaje')} onBuy={() => go('cumpara')} />}
       {screen === 'mesaje' && (
         <InboxScreen
           item={item}
           onAgreed={(amount) => {
+            saveDeal(item.id, amount)
             setDeal(amount)
-            go('plata')
+            setOrder(null)
+            go('cumpara')
           }}
         />
       )}
-      {screen === 'plata' && (
-        <CheckoutScreen
-          item={item}
-          price={price}
-          fromOffer={deal != null}
-          onPaid={(o) => {
-            setOrder(o)
-            go('comanda')
-          }}
-        />
-      )}
+      {screen === 'cumpara' && <CheckoutScreen item={item} price={price} fromOffer={deal != null} paid={order != null} onPaid={setOrder} />}
+      {/* after "Cumpara": Next, at the bottom in the middle, leads to the order and the balance (owner, 2026-12-11) */}
+      {screen === 'cumpara' &&
+        order &&
+        createPortal(
+        <div className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center sm:bottom-8">
+          <button
+            onClick={() => go('comanda')}
+            className="pointer-events-auto flex animate-fade-up flex-col items-center rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-10 py-2.5 text-white shadow-xl ring-4 ring-white/70"
+          >
+            <span className="text-base font-bold">Next ›</span>
+            <span className="text-xs text-emerald-50">Comanda si soldul</span>
+          </button>
+        </div>,
+          document.body,
+        )}
       {screen === 'comanda' && <OrderScreen item={item} order={order ?? sampleOrder(price)} onRestart={() => (setDeal(null), setOrder(null), go('obiect'))} />}
     </div>
   )
@@ -259,7 +278,13 @@ function Conversation({ item, seller, as, onBack, onAgreed }) {
     const offer = { id: Date.now(), by: me, ron: Math.round(ron * 100) / 100, typed, typedIn: myCurrency, status: 'PENDING', at: now() }
     setOffers((o) => [...o, offer])
     setAmount('')
-    if (me === 'buyer')
+    if (me === 'buyer' && ron >= listPrice * 0.9)
+      reply(() => {
+        setOffers((list) => list.map((o) => (o.id === offer.id ? { ...o, status: 'ACCEPTED' } : o)))
+        launchConfetti()
+        setTimeout(() => onAgreed(offer.ron), 1500)
+      }, 2200)
+    else if (me === 'buyer')
       reply(() => {
         const counter = Math.round((ron + (listPrice - ron) / 2) / 5) * 5
         setOffers((list) => [
@@ -399,7 +424,7 @@ function Bubble({ mine, at, children }) {
 
 /* ---------- 3. Checkout ---------- */
 
-function CheckoutScreen({ item, price, fromOffer, onPaid }) {
+function CheckoutScreen({ item, price, fromOffer, paid, onPaid }) {
   const [delivery, setDelivery] = useState(DELIVERY[0])
   const [method, setMethod] = useState('card')
   const [paying, setPaying] = useState(false)
@@ -411,6 +436,7 @@ function CheckoutScreen({ item, price, fromOffer, onPaid }) {
   function pay() {
     setPaying(true)
     setTimeout(() => {
+      setPaying(false)
       launchConfetti()
       onPaid({ price, fee, shipping: delivery.price, delivery, method, total })
     }, 1400)
@@ -419,7 +445,7 @@ function CheckoutScreen({ item, price, fromOffer, onPaid }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold text-slate-900">Finalizeaza comanda</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Cumpara</h1>
         <Section title="Obiectul">
           <div className="flex items-center gap-3">
             <ItemImage item={item} className="h-16 w-16 rounded-xl object-cover" />
@@ -473,9 +499,15 @@ function CheckoutScreen({ item, price, fromOffer, onPaid }) {
           <Row label={<b>Total</b>} value={<b className="text-lg">{formatPrice(total)}</b>} />
           {fromWallet > 0 && method === 'mixt' && <p className="mt-1 text-xs text-slate-500">{formatPrice(fromWallet)} din sold + {formatPrice(total - fromWallet)} cu cardul</p>}
         </div>
-        <button onClick={pay} disabled={paying} className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3 text-sm font-semibold text-white shadow-md disabled:opacity-60">
-          {paying ? 'Se proceseaza plata...' : `Plateste ${formatPrice(total)}`}
-        </button>
+        {paid ? (
+          <p className="rounded-xl bg-emerald-50 px-4 py-3 text-center text-sm font-semibold text-emerald-800 ring-1 ring-emerald-200">
+            ✓ Ai cumparat obiectul. Apasa Next ca sa vezi comanda.
+          </p>
+        ) : (
+          <button onClick={pay} disabled={paying} className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3 text-sm font-semibold text-white shadow-md disabled:opacity-60">
+            {paying ? 'Se proceseaza plata...' : `Cumpara · ${formatPrice(total)}`}
+          </button>
+        )}
         <p className="flex gap-2 text-xs text-teal-800">
           <Icon name="shield" size={16} mono /> Banii stau in siguranta pana confirmi ca totul e in regula. Daca obiectul nu ajunge sau nu e ca in
           descriere, iti dam banii inapoi.
