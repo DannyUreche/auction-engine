@@ -68,7 +68,7 @@ export default function ChatPayDemo() {
         <p className="text-sm font-bold text-amber-900">DEMO · Plata ca pe Vinted + chat vanzator - cumparator</p>
         <p className="mt-1 text-xs text-amber-900/80">
           Totul e simulat in browser pe un anunt real; nu se trimite nimic si nu se misca bani. Vanzatorul raspunde
-          automat dupa cateva secunde: accepta o oferta de cel putin 90% din pret, altfel face o contraoferta.
+          automat dupa cateva secunde: accepta o oferta de cel putin 85% din pret si o refuza pe una mai mica.
         </p>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {SCREENS.map((s) => (
@@ -93,8 +93,8 @@ export default function ChatPayDemo() {
             saveDeal(item.id, amount)
             setDeal(amount)
             setOrder(null)
-            go('cumpara')
           }}
+          onBuy={() => go('cumpara')}
         />
       )}
       {screen === 'cumpara' && <CheckoutScreen item={item} price={price} fromOffer={deal != null} paid={order != null} onPaid={setOrder} />}
@@ -174,7 +174,7 @@ function ItemScreen({ item, price, onChat, onBuy }) {
 
 /* ---------- 2. Inbox: conversations + chat with an offers tab ---------- */
 
-function InboxScreen({ item, onAgreed }) {
+function InboxScreen({ item, onAgreed, onBuy }) {
   const seller = item.seller?.username ?? 'vanzator'
   const [open, setOpen] = useState(true) // phones: list or conversation
   const [as, setAs] = useState('buyer') // whose eyes we look through
@@ -220,14 +220,14 @@ function InboxScreen({ item, onAgreed }) {
           ))}
         </ul>
         <div className={open ? '' : 'hidden md:block'}>
-          <Conversation item={item} seller={seller} as={as} onBack={() => setOpen(false)} onAgreed={onAgreed} />
+          <Conversation item={item} seller={seller} as={as} onBack={() => setOpen(false)} onAgreed={onAgreed} onBuy={onBuy} />
         </div>
       </div>
     </div>
   )
 }
 
-function Conversation({ item, seller, as, onBack, onAgreed }) {
+function Conversation({ item, seller, as, onBack, onAgreed, onBuy }) {
   const fx = useFx()
   const ecb = fx?.sources?.find((s) => s.id === 'ecb') ?? fx?.sources?.[0]
   const listPrice = Number(item.buyNowPrice ?? item.currentPrice)
@@ -277,29 +277,39 @@ function Conversation({ item, seller, as, onBack, onAgreed }) {
     if (!ron || ron <= 0) return
     const offer = { id: Date.now(), by: me, ron: Math.round(ron * 100) / 100, typed, typedIn: myCurrency, status: 'PENDING', at: now() }
     setOffers((o) => [...o, offer])
+    setMessages((m) => [...m, { from: me, offerId: offer.id, at: offer.at }])
     setAmount('')
-    if (me === 'buyer' && ron >= listPrice * 0.9)
-      reply(() => {
-        setOffers((list) => list.map((o) => (o.id === offer.id ? { ...o, status: 'ACCEPTED' } : o)))
+    if (me !== 'buyer') return
+    // the simulated seller: accepts from 85% of the price, refuses below
+    const floor = Math.ceil((listPrice * 0.85) / 5) * 5
+    reply(() => {
+      const accepted = ron >= listPrice * 0.85
+      setOffers((list) => list.map((o) => (o.id === offer.id ? { ...o, status: accepted ? 'ACCEPTED' : 'REJECTED' } : o)))
+      setMessages((m) => [
+        ...m,
+        {
+          from: 'seller',
+          text: accepted
+            ? `Accept oferta de ${formatPrice(offer.ron)}. O poti cumpara acum la pretul asta.`
+            : `Imi pare rau, ${formatPrice(offer.ron)} e prea putin. Sub ${formatPrice(floor)} nu pot sa-l dau.`,
+          at: now(),
+        },
+      ])
+      if (accepted) {
         launchConfetti()
-        setTimeout(() => onAgreed(offer.ron), 1500)
-      }, 2200)
-    else if (me === 'buyer')
-      reply(() => {
-        const counter = Math.round((ron + (listPrice - ron) / 2) / 5) * 5
-        setOffers((list) => [
-          ...list.map((o) => (o.id === offer.id ? { ...o, status: 'COUNTERED' } : o)),
-          { id: Date.now() + 1, by: 'seller', ron: counter, typed: counter, typedIn: 'RON', status: 'PENDING', at: now() },
-        ])
-      }, 2200)
+        onAgreed(offer.ron)
+      }
+    }, 2200)
   }
 
+  // the other side's offer: accept or refuse it, which also shows up as a message
   function answer(id, status) {
-    setOffers((list) => list.map((o) => (o.id === id ? { ...o, status } : o)))
     const offer = offers.find((o) => o.id === id)
+    setOffers((list) => list.map((o) => (o.id === id ? { ...o, status } : o)))
+    setMessages((m) => [...m, { from: me, text: `${status === 'ACCEPTED' ? 'Am acceptat' : 'Am refuzat'} oferta de ${formatPrice(offer.ron)}.`, at: now() }])
     if (status === 'ACCEPTED') {
       launchConfetti()
-      setTimeout(() => onAgreed(offer.ron), 1200)
+      onAgreed(offer.ron)
     }
   }
 
@@ -333,11 +343,16 @@ function Conversation({ item, seller, as, onBack, onAgreed }) {
 
       <div className="flex-1 space-y-2 overflow-y-auto bg-slate-50/60 p-4">
         {tab === 'chat' &&
-          messages.map((m, i) => (
-            <Bubble key={i} mine={m.from === me} at={m.at}>
-              {m.text}
-            </Bubble>
-          ))}
+          messages.map((m, i) => {
+            const offer = m.offerId && offers.find((o) => o.id === m.offerId)
+            return offer ? (
+              <OfferCard key={i} offer={offer} me={me} show={show} onAnswer={answer} onBuy={onBuy} />
+            ) : (
+              <Bubble key={i} mine={m.from === me} at={m.at}>
+                {m.text}
+              </Bubble>
+            )
+          })}
         {tab === 'oferte' && (
           <>
             <p className="rounded-xl bg-white p-3 text-xs text-slate-600 ring-1 ring-slate-200">
@@ -346,7 +361,7 @@ function Conversation({ item, seller, as, onBack, onAgreed }) {
             </p>
             {offers.length === 0 && <p className="py-6 text-center text-sm text-slate-500">Nicio oferta inca. Trimite prima oferta mai jos.</p>}
             {offers.map((o) => (
-              <OfferCard key={o.id} offer={o} me={me} show={show} onAnswer={answer} />
+              <OfferCard key={o.id} offer={o} me={me} show={show} onAnswer={answer} onBuy={onBuy} />
             ))}
           </>
         )}
@@ -363,6 +378,9 @@ function Conversation({ item, seller, as, onBack, onAgreed }) {
       {tab === 'chat' ? (
         <form onSubmit={send} className="flex gap-2 border-t border-slate-200 p-3">
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Scrie un mesaj..." className="min-w-0 flex-1 rounded-xl bg-white px-3 py-2.5 text-sm ring-1 ring-slate-300 outline-none focus:ring-indigo-500" />
+          <button type="button" onClick={() => setTab('oferte')} className="rounded-xl bg-white px-3 text-sm font-semibold text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50">
+            Oferta
+          </button>
           <button className="rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white">Trimite</button>
         </form>
       ) : (
@@ -388,7 +406,7 @@ const STATUS = {
   REJECTED: ['Refuzata', 'bg-rose-100 text-rose-800'],
 }
 
-function OfferCard({ offer, me, show, onAnswer }) {
+function OfferCard({ offer, me, show, onAnswer, onBuy }) {
   const mine = offer.by === me
   const [label, tone] = STATUS[offer.status]
   return (
@@ -406,6 +424,11 @@ function OfferCard({ offer, me, show, onAnswer }) {
             Refuz
           </button>
         </div>
+      )}
+      {me === 'buyer' && offer.status === 'ACCEPTED' && (
+        <button onClick={onBuy} className={`mt-3 w-full rounded-lg px-3 py-2 text-sm font-semibold ${mine ? 'bg-white text-indigo-700' : 'bg-indigo-600 text-white'}`}>
+          Cumpara la {show(offer.ron)}
+        </button>
       )}
     </div>
   )
