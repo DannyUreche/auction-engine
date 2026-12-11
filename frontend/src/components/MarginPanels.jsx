@@ -76,7 +76,7 @@ function LiveDock({ bids, last }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="live-dock stay-dark fixed right-4 bottom-4 z-30 flex items-center gap-2 rounded-full py-1.5 pr-3.5 pl-1.5 text-white"
+        className="live-dock stay-dark fixed right-4 bottom-4 z-30 flex max-sm:hidden items-center gap-2 rounded-full py-1.5 pr-3.5 pl-1.5 text-white"
       >
         <svg key={strike} viewBox="0 0 512 512" aria-hidden="true" className={`neon-gavel h-9 w-9 ${strike ? 'neon-strike' : ''}`}>
           <g fill="none" strokeLinecap="round">
@@ -199,7 +199,8 @@ function span(ms) {
 }
 
 // The running and the next campaigns on a vertical line (variant 2 of the demos). Each one is a link to its page.
-function DealCalendar({ focusable = false }) {
+// Also opened by the phone header's "-%" button (PhoneShortcuts), since the LIVE dock is hidden on phones
+export function DealCalendar({ focusable = false }) {
   const campaigns = useCampaigns()
   const now = useNow()
   const list = (campaigns ?? []).filter((c) => c.state !== 'ENDED' && parseDate(c.endsAt).getTime() > now).slice(0, 10)

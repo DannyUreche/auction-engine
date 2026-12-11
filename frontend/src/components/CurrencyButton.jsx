@@ -23,7 +23,7 @@ export default function CurrencyButton() {
   if (!LISTING_PAGES.some((page) => page.test(pathname))) return null
 
   return (
-    <div ref={holder} className="fixed right-4 bottom-[4.5rem] z-30 flex items-end gap-2 min-[1500px]:bottom-4">
+    <div ref={holder} className="fixed right-4 bottom-[4.5rem] max-sm:bottom-20 z-30 flex items-end gap-2 min-[1500px]:bottom-4">
       {open && (
         <div
           role="dialog"

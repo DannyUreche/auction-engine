@@ -24,6 +24,7 @@ const ResetPassword = lazy(() => import('./pages/ResetPassword.jsx'))
 const VerifyEmail = lazy(() => import('./pages/VerifyEmail.jsx'))
 const Account = lazy(() => import('./pages/Account.jsx'))
 const About = lazy(() => import('./pages/About.jsx'))
+const Help = lazy(() => import('./pages/Help.jsx'))
 const InstallApp = lazy(() => import('./pages/InstallApp.jsx'))
 const Faq = lazy(() => import('./pages/Faq.jsx'))
 const Search = lazy(() => import('./pages/Search.jsx'))
@@ -44,6 +45,8 @@ const Compare = lazy(() => import('./pages/Compare.jsx'))
 const LiveShows = lazy(() => import('./pages/LiveShows.jsx'))
 const LiveShowStage = lazy(() => import('./pages/LiveShowStage.jsx'))
 const NewLiveShow = lazy(() => import('./pages/NewLiveShow.jsx'))
+// Clickable demo of the planned buyer-seller chat and Vinted-style checkout (docs/IDEI.md), simulated in the browser
+const ChatPayDemo = lazy(() => import('./demo/ChatPayDemo.jsx'))
 
 // Paginile pentru vanzare si cont cer autentificare; licitatiile se pot vedea si fara cont
 // adminOnly: pagina e doar pentru administratori (ceilalti sunt trimisi pe pagina principala)
@@ -72,6 +75,7 @@ export default function App() {
           <Route path="/items/:id" element={<ItemDetail />} />
           <Route path="/users/:username" element={<Profile />} />
           <Route path="/despre" element={<About />} />
+          <Route path="/ajutor" element={<Help />} />
           <Route path="/confidentialitate" element={<Privacy />} />
           <Route path="/termeni" element={<Terms />} />
           <Route path="/accesibilitate" element={<Accessibility />} />
@@ -84,6 +88,7 @@ export default function App() {
           <Route path="/pentru-tine" element={<RequireAuth><ForYou /></RequireAuth>} />
           <Route path="/campanii/:slug" element={<CampaignPage />} />
           <Route path="/clasament" element={<Leaderboard />} />
+          <Route path="/demo/chat-plata" element={<ChatPayDemo />} />
           <Route path="/piata" element={<Market />} />
           <Route path="/colectii/:id" element={<Collection />} />
           <Route path="/compara" element={<Compare />} />

@@ -79,7 +79,7 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] origin-top-right animate-fade-up overflow-hidden rounded-2xl bg-white/95 shadow-2xl ring-1 ring-slate-200 backdrop-blur-xl">
+        <div className="absolute right-0 z-40 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] origin-top-right max-sm:fixed max-sm:inset-x-2 max-sm:top-16 max-sm:w-auto max-sm:max-w-none animate-fade-up overflow-hidden rounded-2xl bg-white/95 shadow-2xl ring-1 ring-slate-200 backdrop-blur-xl">
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
             <p className="font-semibold text-slate-900">{t('Notificari')}</p>
             <span className="text-xs text-slate-400">{t('ultimele 30')}</span>
@@ -110,5 +110,38 @@ export default function NotificationBell() {
         </div>
       )}
     </div>
+  )
+}
+
+// The same list inside the phone Profil menu, for phones too narrow for the bell (PhoneShortcuts moves it there).
+// Loads when it opens and marks everything read, like opening the bell.
+export function NotificationsInline({ onPick }) {
+  const t = useT()
+  const [items, setItems] = useState(null)
+  useEffect(() => {
+    api('/notifications')
+      .then((data) => {
+        setItems(data.items)
+        if (data.unread > 0) api('/notifications/read-all', { method: 'POST' }).catch(() => {})
+      })
+      .catch(() => setItems([]))
+  }, [])
+  if (!items) return <p className="px-4 py-3 text-sm text-slate-500">{t('Se incarca...')}</p>
+  if (items.length === 0) return <p className="px-4 py-3 text-sm text-slate-500">{t('Nicio notificare inca.')}</p>
+  const now = Date.now()
+  return (
+    <ul className="divide-y divide-slate-100 bg-slate-50/60">
+      {items.slice(0, 10).map((n) => (
+        <li key={n.id}>
+          <Link to={n.itemId ? `/items/${n.itemId}` : '/account'} onClick={onPick} className={`flex gap-3 px-4 py-2.5 ${n.read ? '' : 'bg-indigo-50/70'}`}>
+            <Icon name={ICONS[n.type] ?? 'bell'} size={18} className="mt-0.5" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs text-slate-700">{n.message}</span>
+              <span className="block text-[11px] text-slate-400">{timeAgo(n.createdAt, now)}</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }

@@ -26,7 +26,7 @@ export default function FeedbackButton() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t('Feedback')}
-        className="fixed bottom-4 left-4 z-30 inline-flex items-center gap-2 rounded-full bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-lg ring-1 ring-slate-300 transition hover:-translate-y-0.5 hover:ring-indigo-400"
+        className="fixed bottom-4 left-4 z-30 max-sm:hidden inline-flex items-center gap-2 rounded-full bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-lg ring-1 ring-slate-300 transition hover:-translate-y-0.5 hover:ring-indigo-400"
       >
         <Icon name="chat" size={18} mono />
         <span className="hidden sm:inline">{t('Feedback')}</span>
@@ -36,7 +36,8 @@ export default function FeedbackButton() {
   )
 }
 
-function FeedbackDialog({ path, onClose }) {
+// Exported for the Feedback card on /despre (the floating button is hidden on phones, where it covered the page)
+export function FeedbackDialog({ path, onClose }) {
   const t = useT()
   const [kind, setKind] = useState('BUG')
   const [rating, setRating] = useState(null)

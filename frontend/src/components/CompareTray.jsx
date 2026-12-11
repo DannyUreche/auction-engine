@@ -36,7 +36,7 @@ export default function CompareTray() {
   const slots = Array.from({ length: MAX_COMPARE }, (_, index) => compare.items[index])
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-4 max-sm:bottom-20 z-30 flex justify-center px-4">
       <div className="stay-dark pointer-events-auto flex animate-fade-up items-center gap-3 rounded-2xl bg-slate-900/95 p-2.5 pl-4 text-white shadow-2xl ring-1 shadow-indigo-950/40 ring-white/10 backdrop-blur">
         <span className="hidden items-center gap-2 text-sm font-semibold sm:flex">
           <Icon name="columns" size={20} /> Compara

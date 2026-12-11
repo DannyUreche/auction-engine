@@ -17,6 +17,8 @@ import NotificationBell from './NotificationBell.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
 import UserMenu from './UserMenu.jsx'
 import HistoryButtons from './HistoryButtons.jsx'
+import BottomNav from './BottomNav.jsx'
+import PhoneShortcuts from './PhoneShortcuts.jsx'
 import { LanguageToggle, useT } from '../i18n.jsx'
 
 // Header links switch pages with a short cross-fade (the header itself stays put: view-transition-name site-header)
@@ -85,13 +87,14 @@ export default function Layout() {
       <CompareTray />
       <FeedbackButton />
       <CurrencyButton />
+      <BottomNav />
 
       <header style={{ viewTransitionName: 'site-header' }} className="sticky top-0 z-20 border-b border-white/60 bg-white/60 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 max-[359px]:gap-2 max-[359px]:px-3 sm:gap-5 sm:px-6">
-          <Link to="/" aria-label="Licitatii.live - pagina principala">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-1.5 px-3 max-[359px]:gap-1 max-[359px]:px-2.5 sm:gap-5 sm:px-6">
+          <Link to="/" aria-label="Licitatii.live - pagina principala" className="shrink-0">
             <Logo compact />
           </Link>
-          <HistoryButtons className="hidden sm:flex" />
+          <HistoryButtons className="flex shrink-0 max-sm:gap-0.5 max-sm:[&_button]:h-7 max-sm:[&_button]:w-7" />
 
           <nav className="hidden items-center gap-1 xl:flex">
             <NavItem to="/cauta">{t('Cauta')}</NavItem>
@@ -102,15 +105,30 @@ export default function Layout() {
               </span>
             </NavItem>
             <NavItem to="/clasament">{t('Clasament')}</NavItem>
+            <NavItem to="/demo/chat-plata?ecran=mesaje">
+              <span className="inline-flex items-center gap-1.5">
+                <Icon name="chat" size={16} /> Chat
+              </span>
+            </NavItem>
             {user?.admin && <NavItem to="/admin">Admin</NavItem>}
           </nav>
 
-          <div className="ml-auto flex items-center gap-1.5 max-[359px]:gap-1 sm:gap-3">
-            <FavoritesButton user={user} />
-            <LanguageToggle />
-            <InstallButton />
-            <ThemeToggle />
-            <NotificationBell />
+          <div className="ml-auto flex min-w-0 items-center gap-1 max-sm:flex-1 max-sm:justify-end sm:gap-3">
+            <PhoneShortcuts />
+            {/* on phones the heart is among the round PhoneShortcuts */}
+            <div className="hidden sm:contents">
+              <FavoritesButton user={user} />
+            </div>
+            {/* on phones all of these are in PhoneShortcuts */}
+            <div className="hidden items-center gap-3 sm:flex">
+              <LanguageToggle />
+              <InstallButton />
+              <ThemeToggle />
+            </div>
+            {/* phones: the bell is in PhoneShortcuts (it can move to the Profil menu there) */}
+            <div className="hidden sm:block">
+              <NotificationBell />
+            </div>
             <span
               title={t(live ? 'Conectat: preturile se actualizeaza instant' : 'Se reconecteaza...')}
               className="hidden items-center gap-1.5 text-xs font-medium text-slate-500 2xl:flex"
@@ -122,11 +140,13 @@ export default function Layout() {
             {user ? (
               <>
                 <WalletChip user={user} />
-                <UserMenu user={user} onLogout={handleLogout} />
+                <div className="hidden sm:block">
+                  <UserMenu user={user} onLogout={handleLogout} />
+                </div>
               </>
             ) : (
               !loading && (
-                <>
+                <div className="hidden items-center gap-3 sm:flex">
                   {/* Dupa login, vizitatorul revine pe pagina pe care era */}
                   <Link
                     to="/login"
@@ -143,20 +163,20 @@ export default function Layout() {
                     <span className="sm:hidden">{t('Cont nou')}</span>
                     <span className="hidden sm:inline">{t('Creeaza cont')}</span>
                   </Link>
-                </>
+                </div>
               )
             )}
           </div>
         </div>
 
         {/* Navigare pe telefon: inapoi/inainte fixe in stanga, meniul se deruleaza langa ele */}
-        <div className="flex items-center border-t border-white/60 xl:hidden">
-          <HistoryButtons className="flex shrink-0 border-r border-slate-200/70 py-1 pr-2.5 pl-4 sm:hidden" />
+        <div className="hidden items-center border-t border-white/60 sm:flex xl:hidden">
           <nav className="nav-scroll flex min-w-0 flex-1 gap-1 overflow-x-auto px-3 py-2 sm:px-4">
             <NavItem to="/cauta">{t('Cauta')}</NavItem>
             <NavItem to="/sell">{t('Vinde')}</NavItem>
             <NavItem to="/live">Live</NavItem>
             <NavItem to="/clasament">{t('Clasament')}</NavItem>
+            <NavItem to="/demo/chat-plata?ecran=mesaje">Chat</NavItem>
             <NavItem to="/piata">{t('Piata')}</NavItem>
             <NavItem to="/campanii">{t('Reduceri')}</NavItem>
             <NavItem to="/despre">{t('Despre')}</NavItem>
@@ -172,13 +192,17 @@ export default function Layout() {
 
       {/* pb-24: the fixed Feedback / LIVE buttons sit over the bottom of the page, the last line stays above them */}
       <footer className="border-t border-slate-200/70 bg-white/50 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pt-8 pb-24 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pt-8 pb-40 sm:flex-row sm:pb-24 sm:items-center sm:justify-between sm:px-6">
           <div>
             <Logo />
             <p className="mt-2 text-xs text-slate-500">
               {t('Licitatii in timp real · oferte instant · castigator stabilit automat ·')}{' '}
               <Link to="/despre" className="font-medium text-indigo-600 hover:underline">
                 {t('Despre proiect')}
+              </Link>
+              {' · '}
+              <Link to="/ajutor" className="font-medium text-indigo-600 hover:underline">
+                {t('Contact si ajutor')}
               </Link>
               {' · '}
               <Link to="/piata" className="font-medium text-indigo-600 hover:underline">
