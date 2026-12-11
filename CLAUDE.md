@@ -104,6 +104,7 @@ Spring Boot 4.2 / Java 21 REST API for auctions (PostgreSQL, Flyway, Spring Secu
 ## Architecture document
 
 - `docs/ARCHITECTURE.md`: context, building blocks, key flows (Mermaid), data model and 13 ADRs (monolith, Flyway, row locks, SSE, JWT `pv`, hand-made passkeys/TOTP, wallet escrow, bid hash chain, images in PostgreSQL, WebRTC P2P, in-process jobs, no UI libraries, Render + Neon) plus known limits. Add an ADR when a decision of that size is made and keep the numbers (endpoints, migrations, tests) in sync with the README.
+- `docs/IDEI.md`: the owner's postponed ideas (Vinted-style payments, the 11 differences from Vinted, only countries where Stripe works, buyer-seller chat with an offers tab). Nothing there is built yet; start one only when the owner asks, and update the file when an idea is done or a decision changes.
 
 ## Countries, languages and exchange rates
 
