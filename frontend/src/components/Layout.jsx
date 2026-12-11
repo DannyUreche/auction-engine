@@ -49,7 +49,7 @@ export function Logo({ dark = false, compact = false }) {
       <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-white shadow-lg shadow-indigo-500/30">
         <Icon name="gavel" size={20} mono />
       </span>
-      <span className={`whitespace-nowrap ${compact ? 'hidden sm:inline' : ''}`}>
+      <span translate="no" className={`whitespace-nowrap ${compact ? 'hidden sm:inline' : ''}`}>
         Licitatii<span className="text-indigo-500">.live</span>
       </span>
     </span>

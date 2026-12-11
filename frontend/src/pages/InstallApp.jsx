@@ -208,7 +208,7 @@ function PhoneMockup() {
           ))}
           <span className="flex flex-col items-center gap-1">
             <img src="/icon.svg" alt="" className="h-10 w-10 rounded-xl shadow-lg ring-2 ring-white" />
-            <span className="text-[9px] font-semibold text-white">Licitatii</span>
+            <span translate="no" className="text-[9px] font-semibold text-white">Licitatii</span>
           </span>
           <span className="h-10 w-10 rounded-xl bg-white/30" />
         </div>

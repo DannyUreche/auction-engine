@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { Icon } from './components/icons.jsx'
+import { createLookup, translatePage } from './domTranslate.js'
 
 // RO/EN interface language. The Romanian text is the key: t('Contul meu') returns the English
 // translation when English is on and the dictionary has it, otherwise the Romanian text unchanged.
@@ -306,9 +307,21 @@ const EN = {
 
 const DICTIONARIES = { en: EN }
 
+// The English for the rest of the interface (translations/en.js, ~1200 texts) is a separate chunk: Romanian visitors
+// never download it. It starts loading at once when English was chosen before.
+let interfaceEn = null
+let lookupEn = null
+const loadInterfaceEn = () =>
+  import('./translations/en.js').then((module) => {
+    interfaceEn = module.default
+    lookupEn = createLookup({ ...interfaceEn, ...EN })
+    return lookupEn
+  })
+if (typeof localStorage !== 'undefined' && localStorage.getItem('lang') === 'en') loadInterfaceEn()
+
 // The translation for a language, with {placeholders} filled in; unknown text stays as it is (Romanian)
 export function translate(lang, text, vars) {
-  let result = DICTIONARIES[lang]?.[text] ?? text
+  let result = DICTIONARIES[lang]?.[text] ?? (lang === 'en' ? interfaceEn?.[text] : null) ?? text
   if (vars) for (const [key, value] of Object.entries(vars)) result = result.replaceAll(`{${key}}`, value)
   return result
 }
@@ -326,6 +339,22 @@ export function LanguageProvider({ children }) {
   useEffect(() => {
     document.documentElement.lang = lang
     localStorage.setItem('lang', lang)
+  }, [lang])
+
+  // English: translate whatever is on the page and everything React writes later; Romanian: put the texts back
+  useLayoutEffect(() => {
+    if (lang !== 'en') return
+    let stop = null
+    let cancelled = false
+    const start = (lookup) => {
+      if (!cancelled) stop = translatePage(document.documentElement, lookup)
+    }
+    if (lookupEn) start(lookupEn)
+    else loadInterfaceEn().then(start)
+    return () => {
+      cancelled = true
+      stop?.()
+    }
   }, [lang])
 
   const t = useCallback((text, vars) => translate(lang, text, vars), [lang])
