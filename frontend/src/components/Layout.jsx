@@ -94,7 +94,8 @@ export default function Layout() {
           <Link to="/" aria-label="Licitatii.live - pagina principala" className="shrink-0">
             <Logo compact />
           </Link>
-          <HistoryButtons className="flex shrink-0 max-sm:gap-0.5 max-sm:[&_button]:h-7 max-sm:[&_button]:w-7" />
+          {/* phones: the arrows come first, then the logo (owner, 2026-12-11) */}
+          <HistoryButtons className="flex shrink-0 max-sm:order-first max-sm:gap-0.5 max-sm:[&_button]:h-7 max-sm:[&_button]:w-7" />
 
           <nav className="hidden items-center gap-1 xl:flex">
             <NavItem to="/cauta">{t('Cauta')}</NavItem>
