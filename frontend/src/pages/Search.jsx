@@ -14,6 +14,8 @@ import { EmptyState } from '../components/ui.jsx'
 import Countdown from '../components/Countdown.jsx'
 import SaveSearchButton from '../components/SaveSearchButton.jsx'
 import SearchHint from '../components/SearchHint.jsx'
+import SearchSuggestions from '../components/SearchSuggestions.jsx'
+import { clearHistory, forgetSearch, loadHistory, rememberSearch } from '../searchHistory.js'
 
 const PAGE_SIZE = 24
 const SORTS = [
@@ -46,6 +48,7 @@ export default function Search() {
   const [filters, setFilters] = useState(() => ({ ...EMPTY, ...Object.fromEntries(params) }))
   const definitions = useAttributes(filters.sub || null)
   const [draft, setDraft] = useState(filters.q)
+  const [history, setHistory] = useState(() => loadHistory())
   const [result, setResult] = useState(null)
   const [items, setItems] = useState([])
   const [page, setPage] = useState(0)
@@ -115,6 +118,24 @@ export default function Search() {
   }
 
   const set = (patch) => setFilters((f) => ({ ...f, ...patch }))
+  // the search field's list: a recent search or a saved one (all its filters) replaces the current search
+  const remember = (q) => setHistory(rememberSearch(q))
+  const suggestions = {
+    history,
+    onRemember: remember,
+    onPickQuery: (q) => {
+      setDraft(q)
+      set({ q })
+      remember(q)
+    },
+    onPickSaved: (saved) => {
+      setFilters({ ...EMPTY, ...saved })
+      setDraft(saved.q ?? '')
+      if (saved.q) remember(saved.q)
+    },
+    onForget: (q) => setHistory(forgetSearch(q)),
+    onClearHistory: () => setHistory(clearHistory()),
+  }
   // another category / subcategory: its characteristics differ, so their filters go
   const pickCategory = (cat, sub = '') =>
     setFilters((f) => ({ ...Object.fromEntries(Object.entries(f).filter(([key]) => !key.startsWith('a.'))), cat, sub }))
@@ -165,7 +186,11 @@ export default function Search() {
         onCategory={pickCategory}
         draft={draft}
         onDraft={setDraft}
-        onSubmit={() => set({ q: draft })}
+        onSubmit={() => {
+          set({ q: draft })
+          remember(draft)
+        }}
+        suggestions={suggestions}
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -261,10 +286,17 @@ export default function Search() {
 }
 
 // "Toate categoriile" + the search field, as one dark bar on top of the page
-function SearchBar({ categories, tree, category, sub, counts, subCounts, onCategory, draft, onDraft, onSubmit }) {
+function SearchBar({ categories, tree, category, sub, counts, subCounts, onCategory, draft, onDraft, onSubmit, suggestions }) {
   const [open, setOpen] = useState(false)
   const holder = useRef(null)
   useDismiss(open, setOpen, holder)
+  // the saved + recent searches list, open while the field has focus
+  const [suggest, setSuggest] = useState(false)
+  const field = useRef(null)
+  useDismiss(suggest, setSuggest, field)
+  const typed = draft.trim().toLowerCase()
+  const recent = suggestions.history.filter((q) => !typed || (q.toLowerCase().includes(typed) && q.toLowerCase() !== typed))
+  const close = () => setSuggest(false)
   const place = locateSubcategory(tree, sub)
 
   return (
@@ -284,11 +316,13 @@ function SearchBar({ categories, tree, category, sub, counts, subCounts, onCateg
           </span>
           {place ? (place.leaf ?? place.group).name : category ? findCategory(categories, category).label : 'Toate categoriile'}
         </button>
+        <div ref={field} className="relative min-w-0 flex-1">
         <form
           role="search"
           onSubmit={(event) => {
             event.preventDefault()
             onSubmit()
+            close()
           }}
           className="flex min-w-0 flex-1 items-center rounded-2xl bg-white/10 ring-1 ring-white/15 focus-within:ring-2 focus-within:ring-indigo-400"
         >
@@ -301,6 +335,8 @@ function SearchBar({ categories, tree, category, sub, counts, subCounts, onCateg
             onChange={(event) => onDraft(event.target.value)}
             placeholder="Cauta in licitatii"
             aria-label="Cauta in licitatii"
+            onFocus={() => setSuggest(true)}
+            onBlur={() => suggestions.onRemember(draft)}
             autoFocus
             className="min-w-0 flex-1 bg-transparent px-3 py-3 text-white placeholder:text-slate-300 focus:outline-none"
           />
@@ -308,6 +344,18 @@ function SearchBar({ categories, tree, category, sub, counts, subCounts, onCateg
             Cauta
           </button>
         </form>
+        {suggest && (
+          <SearchSuggestions
+            history={recent}
+            categories={categories}
+            tree={tree}
+            onPickQuery={(q) => (suggestions.onPickQuery(q), close())}
+            onPickSaved={(filters) => (suggestions.onPickSaved(filters), close())}
+            onForget={suggestions.onForget}
+            onClearHistory={suggestions.onClearHistory}
+          />
+        )}
+        </div>
         <Link
           to="/sell"
           className="flex shrink-0 items-center justify-center rounded-2xl bg-indigo-500 px-5 py-3 font-semibold text-white shadow-lg shadow-indigo-500/30 transition hover:bg-indigo-400"
