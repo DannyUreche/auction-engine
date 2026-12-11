@@ -137,11 +137,11 @@ export default function PhoneShortcuts() {
   )
 }
 
-// "recording" mark: a red dot inside a red ring, the dot pulses
+// "recording" mark: a small red dot inside a thin ring; still (owner, 2026-12-11: the pulsing glow was too busy)
 export function LiveMark() {
   return (
-    <span className="grid h-[18px] w-[18px] place-items-center rounded-full ring-2 ring-red-500">
-      <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-500 shadow-[0_0_6px_rgb(239_68_68/0.8)]" />
+    <span className="grid h-4 w-4 place-items-center rounded-full ring-[1.5px] ring-red-400/70">
+      <span className="h-2 w-2 rounded-full bg-red-500" />
     </span>
   )
 }
