@@ -84,21 +84,39 @@ function withSpaces(original, translated) {
 }
 
 // Starts translating everything under `root`; returns stop(), which puts the Romanian texts back.
-export function translatePage(root, lookup) {
+// machine(text) (optional) handles what the dictionary doesn't know: English text, a Promise of it, or null.
+export function translatePage(root, lookup, machine) {
   const texts = new Map() // text node -> { original, shown }
   const attributes = new Map() // element -> { attribute: { original, shown } }
   const skipped = (element) => !element || element.closest(SKIP)
+  let stopped = false
+
+  // the dictionary first, then the machine; a late machine answer is used only if the text is still the same
+  function translateThen(current, show, still) {
+    const en = lookup(current)
+    if (en != null) return show(en)
+    const later = machine?.(current)
+    if (typeof later === 'string') return show(later)
+    later?.then((result) => {
+      if (result && !stopped && still()) show(result)
+    })
+  }
 
   function text(node) {
     const current = node.nodeValue
     const known = texts.get(node)
     if (known && known.shown === current) return // our own translation, still there
-    if (!/[A-Za-z]/.test(current) || skipped(node.parentElement)) return texts.delete(node)
-    const en = lookup(current)
-    if (en == null) return texts.delete(node)
-    const shown = withSpaces(current, en)
-    texts.set(node, { original: current, shown })
-    if (shown !== current) node.nodeValue = shown
+    texts.delete(node)
+    if (!/[A-Za-z]/.test(current) || skipped(node.parentElement)) return
+    translateThen(
+      current,
+      (en) => {
+        const shown = withSpaces(current, en)
+        texts.set(node, { original: current, shown })
+        if (shown !== current) node.nodeValue = shown
+      },
+      () => node.isConnected && node.nodeValue === current,
+    )
   }
 
   function attribute(element, name) {
@@ -106,8 +124,14 @@ export function translatePage(root, lookup) {
     const known = attributes.get(element)?.[name]
     if (current == null || (known && known.shown === current)) return
     if (skipped(element)) return
-    const en = lookup(current)
-    if (en == null) return
+    translateThen(
+      current,
+      (en) => setAttribute(element, name, current, en),
+      () => element.isConnected && element.getAttribute(name) === current,
+    )
+  }
+
+  function setAttribute(element, name, current, en) {
     const record = attributes.get(element) ?? {}
     record[name] = { original: current, shown: en }
     attributes.set(element, record)
@@ -142,6 +166,7 @@ export function translatePage(root, lookup) {
   }, 30000)
 
   return function stop() {
+    stopped = true
     observer.disconnect()
     clearInterval(prune)
     for (const [node, { original, shown }] of texts) if (node.nodeValue === shown) node.nodeValue = original

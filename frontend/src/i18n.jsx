@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { Icon } from './components/icons.jsx'
 import { createLookup, translatePage } from './domTranslate.js'
+import { machineTranslate, prepareMachineTranslation } from './machineTranslate.js'
 
 // RO/EN interface language. The Romanian text is the key: t('Contul meu') returns the English
 // translation when English is on and the dictionary has it, otherwise the Romanian text unchanged.
@@ -334,7 +335,12 @@ function detectLanguage() {
 }
 
 export function LanguageProvider({ children }) {
-  const [lang, setLang] = useState(detectLanguage)
+  const [lang, setLanguage] = useState(detectLanguage)
+  // from a click the browser may download its translation model (titles and other text written by people)
+  const setLang = useCallback((next) => {
+    if (next === 'en') prepareMachineTranslation()
+    setLanguage(next)
+  }, [])
 
   useEffect(() => {
     document.documentElement.lang = lang
@@ -347,7 +353,7 @@ export function LanguageProvider({ children }) {
     let stop = null
     let cancelled = false
     const start = (lookup) => {
-      if (!cancelled) stop = translatePage(document.documentElement, lookup)
+      if (!cancelled) stop = translatePage(document.documentElement, lookup, machineTranslate)
     }
     if (lookupEn) start(lookupEn)
     else loadInterfaceEn().then(start)
@@ -358,7 +364,7 @@ export function LanguageProvider({ children }) {
   }, [lang])
 
   const t = useCallback((text, vars) => translate(lang, text, vars), [lang])
-  const value = useMemo(() => ({ lang, setLang, t }), [lang, t])
+  const value = useMemo(() => ({ lang, setLang, t }), [lang, setLang, t])
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
 }
 
