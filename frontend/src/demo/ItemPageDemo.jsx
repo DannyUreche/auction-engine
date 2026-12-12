@@ -508,7 +508,7 @@ function Showcase({ item, bids, user, load, details }) {
       </div>
 
       <div>
-        <h1 className="text-[22px] leading-tight font-bold text-slate-900">{item.name}</h1>
+        <h1 className="text-[13px] leading-snug font-medium text-slate-900">{item.name}</h1>
         {facts.length > 0 && (
           <p className="mt-2 truncate text-sm text-slate-600">
             {facts.map((fact, index) => (
@@ -592,7 +592,7 @@ function ShowcasePrice({ item, price, bids }) {
     <div>
       <div>
         <div className="flex items-center gap-3">
-          <p className="text-3xl font-bold tracking-tight text-slate-900">{show(price)}</p>
+          <p className="text-[13px] font-medium text-slate-900">{show(price)}</p>
           <button
             onClick={() => setEuro(!euro)}
             aria-pressed={inEuro}
@@ -602,7 +602,7 @@ function ShowcasePrice({ item, price, bids }) {
             {inEuro ? 'RON' : 'EUR'}
           </button>
         </div>
-        <p className="mt-1.5 text-[15px] font-semibold text-emerald-700">
+        <p className="mt-1 text-[13px] font-medium text-emerald-700">
           {show(withFees(price))} <span className="font-normal text-slate-500">(cu taxe)</span>
         </p>
       </div>
