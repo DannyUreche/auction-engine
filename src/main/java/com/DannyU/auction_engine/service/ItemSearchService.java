@@ -38,7 +38,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class ItemSearchService {
 
-    public static final int MAX_PAGE_SIZE = 48;
+    public static final int MAX_PAGE_SIZE = 50;
 
     private final EntityManager entityManager;
     private final TaxonomyService taxonomyService;

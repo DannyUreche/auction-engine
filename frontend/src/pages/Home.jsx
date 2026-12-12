@@ -42,7 +42,7 @@ const TYPES = [
 // The map carries ~130 KB of county outlines: loaded separately, after the rest of the page
 const CountyMap = lazy(() => import('../map/CountyMap.jsx'))
 
-const PAGE_SIZE = 20 // fills whole rows of 5, 4 and 2 cards
+const PAGE_SIZE = 50 // owner, 2026-12-12: 50 on the first page; rows of 5 and 2 stay full
 
 // /items/search URL for the filters and one page of results (the server does the filtering, see ItemSearchService)
 function searchUrl(filters, page, size = PAGE_SIZE) {
@@ -161,21 +161,46 @@ export default function Home() {
     [],
   )
 
-  // New filters: back to the first page
+  // A live bid, the 30 s refresh: only the first page is asked again and merged in front of the rest, so a long
+  // list (everything loaded with "Incarca mai multe") doesn't cost one request per page on every bid
+  const refreshTop = useCallback(async () => {
+    if (pagesRef.current <= 1) return load(1)
+    const id = ++requestId.current
+    try {
+      const first = await api(searchUrl(query, 0))
+      if (id !== requestId.current) return
+      const top = new Set(first.items.map((item) => item.id))
+      setResult((current) => ({
+        ...first,
+        items: [...first.items, ...(current?.items ?? []).slice(first.items.length).filter((item) => !top.has(item.id))],
+      }))
+    } catch {
+      // the next event or refresh tries again
+    }
+  }, [load, query])
+
+  // New filters: back to the first page, and the automatic loading stops
+  const [loadAll, setLoadAll] = useState(false)
   useEffect(() => {
     setPages(1)
+    setLoadAll(false)
     load(1)
   }, [load])
 
+  const loadingRef = useRef(false)
   async function loadMore() {
+    if (loadingRef.current) return
+    loadingRef.current = true
     setLoadingMore(true)
     try {
-      const next = await api(searchUrl(query, pages))
+      const next = await api(searchUrl(query, pagesRef.current))
       setResult((current) => ({ ...next, items: [...(current?.items ?? []), ...next.items] }))
-      setPages(pages + 1)
+      setPages(pagesRef.current + 1)
     } catch (err) {
       setError(err.message)
+      setLoadAll(false)
     } finally {
+      loadingRef.current = false
       setLoadingMore(false)
     }
   }
@@ -198,7 +223,7 @@ export default function Home() {
   // Only events that change items count, and the refetch runs at most every 1.5 s however many bids arrive
   const refreshRef = useRef(null)
   refreshRef.current = () => {
-    load()
+    refreshTop()
     loadHero()
     loadStats()
   }
@@ -218,11 +243,11 @@ export default function Home() {
   useEffect(() => {
     loadHero()
     const id = setInterval(() => {
-      load()
+      refreshTop()
       loadHero()
     }, 30000)
     return () => clearInterval(id)
-  }, [load, loadHero])
+  }, [refreshTop, loadHero])
 
   const items = result?.items ?? null
   itemsRef.current = [...(items ?? []), ...(heroItems ?? [])]
@@ -499,11 +524,17 @@ export default function Home() {
           ))}
         </div>
 
+        {/* "Incarca mai multe" once, then the rest keeps loading by itself, 50 at a time while you scroll, until
+            every listing is shown (owner, 2026-12-12) */}
         {items && visible.length < total && (
           <div className="mt-8 flex flex-col items-center gap-2">
-            <Button variant="secondary" loading={loadingMore} onClick={loadMore}>
-              {t('Incarca mai multe')}
-            </Button>
+            {loadAll ? (
+              <LoadWhenSeen key={visible.length} onSeen={loadMore} />
+            ) : (
+              <Button variant="secondary" loading={loadingMore} onClick={() => (setLoadAll(true), loadMore())}>
+                {t('Incarca mai multe')}
+              </Button>
+            )}
             <p className="text-xs text-slate-500">{t('{shown} din {total}', { shown: visible.length, total })}</p>
           </div>
         )}
@@ -547,3 +578,20 @@ function FilterPill({ children, onRemove }) {
   )
 }
 
+// Calls onSeen whenever it comes near the screen (a page ahead), so the list grows while you scroll; works with
+// the phone app shell too (IntersectionObserver looks at what is on screen, whichever box scrolls)
+function LoadWhenSeen({ onSeen }) {
+  const ref = useRef(null)
+  const latest = useRef(onSeen)
+  latest.current = onSeen
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => entries[0].isIntersecting && latest.current(), { rootMargin: '1200px 0px' })
+    observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <div ref={ref} className="flex items-center gap-2 text-sm text-slate-500" role="status">
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-indigo-500" /> Se incarca...
+    </div>
+  )
+}

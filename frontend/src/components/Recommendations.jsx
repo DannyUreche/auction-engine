@@ -48,7 +48,7 @@ export default function Recommendations() {
       setFeed(null)
       return
     }
-    api('/feed?size=6')
+    api('/feed?size=5')
       .then(setFeed)
       .catch(() => setFeed(null))
   }, [user])
