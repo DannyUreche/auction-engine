@@ -1,6 +1,7 @@
 package com.DannyU.auction_engine.controller;
 
 import com.DannyU.auction_engine.entity.LiveComment;
+import com.DannyU.auction_engine.repository.WatchedItemRepository;
 import com.DannyU.auction_engine.service.LiveRoomService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -21,23 +22,26 @@ import java.util.List;
 public class LiveRoomController {
 
     private final LiveRoomService liveRoomService;
+    private final WatchedItemRepository watchedItemRepository;
 
     public record PresenceRequest(String session) {
     }
 
-    public record Presence(int viewers) {
+    // viewers = open pages right now, watchers = accounts that watch the item
+    public record Presence(int viewers, long watchers) {
     }
 
     public record CommentRequest(@NotBlank(message = "Mesajul nu poate fi gol!")
                                  @Size(max = 300, message = "Mesajul poate avea maxim 300 de caractere!") String text) {
     }
 
-    @io.swagger.v3.oas.annotations.Operation(summary = "Semnal de prezenta (la 15 s) - intoarce numarul de privitori")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Semnal de prezenta (la 15 s) - intoarce numarul de privitori si de urmaritori")
     @PostMapping("/presence")
     public Presence heartbeat(@PathVariable Integer id, @RequestBody PresenceRequest request, Authentication authentication) {
         String username = authentication == null || authentication instanceof AnonymousAuthenticationToken
                 ? null : authentication.getName();
-        return new Presence(liveRoomService.heartbeat(id, request.session(), username));
+        int viewers = liveRoomService.heartbeat(id, request.session(), username);
+        return new Presence(viewers, watchedItemRepository.countByItemId(id));
     }
 
     // Sent with navigator.sendBeacon when the page closes, so the counter drops right away

@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useSearchParams } from 'react-router'
-import { api, formatDate, formatPrice, timeAgo } from '../api.js'
+import { api, formatDate, formatPrice, getToken, timeAgo } from '../api.js'
 import { convert, formatAmount, useFx } from '../fx.js'
 import { dealFor } from './demoDeals.js'
 import ActionButtons from './ActionButtons.jsx'
@@ -23,7 +23,7 @@ import { useDismiss } from '../components/CategoryMenu.jsx'
 import { Icon } from '../components/icons.jsx'
 import { Loading } from '../components/ui.jsx'
 import { isItemChange, useAuctionEvents } from '../events.jsx'
-import { WatchButton } from '../watchlist.jsx'
+import { WatchButton, useWatchlist } from '../watchlist.jsx'
 import { BidPanel } from '../pages/ItemDetail.jsx'
 
 const VARIANTS = [
@@ -470,6 +470,55 @@ function Minimal({ item, bids, user, load, details }) {
 
 /* ---------- 5. The owner's layout (2026-12-12) ---------- */
 
+// The same presence heartbeat as the live room on the real item page (one random id per tab, every 15 s):
+// returns { viewers, watchers }
+function usePresence(itemId) {
+  const [presence, setPresence] = useState({ viewers: 0, watchers: 0 })
+  // tapping the heart changes the count at once, not only at the next heartbeat
+  // (only once the watchlist has loaded, else its first load would look like a tap)
+  const { isWatched, loaded } = useWatchlist()
+  const watching = isWatched(itemId)
+  const seen = useRef(null)
+  useEffect(() => {
+    if (!loaded) return
+    if (seen.current === null || seen.current === watching) {
+      seen.current = watching
+      return
+    }
+    setPresence((p) => ({ ...p, watchers: Math.max(0, p.watchers + (watching ? 1 : -1)) }))
+    seen.current = watching
+  }, [watching])
+  useEffect(() => {
+    let session = sessionStorage.getItem('tab-id')
+    if (!session) {
+      session = Math.random().toString(36).slice(2) + Date.now().toString(36)
+      sessionStorage.setItem('tab-id', session)
+    }
+    const beat = () => {
+      if (document.visibilityState === 'hidden') return
+      const headers = { 'Content-Type': 'application/json' }
+      if (getToken()) headers.Authorization = `Bearer ${getToken()}`
+      fetch(`/api/items/${itemId}/presence`, { method: 'POST', headers, body: JSON.stringify({ session }) })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data) => data && setPresence({ viewers: data.viewers ?? 0, watchers: data.watchers ?? 0 }))
+        .catch(() => {})
+    }
+    const leave = () =>
+      navigator.sendBeacon?.(`/api/items/${itemId}/presence/leave`, new Blob([JSON.stringify({ session })], { type: 'application/json' }))
+    beat()
+    const id = setInterval(beat, 15000)
+    document.addEventListener('visibilitychange', beat)
+    window.addEventListener('pagehide', leave)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', beat)
+      window.removeEventListener('pagehide', leave)
+      leave()
+    }
+  }, [itemId])
+  return presence
+}
+
 // what the buyer pays on top of the price: buyer protection, the same 2 RON + 5% as the checkout demo
 const withFees = (price) => Math.round((price + 2 + price * 0.05) * 100) / 100
 
@@ -481,8 +530,18 @@ function Showcase({ item, bids, user, load, details }) {
   const price = Number(item.currentPrice)
   const deal = dealFor(item.id)
   const buyPrice = deal ?? (item.buyNowAvailable ? Number(item.buyNowPrice) : null)
-  // the important facts on one small line: size, condition, when it was put up
-  const facts = [attributes.marime, attributes.stare, item.createdAt && `Incarcat ${timeAgo(item.createdAt, Date.now())}`].filter(Boolean)
+  const presence = usePresence(item.id)
+  const categories = useCategories()
+  const place = locateSubcategory(useCategoryTree(), item.subcategoryId)
+  // above the title: what it is (subcategory, else category) and the brand
+  const kicker = [(place?.leaf ?? place?.group)?.name ?? findCategory(categories, item.category).label, attributes.marca].filter(Boolean).join(' · ')
+  // under the title: the important characteristics as tags, the condition in green
+  const tags = [
+    attributes.stare && [attributes.stare, true],
+    attributes.marime && [attributes.marime],
+    attributes.memorie && [attributes.memorie],
+    item.county && [item.county],
+  ].filter(Boolean)
   // "mai multe": everything the listing has - category, every characteristic, delivery, prices, dates, seller
   const table = [
     ...details,
@@ -508,17 +567,30 @@ function Showcase({ item, bids, user, load, details }) {
       </div>
 
       <div>
+        {kicker && <p className="mb-1 truncate text-xs font-semibold tracking-wide text-indigo-700 uppercase">{kicker}</p>}
         <h1 className="text-[17px] leading-snug font-bold text-slate-900">{item.name}</h1>
-        {facts.length > 0 && (
-          <p className="mt-2 truncate text-sm text-slate-600">
-            {facts.map((fact, index) => (
-              <span key={fact}>
-                {index > 0 && ' · '}
-                <span>{fact}</span>
+        {tags.length > 0 && (
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {tags.map(([tag, condition]) => (
+              <span
+                key={tag}
+                className={`rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${condition ? 'bg-emerald-50 text-emerald-800 ring-emerald-200' : 'bg-white text-slate-700 ring-slate-200'}`}
+              >
+                {tag}
               </span>
             ))}
-          </p>
+          </div>
         )}
+        {/* how many watch it and when it was put up */}
+        <p className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+          {presence.watchers > 0 && (
+            <span className="flex items-center gap-1">
+              <Icon name="heart" size={14} mono />
+              {`${presence.watchers} urmaresc`}
+            </span>
+          )}
+          {item.createdAt && <span>{`Incarcat ${timeAgo(item.createdAt, Date.now())}`}</span>}
+        </p>
         <div className="mt-5">
           <ShowcasePrice item={item} price={price} bids={bids} />
         </div>

@@ -82,6 +82,7 @@ class LiveRoomApiTest {
                 .header("Authorization", "Bearer " + jwtService.generateToken(buyer.getUsername())));
         entityManager.flush();
         entityManager.clear();
+        presence(item, "tab-x", null).andExpect(jsonPath("$.watchers").value(1));
 
         mockMvc.perform(get("/api/users/me/seller-stats").header("Authorization", "Bearer " + jwtService.generateToken(seller.getUsername())))
                 .andExpect(status().isOk())

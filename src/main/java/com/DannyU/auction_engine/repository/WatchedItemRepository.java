@@ -16,6 +16,9 @@ public interface WatchedItemRepository extends JpaRepository<WatchedItem, Intege
     // Everyone watching an item (to tell them when a scheduled auction starts)
     List<WatchedItem> findByItemId(Integer itemId);
 
+    // How many people watch an item (shown next to the title on the item page)
+    long countByItemId(Integer itemId);
+
     // Obiectele urmarite de un utilizator, cele adaugate recent primele
     @Query("SELECT w.item FROM WatchedItem w WHERE w.user.username = :username ORDER BY w.createdAt DESC, w.id DESC")
     List<Item> findItemsWatchedBy(@Param("username") String username);

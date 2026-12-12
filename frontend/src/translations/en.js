@@ -2044,6 +2044,7 @@ export default {
   "{0} oferte": "{0} bids",
   "{0} oferte in ultimele 14 zile": "{0} bids in the last 14 days",
   "{0} persoane urmaresc acum": "{0} people are watching now",
+  "{0} urmaresc": "{0} saved it",
   "{0} raportare verificata si respinsa": "{0} report checked and dismissed",
   "{0} raportari verificate si respinse": "{0} reports checked and dismissed",
   "{0} rezultate": "{0} results",
