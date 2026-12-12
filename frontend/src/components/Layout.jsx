@@ -175,7 +175,7 @@ export default function Layout() {
             <NavItem to="/live">Live</NavItem>
             <NavItem to="/clasament">{t('Clasament')}</NavItem>
             <NavItem to="/ofertele-mele">{t('Ofertele mele')}</NavItem>
-            <NavItem to="/piata">{t('Piata')}</NavItem>
+            {user?.admin && <NavItem to="/piata">{t('Piata')}</NavItem>}
             <NavItem to="/campanii">{t('Reduceri')}</NavItem>
             <NavItem to="/despre">{t('Despre')}</NavItem>
             {user?.admin && <NavItem to="/admin">Admin</NavItem>}
@@ -205,10 +205,14 @@ export default function Layout() {
                 {t('Contact si ajutor')}
               </Link>
               {' · '}
-              <Link to="/piata" className="font-medium text-indigo-600 hover:underline">
-                {t('Piata in cifre')}
-              </Link>
-              {' · '}
+              {user?.admin && (
+                <>
+                  <Link to="/piata" className="font-medium text-indigo-600 hover:underline">
+                    {t('Piata in cifre')}
+                  </Link>
+                  {' · '}
+                </>
+              )}
               <Link to="/confidentialitate" className="font-medium text-indigo-600 hover:underline">
                 {t('Confidentialitate')}
               </Link>

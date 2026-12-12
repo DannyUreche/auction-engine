@@ -200,7 +200,7 @@ export function Accessibility() {
       <ul>
         <li>
           La fiecare modificare, un test automat (axe-core, in browser) verifica paginile principale - prima pagina, un anunt, autentificarea,
-          piata, licitatiile live, clasamentul, aceasta pagina - pe regulile WCAG 2.0, 2.1 si 2.2 nivel A si AA, in modul luminos si intunecat.
+          licitatiile live, clasamentul, aceasta pagina - pe regulile WCAG 2.0, 2.1 si 2.2 nivel A si AA, in modul luminos si intunecat.
         </li>
         <li>Contrastul textului este cel putin 4,5:1; culorile sunt alese pentru ambele moduri.</li>
         <li>Toate actiunile se pot face cu tastatura; primul element al fiecarei pagini este linkul „Sari la continut”.</li>

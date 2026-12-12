@@ -118,7 +118,7 @@ function MenuSheet({ user, onClose }) {
       : []),
   ]
   const more = [
-    { to: '/piata', icon: 'chart', label: t('Piata in cifre') },
+    ...(user?.admin ? [{ to: '/piata', icon: 'chart', label: t('Piata in cifre') }] : []),
     { to: '/despre', icon: 'monitor', label: t('Despre') },
     { to: '/ajutor', icon: 'mail', label: t('Contact si ajutor') },
     { to: '/aplicatie', icon: 'download', label: t('Aplicatia') },

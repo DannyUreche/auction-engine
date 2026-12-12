@@ -3,7 +3,7 @@
     "collect": {
       "url": [
         "http://localhost:8080/",
-        "http://localhost:8080/piata",
+        "http://localhost:8080/campanii",
         "http://localhost:8080/intrebari",
         "http://localhost:8080/despre",
         "http://localhost:8080/status",

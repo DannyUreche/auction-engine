@@ -109,7 +109,7 @@ the winner and open the order; buyers and sellers hear about everything in the a
   auctions per county.
 - "For you" recommendations with explanations and a clearable view history; comparison of up to three items.
 - Price estimates from similar sales and a forecast of the final price of a running auction.
-- "Piata in cifre": public market statistics (median prices, weekly sales, most contested auctions, bidding heatmap)
+- "Piata in cifre" (admins only): market statistics (median prices, weekly sales, most contested auctions, bidding heatmap)
   and a live market strip on the home page.
 
 </details>

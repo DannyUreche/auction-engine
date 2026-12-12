@@ -93,7 +93,8 @@ export default function App() {
           <Route path="/demo/chat-plata" element={<ChatPayDemo />} />
           <Route path="/demo/pagina-obiect" element={<ItemPageDemo />} />
           <Route path="/ofertele-mele" element={<RequireAuth><MyOffers /></RequireAuth>} />
-          <Route path="/piata" element={<Market />} />
+          {/* market statistics: only for admins (owner, 2026-12-12) */}
+          <Route path="/piata" element={<RequireAuth adminOnly><Market /></RequireAuth>} />
           <Route path="/colectii/:id" element={<Collection />} />
           <Route path="/compara" element={<Compare />} />
           <Route path="/live" element={<LiveShows />} />

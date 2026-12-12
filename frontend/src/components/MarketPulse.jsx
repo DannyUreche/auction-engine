@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { api, formatPrice, timeAgo } from '../api.js'
+import { useAuth } from '../auth.jsx'
 import { findCategory, useCategories } from '../categories.js'
 import { useLiveBids } from '../hero/useLiveBids.js'
 import { CategoryIcon, Icon } from './icons.jsx'
@@ -8,6 +9,7 @@ import { CategoryIcon, Icon } from './icons.jsx'
 // Home page "stock exchange": a strip that scrolls through the latest real bids (pauses on hover) and four tiles
 // for the busiest categories with a 12-week sparkline of sales; a tile flashes when a live bid lands in it.
 export default function MarketPulse() {
+  const admin = useAuth().user?.admin // the market statistics page is only for admins
   const categories = useCategories()
   const [market, setMarket] = useState(null)
   const [flash, setFlash] = useState(null) // { category, at }
@@ -106,11 +108,13 @@ export default function MarketPulse() {
           })}
         </div>
       )}
-      <p className="mt-2 text-right text-xs">
-        <Link to="/piata" className="inline-flex items-center gap-1 font-semibold text-indigo-700 hover:underline">
-          <Icon name="chart" size={14} /> Piata in cifre →
-        </Link>
-      </p>
+      {admin && (
+        <p className="mt-2 text-right text-xs">
+          <Link to="/piata" className="inline-flex items-center gap-1 font-semibold text-indigo-700 hover:underline">
+            <Icon name="chart" size={14} /> Piata in cifre →
+          </Link>
+        </p>
+      )}
     </section>
   )
 }
