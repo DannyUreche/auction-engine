@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { Icon } from './components/icons.jsx'
 import { createLookup, translatePage } from './domTranslate.js'
-import { machineTranslate, prepareMachineTranslation } from './machineTranslate.js'
+import { machineTranslate, onMachineReady, prepareMachineTranslation, prepareOnNextClick } from './machineTranslate.js'
 
 // RO/EN interface language. The Romanian text is the key: t('Contul meu') returns the English
 // translation when English is on and the dictionary has it, otherwise the Romanian text unchanged.
@@ -357,8 +357,17 @@ export function LanguageProvider({ children }) {
     }
     if (lookupEn) start(lookupEn)
     else loadInterfaceEn().then(start)
+    // the browser's translator arrived: go over the page again for the titles it showed in Romanian meanwhile
+    const forgetReady = onMachineReady(() => {
+      if (cancelled || !lookupEn) return
+      stop?.()
+      start(lookupEn)
+    })
+    const disarm = prepareOnNextClick()
     return () => {
       cancelled = true
+      forgetReady()
+      disarm()
       stop?.()
     }
   }, [lang])

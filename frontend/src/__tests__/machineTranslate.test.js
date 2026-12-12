@@ -39,4 +39,13 @@ describe('machineTranslate', () => {
     prepareMachineTranslation()
     await expect(machineTranslate('Bicicleta de oras')).resolves.toBe('Bicycle')
   })
+
+  it('tells the page when the downloaded translator is ready', async () => {
+    vi.stubGlobal('Translator', { availability: async () => 'downloadable', create: async () => ({ translate: async () => 'x' }) })
+    const { onMachineReady, prepareMachineTranslation } = await load()
+    const ready = vi.fn()
+    onMachineReady(ready)
+    prepareMachineTranslation()
+    await vi.waitFor(() => expect(ready).toHaveBeenCalledTimes(1))
+  })
 })

@@ -8,6 +8,7 @@ const LANGUAGES = { sourceLanguage: 'ro', targetLanguage: 'en' }
 const done = new Map() // Romanian text -> English text
 const pending = new Map() // Romanian text -> Promise
 let translator = null // Promise<Translator | null>
+const listeners = new Set() // called once a translator is ready, so the page can translate what it showed before
 
 const api = () => globalThis.Translator ?? null
 
@@ -23,8 +24,37 @@ async function open() {
 export function prepareMachineTranslation() {
   const Translator = api()
   if (!Translator) return
-  translator = Translator.create(LANGUAGES).catch(() => null)
   pending.clear()
+  translator = Translator.create(LANGUAGES).then(
+    (engine) => {
+      listeners.forEach((listener) => listener())
+      return engine
+    },
+    () => null,
+  )
+}
+
+// English already chosen on an earlier visit but the model is missing: the next click anywhere starts the download
+export function prepareOnNextClick() {
+  const Translator = api()
+  if (!Translator) return () => {}
+  let armed = true
+  const click = () => {
+    if (armed) prepareMachineTranslation()
+    armed = false
+  }
+  Translator.availability(LANGUAGES).then((state) => {
+    if (armed && (state === 'downloadable' || state === 'downloading')) document.addEventListener('pointerdown', click, { capture: true, once: true })
+  }, () => {})
+  return () => {
+    armed = false
+    document.removeEventListener('pointerdown', click, { capture: true })
+  }
+}
+
+export function onMachineReady(listener) {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
 }
 
 // worth sending: some words, not a username, a number or a code
