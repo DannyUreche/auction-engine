@@ -87,7 +87,7 @@ flowchart TB
     end
     subgraph Data["Persistence"]
         Repos["Spring Data JPA repositories<br/>(row locks where money moves)"]
-        Flyway["Flyway migrations V1..V58<br/>+ trigger bids_chain"]
+        Flyway["Flyway migrations V1..V60<br/>+ trigger bids_chain"]
     end
     Filters --> Controllers --> Domain
     Domain --> Repos
@@ -195,7 +195,7 @@ says "check your inbox". SDP and IP addresses never reach other visitors.
 
 ## 5. Data model
 
-The core tables (58 migrations in total; the rest are features around these: questions, chat, reviews, alerts,
+The core tables (60 migrations in total; the rest are features around these: questions, chat, reviews, alerts,
 collections, campaigns, moderation, audit log, status checks...).
 
 ```mermaid
