@@ -1,20 +1,25 @@
 import { Component } from 'react'
 import { reportError } from '../errorReporting.js'
+import { isStaleBuildError, reloadForNewVersion } from '../staleBuild.js'
 
 // If a page crashes while rendering, show a friendly message instead of a blank screen and report the error
 export default class ErrorBoundary extends Component {
-  state = { failed: false }
+  state = { failed: false, reloading: false }
 
-  static getDerivedStateFromError() {
-    return { failed: true }
+  static getDerivedStateFromError(error) {
+    return { failed: true, reloading: isStaleBuildError(error) }
   }
 
   componentDidCatch(error, info) {
+    // a page of an older build (the site was updated meanwhile): reload once instead of asking the user to
+    if (isStaleBuildError(error) && reloadForNewVersion()) return
+    if (this.state.reloading) this.setState({ reloading: false })
     reportError(error, info?.componentStack ?? '')
   }
 
   render() {
     if (!this.state.failed) return this.props.children
+    if (this.state.reloading) return null
     return (
       <div className="grid min-h-screen place-items-center bg-slate-50 p-6 text-center">
         <div className="max-w-md">

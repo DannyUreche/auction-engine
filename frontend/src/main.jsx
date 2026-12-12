@@ -8,6 +8,7 @@ import { WatchlistProvider } from './watchlist.jsx'
 import './index.css'
 import { applyLaunchTarget, registerServiceWorker } from './pwa.js'
 import { installErrorReporting } from './errorReporting.js'
+import { installStaleBuildReload } from './staleBuild.js'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { ignoreAnimationEvents, watchFrameRate } from './perf.js'
 
@@ -15,6 +16,7 @@ import { ignoreAnimationEvents, watchFrameRate } from './perf.js'
 applyLaunchTarget()
 registerServiceWorker()
 installErrorReporting()
+installStaleBuildReload()
 watchFrameRate()
 // React's root (and document.body, where portals open) would listen for CSS animation events; see perf.js
 ignoreAnimationEvents(document.getElementById('root'))
