@@ -7,6 +7,7 @@ import { Link, useSearchParams } from 'react-router'
 import { api, formatDate, formatPrice, timeAgo } from '../api.js'
 import { convert, formatAmount, useFx } from '../fx.js'
 import { dealFor } from './demoDeals.js'
+import ActionButtons from './ActionButtons.jsx'
 import { useAuth } from '../auth.jsx'
 import { attributeText, findCategory, locateSubcategory, useAttributes, useCategories, useCategoryTree } from '../categories.js'
 import Countdown from '../components/Countdown.jsx'
@@ -474,7 +475,8 @@ const withFees = (price) => Math.round((price + 2 + price * 0.05) * 100) / 100
 
 function Showcase({ item, bids, user, load, details }) {
   const [full, setFull] = useState(false)
-  const [bidding, setBidding] = useState(false)
+  // "Liciteaza" in the seller chat comes back here with the bid sheet open (?liciteaza=1)
+  const [bidding, setBidding] = useState(() => new URLSearchParams(window.location.search).get('liciteaza') === '1')
   const attributes = item.attributes ?? {}
   const price = Number(item.currentPrice)
   const deal = dealFor(item.id)
@@ -518,7 +520,7 @@ function Showcase({ item, bids, user, load, details }) {
           </p>
         )}
         <div className="mt-5">
-          <ShowcasePrice item={item} price={price} bids={bids} onBid={() => setBidding(true)} />
+          <ShowcasePrice item={item} price={price} bids={bids} />
         </div>
       </div>
 
@@ -566,25 +568,12 @@ function Showcase({ item, bids, user, load, details }) {
       {/* always at the bottom while scrolling: an offer goes to the chat with the seller, buying to the checkout */}
       {item.active && item.seller?.id !== user?.id && (
         <div className="fixed inset-x-0 bottom-16 z-30 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-4px_16px_rgb(15_23_42/0.06)] sm:static sm:rounded-2xl sm:border sm:shadow-none">
-          <div className="mx-auto flex max-w-md gap-3">
-            <Link
-              to={`/demo/chat-plata?ecran=mesaje&item=${item.id}&oferta=1`}
-              className="flex-1 rounded-full py-3 text-center text-sm font-semibold text-indigo-700 ring-1 ring-indigo-300 hover:bg-indigo-50"
-            >
-              Fa o oferta
-            </Link>
-            {buyPrice ? (
-              <Link
-                to={`/demo/chat-plata?ecran=cumpara&item=${item.id}`}
-                className="flex-1 rounded-full bg-indigo-600 py-3 text-center text-sm font-semibold text-white shadow-sm hover:bg-indigo-500"
-              >
-                Cumpara
-              </Link>
-            ) : (
-              <button onClick={() => setBidding(true)} className="flex-1 rounded-full bg-indigo-600 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500">
-                Liciteaza
-              </button>
-            )}
+          <div className="mx-auto max-w-md">
+            <ActionButtons
+              offer={{ label: 'Fa o oferta', to: `/demo/chat-plata?ecran=mesaje&item=${item.id}&oferta=1` }}
+              bid={item.auctionType !== 'DUTCH' && { label: 'Liciteaza', onClick: () => setBidding(true) }}
+              buy={buyPrice && { label: 'Cumpara', to: `/demo/chat-plata?ecran=cumpara&item=${item.id}` }}
+            />
           </div>
         </div>
       )}
@@ -593,7 +582,7 @@ function Showcase({ item, bids, user, load, details }) {
 }
 
 // the big price, a RON/EUR switch and the price with fees under it; bidding stays one tap away
-function ShowcasePrice({ item, price, bids, onBid }) {
+function ShowcasePrice({ item, price, bids }) {
   const fx = useFx()
   const ecb = fx?.sources?.find((source) => source.id === 'ecb')
   const [euro, setEuro] = useState(false)
@@ -617,17 +606,10 @@ function ShowcasePrice({ item, price, bids, onBid }) {
           {show(withFees(price))} <span className="font-normal text-slate-500">(cu taxe)</span>
         </p>
       </div>
-      <div className="mt-4 flex items-center justify-between gap-4">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
-          <span>{bids.length === 1 ? '1 oferta' : `${bids.length} oferte`}</span>
-          <Countdown endTime={item.endTime} active={item.active} startTime={item.startTime} />
-        </p>
-        {item.active && (
-          <button onClick={onBid} className="shrink-0 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-700">
-            Liciteaza
-          </button>
-        )}
-      </div>
+      <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
+        <span>{bids.length === 1 ? '1 oferta' : `${bids.length} oferte`}</span>
+        <Countdown endTime={item.endTime} active={item.active} startTime={item.startTime} />
+      </p>
     </div>
   )
 }

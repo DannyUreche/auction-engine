@@ -9,6 +9,7 @@ import { Icon } from '../components/icons.jsx'
 import ItemImage from '../components/ItemImage.jsx'
 import { launchConfetti } from '../confetti.js'
 import { dealFor, saveDeal } from './demoDeals.js'
+import ActionButtons from './ActionButtons.jsx'
 
 // Buyer-seller chat with price offers, "Cumpara" checkout and the order with the seller's balance (docs/IDEI.md, sections
 // 1 and 4). Built like a phone app (owner, 2026-12-11): every screen fills the phone with its own top bar and the main
@@ -237,13 +238,6 @@ function ChatScreen({ item, buyPrice, deal, onAgreed, onBuy, onBack }) {
       image={<ItemImage item={item} small className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-indigo-100" />}
       title={seller}
       subtitle={`${item.name} · ${show(listPrice)}`}
-      action={
-        buyPrice && (
-          <button onClick={onBuy} className="rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-md">
-            Cumpara
-          </button>
-        )
-      }
       bottom={
         <>
           {offering && (
@@ -290,6 +284,16 @@ function ChatScreen({ item, buyPrice, deal, onAgreed, onBuy, onBack }) {
               {typedRon != null && <p className="mt-1 text-xs text-slate-500">≈ {formatPrice(typedRon)}</p>}
             </form>
           )}
+          {!offering && (
+            <div className="mb-2.5">
+              {/* the same buttons as at the bottom of the listing: Cumpara once there is a buy-now price or an accepted offer */}
+              <ActionButtons
+                offer={{ label: 'Fa o oferta', onClick: () => setOffering(true) }}
+                bid={!buyPrice && item.active !== false && item.auctionType !== 'DUTCH' && { label: 'Liciteaza', to: `/demo/pagina-obiect?item=${item.id}&liciteaza=1` }}
+                buy={buyPrice && { label: 'Cumpara', onClick: onBuy }}
+              />
+            </div>
+          )}
           {entries.length === 0 && !offering && (
             <div className="mb-2 flex gap-1.5 overflow-x-auto">
               {STARTERS.map((starter) => (
@@ -306,14 +310,6 @@ function ChatScreen({ item, buyPrice, deal, onAgreed, onBuy, onBack }) {
             }}
             className="flex items-center gap-2"
           >
-            <button
-              type="button"
-              onClick={() => setOffering((open) => !open)}
-              aria-expanded={offering}
-              className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold ring-1 ${offering ? 'bg-indigo-600 text-white ring-indigo-600' : 'bg-white text-indigo-700 ring-indigo-200'}`}
-            >
-              <Icon name="tag" size={18} mono /> Oferta
-            </button>
             <input
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -344,7 +340,7 @@ function ChatScreen({ item, buyPrice, deal, onAgreed, onBuy, onBack }) {
         )}
         {entries.map((entry) =>
           entry.offer ? (
-            <OfferBubble key={entry.id} offer={entry.offer} at={entry.at} show={show} onBuy={onBuy} />
+            <OfferBubble key={entry.id} offer={entry.offer} at={entry.at} show={show} />
           ) : (
             <Bubble key={entry.id} mine={entry.from === 'me'} at={entry.at}>
               {entry.text}
@@ -370,20 +366,16 @@ const STATUS = {
   REJECTED: ['Refuzata', 'bg-white/20 text-white'],
 }
 
-function OfferBubble({ offer, at, show, onBuy }) {
+// an offer is a card in the conversation; once accepted, "Cumpara" at the bottom buys at that price
+function OfferBubble({ offer, at, show }) {
   const [label, tone] = STATUS[offer.status]
   return (
     <div className="flex justify-end">
-      <div className={`w-60 rounded-3xl rounded-br-md p-4 text-white shadow-md ${offer.status === 'REJECTED' ? 'bg-slate-500' : 'bg-gradient-to-br from-indigo-600 to-violet-600'}`}>
+      <div className={`stay-dark w-60 rounded-3xl rounded-br-md p-4 text-white shadow-md ${offer.status === 'REJECTED' ? 'bg-slate-500' : 'bg-gradient-to-br from-indigo-600 to-violet-600'}`}>
         <p className="text-xs text-indigo-100">Oferta ta · {at}</p>
         <p className={`mt-0.5 text-2xl font-extrabold ${offer.status === 'REJECTED' ? 'line-through opacity-80' : ''}`}>{show(offer.ron)}</p>
         {offer.typedIn !== 'RON' && <p className="text-xs text-indigo-100">= {formatPrice(offer.ron)}</p>}
         <span className={`mt-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>{label}</span>
-        {offer.status === 'ACCEPTED' && (
-          <button onClick={onBuy} className="mt-3 w-full rounded-xl bg-white px-3 py-2.5 text-sm font-bold text-indigo-700">
-            Cumpara la {show(offer.ron)}
-          </button>
-        )}
       </div>
     </div>
   )
