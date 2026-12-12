@@ -10,16 +10,16 @@ import {
   IMAGE_TYPES,
   MAX_IMAGES,
   parseDate,
+  timeAgo,
   setMainItemImage,
   uploadItemImage,
 } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { attributeText, findCategory, locateSubcategory, useAttributes, useCategories, useCategoryTree } from '../categories.js'
-import Countdown, { CountdownTiles, useNow } from '../components/Countdown.jsx'
+import { useNow } from '../components/Countdown.jsx'
 import { useWallet } from '../wallet.js'
 import EditItemForm from '../components/EditItemForm.jsx'
 import ItemImage, { photoSrcSet } from '../components/ItemImage.jsx'
-import PriceChart from '../components/PriceChart.jsx'
 import { ItemReviews } from '../components/Reviews.jsx'
 import ChatBox from '../components/ChatBox.jsx'
 import OrderPanel from '../components/OrderPanel.jsx'
@@ -31,21 +31,19 @@ import PriceEstimate from '../components/PriceEstimate.jsx'
 import PricePrediction from '../components/PricePrediction.jsx'
 import FollowButton from '../components/FollowButton.jsx'
 import { deliveryLabel } from '../components/LocationFields.jsx'
-import ReportButton from '../components/ReportButton.jsx'
-import ShareButton from '../components/ShareButton.jsx'
 import BidChainBadge from '../components/BidChainBadge.jsx'
 import { saveReceipt } from '../bidChain.js'
-import CollectionButton from '../components/CollectionButton.jsx'
-import { CategoryIcon, Icon } from '../components/icons.jsx'
+import { Icon } from '../components/icons.jsx'
 import { launchConfetti } from '../confetti.js'
 import { disintegrate } from '../disintegrate.js'
-import { Alert, Badge, Button, Card, EmptyState, Input, Loading } from '../components/ui.jsx'
+import { Alert, Badge, Button, Card, Input, Loading } from '../components/ui.jsx'
 import { isItemChange, LiveBadge, useAuctionEvents } from '../events.jsx'
 import { WatchButton } from '../watchlist.jsx'
+import ActionButtons from '../components/ActionButtons.jsx'
+import { BidList, BottomSheet, Fold, MoreItems, MoreMenu, PriceBlock, SellerRow, TitleTags, titleFacts, usePresence } from '../components/ListingParts.jsx'
 import { useT } from '../i18n.jsx'
 import CampaignEnroll from '../components/CampaignEnroll.jsx'
-import RollingPrice from '../components/RollingPrice.jsx'
-import { BidChip, HeatGlow, UrgencyRing } from '../components/LiveBidPulse.jsx'
+import { BidChip } from '../components/LiveBidPulse.jsx'
 import { themeOf, useDeals } from '../campaigns.js'
 import { burstFrom } from '../confetti.js'
 import { magnetic, shake } from '../motion.js'
@@ -69,6 +67,10 @@ export default function ItemDetail() {
   const definitions = useAttributes((itemPlace?.leaf ?? itemPlace?.group)?.slug)
   const [bids, setBids] = useState([])
   const [error, setError] = useState('')
+  const presence = usePresence(Number(id))
+  // the open sheet: 'details' (mai multe), 'bid', 'buy' or 'offer'
+  const [sheet, setSheet] = useState(null)
+  const closeSheet = useCallback(() => setSheet(null), [])
 
   const load = useCallback(async () => {
     try {
@@ -160,36 +162,30 @@ export default function ItemDetail() {
   const isSeller = item.seller?.id === user?.id
   const category = findCategory(categories, item.category)
   const place = locateSubcategory(tree, item.subcategoryId)
-  const trail = [
-    [`/cauta?cat=${item.category}`, category.label],
-    place && [`/cauta?cat=${item.category}&sub=${place.group.slug}`, place.group.name],
-    place?.leaf && [`/cauta?cat=${item.category}&sub=${place.leaf.slug}`, place.leaf.name],
-  ].filter(Boolean)
   const leadingBid = bids[0]
+  const { kicker, tags } = titleFacts(item, category.label, place)
+  const dutch = item.auctionType === 'DUTCH'
+  const party = !item.active && item.winner && user && (user.id === item.seller?.id || user.id === item.winner.id)
+  // "mai multe": the full description and every detail of the listing
+  const table = [
+    ['Categorie', `${category.label}${place ? ` › ${(place.leaf ?? place.group).name}` : ''}`],
+    ...definitions.filter((d) => item.attributes?.[d.key]).map((d) => [d.label, attributeText(d, item.attributes[d.key])]),
+    ['Livrare', `${item.county ? `jud. ${item.county} · ` : ''}${deliveryLabel(item.delivery)}`],
+    ['Pret de pornire', formatPrice(item.startPrice)],
+    item.buyNowPrice && ['Cumpara acum', formatPrice(item.buyNowPrice)],
+    ['Pret curent', formatPrice(item.currentPrice)],
+    ['Oferte', String(bids.length)],
+    [item.active ? 'Se termina' : 'S-a terminat', formatDate(item.endTime)],
+    item.createdAt && ['Incarcat', formatDate(item.createdAt)],
+    ['Vanzator', item.seller?.username],
+  ].filter((row) => row && row[1])
+  // the bottom bar: a private offer (classic auction without bids), bid, buy now (or the Dutch price)
+  const canOffer = item.active && !dutch && !leadingBid && item.started && (!user || !isSeller)
+  const canBuy = item.active && item.started && (dutch || item.buyNowAvailable)
 
   return (
-    <div>
-      <div className="flex items-center justify-between gap-3">
-        <nav aria-label="Categorii" className="min-w-0 text-sm">
-          <ol className="flex flex-wrap items-center gap-1 font-medium text-slate-600">
-            <li>
-              <Link to="/" className="hover:text-slate-900 hover:underline">
-                Licitatii
-              </Link>
-            </li>
-            {trail.map(([to, text]) => (
-              <li key={to} className="flex items-center gap-1">
-                <span aria-hidden="true">›</span>
-                <Link to={to} className="hover:text-slate-900 hover:underline">
-                  {text}
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </nav>
-        {item.active && <LiveBadge connected={live} />}
-      </div>
-
+    // the owner's layout (2026-12-12): narrower than the page, with room around it
+    <div className="mx-auto max-w-md space-y-7 px-3 pb-40 sm:px-0 sm:pb-0">
       {notice && (
         <div className="fixed inset-x-0 top-20 z-20 flex justify-center px-4">
           <div className="stay-dark flex animate-bounce items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-lg">
@@ -197,234 +193,245 @@ export default function ItemDetail() {
           </div>
         </div>
       )}
+      {warning && <Alert>{warning}</Alert>}
 
-      {warning && (
-        <div className="mt-4">
-          <Alert>{warning}</Alert>
+      {isSeller ? (
+        <Gallery item={item} isSeller onChange={setItem} />
+      ) : (
+        <div className="relative">
+          <PhotoStrip item={item} />
+          <div className="absolute top-3 right-3">
+            <MoreMenu item={item} user={user} chatTo={`/demo/chat-plata?ecran=mesaje&item=${item.id}`} />
+          </div>
+          <div className="absolute right-3 bottom-3">
+            <WatchButton item={item} />
+          </div>
         </div>
       )}
 
-      <div className="mt-4 grid gap-6 lg:grid-cols-3">
-        {/* Detaliile obiectului */}
-        <div className="min-w-0 space-y-6 lg:col-span-2">
-          <Gallery item={item} isSeller={isSeller} onChange={setItem} />
-
-          {editing ? (
-            <EditItemForm
-              item={item}
-              onSaved={(updated) => {
-                setItem(updated)
-                setEditing(false)
-              }}
-              onCancel={() => setEditing(false)}
-            />
-          ) : (
-          <Card>
-            <div className="flex flex-wrap items-center gap-2">
-              <Countdown endTime={item.endTime} active={item.active} startTime={item.startTime} />
-              {isSeller && <Badge tone="indigo">{t('Obiectul tau')}</Badge>}
-              {item.liveShowId && (
-                <Link to={`/live/${item.liveShowId}`} className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-bold text-white shadow-sm hover:bg-red-500">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" /> Licitatie live · lotul {item.showPosition + 1}
-                </Link>
-              )}
-              {/* Editarea e permisa doar pana la prima oferta */}
-              {isSeller && item.active && bids.length === 0 && (
-                <button
-                  type="button"
-                  onClick={() => setEditing(true)}
-                  className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-500"
-                >
-                  <Icon name="pencil" size={18} /> Editeaza
+      {editing ? (
+        <EditItemForm
+          item={item}
+          onSaved={(updated) => {
+            setItem(updated)
+            setEditing(false)
+          }}
+          onCancel={() => setEditing(false)}
+        />
+      ) : (
+        <div>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              {kicker && <p className="mb-1 truncate text-xs font-semibold tracking-wide text-indigo-700 uppercase">{kicker}</p>}
+              <h1 style={{ viewTransitionName: 'vt-title' }} className="text-[17px] leading-snug font-bold break-words text-slate-900">
+                {item.name}
+              </h1>
+            </div>
+            {item.active && <LiveBadge connected={live} />}
+          </div>
+          <TitleTags tags={tags} />
+          <p className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+            {presence.watchers > 0 && (
+              <span className="flex items-center gap-1">
+                <Icon name="heart" size={14} mono />
+                {`${presence.watchers} urmaresc`}
+              </span>
+            )}
+            {item.createdAt && <span>{`Incarcat ${timeAgo(item.createdAt, Date.now())}`}</span>}
+            {item.liveShowId && (
+              <Link to={`/live/${item.liveShowId}`} className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-2.5 py-0.5 font-bold text-white hover:bg-red-500">
+                <span className="h-1.5 w-1.5 rounded-full bg-white" /> Licitatie live · lotul {item.showPosition + 1}
+              </Link>
+            )}
+          </p>
+          {isSeller && (
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <Badge tone="indigo">{t('Obiectul tau')}</Badge>
+              {/* editing is allowed only until the first bid */}
+              {item.active && bids.length === 0 && (
+                <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:text-indigo-600">
+                  <Icon name="pencil" size={16} /> Editeaza
                 </button>
               )}
             </div>
-            <div className="mt-3 flex items-start justify-between gap-4">
-              <h1 style={{ viewTransitionName: 'vt-title' }} className="min-w-0 text-3xl font-bold tracking-tight break-words text-slate-900">
-                {item.name}
-              </h1>
-              <WatchButton item={item} large />
-            </div>
-            <p className="mt-4 whitespace-pre-line text-slate-600">{item.description || 'Fara descriere.'}</p>
-            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-              <CollectionButton item={item} />
-              <ShareButton item={item} />
-              {user && !isSeller && <ReportButton item={item} />}
-            </div>
-
-            <dl className="mt-8 grid grid-cols-2 gap-4 border-t border-slate-100 pt-6 sm:grid-cols-3">
-              <Detail
-                label={t('Vanzator')}
-                value={
-                  <Link
-                    to={`/users/${encodeURIComponent(item.seller?.username)}`}
-                    className="text-indigo-600 hover:text-indigo-500 hover:underline"
-                  >
-                    {item.seller?.username}
-                  </Link>
-                }
-                extra={<SellerBadges username={item.seller?.username} itemId={item.id} />}
-              />
-              <Detail
-                label={t('Categorie')}
-                value={
-                  <span className="inline-flex items-center gap-1.5">
-                    <CategoryIcon category={category} size={18} /> {category.label}
-                    {place && ` › ${(place.leaf ?? place.group).name}`}
-                  </span>
-                }
-              />
-              {definitions
-                .filter((d) => item.attributes?.[d.key])
-                .map((d) => (
-                  <Detail key={d.key} label={d.label} value={attributeText(d, item.attributes[d.key])} />
-                ))}
-              <Detail label="Livrare" value={<span className="flex items-center gap-1.5">{item.county && <><Icon name="pin" size={16} /> jud. {item.county} · </>}{deliveryLabel(item.delivery)}</span>} />
-              <Detail label={t('Pret de pornire')} value={formatPrice(item.startPrice)} />
-              <Detail label={item.active ? 'Se termina' : 'S-a terminat'} value={formatDate(item.endTime)} />
-              {item.buyNowPrice && <Detail label={t('Cumpara acum')} value={formatPrice(item.buyNowPrice)} />}
-            </dl>
-          </Card>
           )}
-
-          {bids.length > 0 && (
-            <Card>
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-slate-900">{t('Evolutia pretului')}</h2>
-                <span className="text-sm font-medium text-emerald-700">
-                  +{formatPrice(Number(item.currentPrice) - Number(item.startPrice))} fata de pornire
-                </span>
-              </div>
-              <div className="mt-4">
-                <PriceChart startPrice={item.startPrice} bids={bids} />
-              </div>
-            </Card>
-          )}
-
-          <PriceEstimate item={item} />
-          <PricePrediction item={item} />
-
-          <Card>
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-slate-900">{t('Istoricul ofertelor')}</h2>
-              <span className="text-sm text-slate-500">{bids.length} oferte</span>
-            </div>
-            <BidChainBadge itemId={item.id} bids={bids} />
-            <div className="mt-4">
-              {bids.length === 0 ? (
-                <EmptyState title={t('Nicio oferta inca')}>{t('Fii primul care liciteaza!')}</EmptyState>
-              ) : (
-                <ul className="divide-y divide-slate-100">
-                  {bids.map((bid, index) => (
-                    <li key={bid.id} className="flex animate-fade-up items-center justify-between gap-3 py-3">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span
-                          className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold ${
-                            index === 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'
-                          }`}
-                        >
-                          {bid.bidder?.username?.[0]?.toUpperCase()}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-slate-900">
-                            {bid.bidder?.username}
-                            {bid.bidder?.id === user?.id && <span className="text-slate-400"> (tu)</span>}
-                            {bid.automatic && (
-                              <span
-                                title="Oferta plasata de licitarea automata"
-                                className="ml-1.5 inline-flex items-center gap-1 rounded bg-indigo-100 px-1.5 py-0.5 align-middle text-[10px] font-semibold text-indigo-700"
-                              >
-                                <Icon name="robot" size={13} /> automat
-                              </span>
-                            )}
-                          </p>
-                          <p className="text-xs text-slate-500">{formatDate(bid.createdAt)}</p>
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2">
-                        {index === 0 && <Badge tone="amber">{item.active ? 'Conduce' : 'Castigatoare'}</Badge>}
-                        <span className="font-semibold whitespace-nowrap text-slate-900">{formatPrice(bid.amount)}</span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </Card>
-
-          {isSeller && <SellerOffers item={item} onSold={load} />}
-          {isSeller && <CampaignEnroll item={item} onChange={load} />}
-          <LiveRoom item={item} user={user} />
-          <Questions item={item} user={user} />
-
-          {!item.active && item.winner && user && (user.id === item.seller?.id || user.id === item.winner.id || user.admin) && (
-            <OrderPanel item={item} user={user} />
-          )}
-
-          {!item.active && item.winner && user && (user.id === item.seller?.id || user.id === item.winner.id) && (
-            <Card>
-              <ChatBox item={item} user={user} />
-            </Card>
-          )}
-
-          {!item.active && item.winner && (
-            <Card>
-              <ItemReviews item={item} user={user} />
-            </Card>
-          )}
-        </div>
-
-        {/* Pretul curent si formularul de licitare */}
-        <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-          <Card className="relative">
-            {item.active && item.auctionType !== 'DUTCH' && <HeatGlow endTime={item.endTime} />}
+          <div className="relative mt-5">
             <BidChip bid={lastBid} previous={priceBefore} />
-            <p className="text-xs font-medium tracking-wide text-slate-400 uppercase">
-              {!item.active ? 'Pret final' : item.auctionType === 'DUTCH' ? 'Pret curent (scade)' : leadingBid ? 'Oferta curenta' : 'Pret de pornire'}
-            </p>
-            {item.active && item.started && item.auctionType === 'DUTCH' ? (
-              <LiveDutchPrice item={item} />
-            ) : (
-              /* key = pretul: la o oferta noua animatia porneste din nou */
-              <div className="mt-1 flex items-center justify-between gap-3">
-                <p className="text-4xl font-bold tracking-tight text-slate-900">
-                  <RollingPrice value={item.currentPrice} />
-                </p>
-                {item.started && <UrgencyRing endTime={item.endTime} active={item.active} />}
-              </div>
+            {extendedAt && (
+              <span
+                key={extendedAt}
+                className="stay-dark pointer-events-none absolute -top-4 right-0 z-10 animate-extend rounded-full bg-amber-500 px-3 py-1 text-xs font-black whitespace-nowrap text-slate-950 shadow-lg"
+              >
+                +2 min · prelungita
+              </span>
             )}
+            <PriceBlock
+              item={item}
+              price={Number(item.currentPrice)}
+              bids={bids}
+              label={!item.active ? 'Pret final' : dutch ? 'Pret curent (scade)' : leadingBid ? 'Oferta curenta' : 'Pret de pornire'}
+              value={item.active && item.started && dutch ? <LiveDutchPrice item={item} /> : null}
+            />
             {leadingBid && (
-              <p className="mt-1 text-sm text-slate-500">
-                de {leadingBid.bidder?.username}
+              <p className="mt-1 text-xs text-slate-500">
+                conduce {leadingBid.bidder?.username}
                 {leadingBid.bidder?.id === user?.id && ' (tu)'}
               </p>
             )}
-            {item.active && (
-              <div className="relative mt-5">
-                {extendedAt && (
-                  <span
-                    key={extendedAt}
-                    className="stay-dark pointer-events-none absolute -top-4 left-1/2 z-10 -translate-x-1/2 animate-extend rounded-full bg-amber-500 px-3 py-1 text-xs font-black whitespace-nowrap text-slate-950 shadow-lg"
-                  >
-                    +2 min · prelungita
-                  </span>
-                )}
-                {!item.started && <p className="mb-2 text-xs font-medium text-indigo-600">{t('Licitatia incepe in')}</p>}
-                <CountdownTiles endTime={item.started ? item.endTime : item.startTime} />
-              </div>
-            )}
-
-            {!item.active && item.winner && (user?.id === item.seller?.id || user?.id === item.winner.id) && (
-              <ContactInfo itemId={item.id} />
-            )}
-
-            <div className="mt-6 border-t border-slate-100 pt-6">
-              <BidPanel item={item} user={user} isSeller={isSeller} leadingBid={leadingBid} onBid={load} />
-              {user && !isSeller && item.active && item.auctionType !== 'DUTCH' && !leadingBid && <BuyerOffer item={item} onSold={load} />}
-            </div>
-          </Card>
+          </div>
         </div>
+      )}
+
+      <section className="rounded-2xl bg-white/80 p-5 ring-1 ring-slate-200">
+        <h2 className="text-[15px] font-medium text-slate-900">Descriere</h2>
+        <p className="mt-1.5 truncate text-sm text-slate-700">{item.description || 'Fara descriere.'}</p>
+        <button onClick={() => setSheet('details')} className="mt-1.5 text-sm font-medium text-emerald-700 hover:underline">
+          mai multe
+        </button>
+      </section>
+
+      {/* after the sale: the order, the contact, the chat and the reviews for the buyer and the seller */}
+      {!item.active && item.winner && user && (party || user.admin) && <OrderPanel item={item} user={user} />}
+      {party && (
+        <Card>
+          <ContactInfo itemId={item.id} />
+          <div className="mt-4">
+            <ChatBox item={item} user={user} />
+          </div>
+        </Card>
+      )}
+      {!item.active && item.winner && (
+        <Card>
+          <ItemReviews item={item} user={user} />
+        </Card>
+      )}
+
+      {isSeller && <SellerOffers item={item} onSold={load} />}
+      {isSeller && <CampaignEnroll item={item} onChange={load} />}
+
+      {/* for whoever is interested: folded until opened, the estimate first */}
+      <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white/80 ring-1 ring-slate-200">
+        <Fold title="Cat valoreaza?">
+          <div className="space-y-4">
+            <PriceEstimate item={item} />
+            <PricePrediction item={item} />
+          </div>
+        </Fold>
+        <Fold title="Oferte si evolutia pretului" hint={`${bids.length}`}>
+          <BidList item={item} bids={bids} user={user}>
+            <BidChainBadge itemId={item.id} bids={bids} />
+          </BidList>
+        </Fold>
+        <Fold title="Intrebari publice">
+          <Questions item={item} user={user} />
+        </Fold>
+        {item.active && (
+          <Fold title="Camera live">
+            <LiveRoom item={item} user={user} />
+          </Fold>
+        )}
       </div>
+
+      <SellerRow
+        item={item}
+        askTo={isSeller ? null : `/demo/chat-plata?ecran=mesaje&item=${item.id}`}
+        extra={<SellerBadges username={item.seller?.username} />}
+      />
+
+      <MoreItems item={item} />
+
+      {sheet === 'details' && (
+        <BottomSheet title="Descriere si detalii" onClose={closeSheet}>
+          <p className="whitespace-pre-line text-[15px] leading-relaxed text-slate-700">{item.description || 'Fara descriere.'}</p>
+          <dl className="mt-6 divide-y divide-slate-100 border-t border-slate-100">
+            {table.map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-6 py-3 text-[15px]">
+                <dt className="shrink-0 text-slate-500">{label}</dt>
+                <dd className="text-right font-semibold text-slate-900">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </BottomSheet>
+      )}
+      {(sheet === 'bid' || sheet === 'buy') && (
+        <BottomSheet title={sheet === 'buy' ? 'Cumpara' : 'Liciteaza'} onClose={closeSheet}>
+          <BidPanel item={item} user={user} isSeller={isSeller} leadingBid={leadingBid} onBid={load} mode={sheet} />
+        </BottomSheet>
+      )}
+      {sheet === 'offer' && (
+        <BottomSheet title="Fa o oferta" onClose={closeSheet}>
+          <BuyerOffer item={item} onSold={load} inline onDone={closeSheet} />
+        </BottomSheet>
+      )}
+
+      {/* always at the bottom while scrolling */}
+      {item.active && !isSeller && (
+        <div className="fixed inset-x-0 bottom-16 z-30 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-4px_16px_rgb(15_23_42/0.06)] sm:static sm:rounded-2xl sm:border sm:shadow-none">
+          <div className="mx-auto max-w-md">
+            <ActionButtons
+              offer={canOffer && (user ? { label: 'Fa o oferta', onClick: () => setSheet('offer') } : { label: 'Fa o oferta', to: '/login' })}
+              bid={!dutch && { label: 'Liciteaza', onClick: () => setSheet('bid') }}
+              buy={canBuy && { label: 'Cumpara', onClick: () => setSheet('buy') }}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// The photos side by side: swipe on phones, arrows from sm up; the first one is the morph target of the card
+function PhotoStrip({ item }) {
+  const urls = item.imageUrls ?? []
+  const strip = useRef(null)
+  const [index, setIndex] = useState(0)
+  if (urls.length === 0)
+    return (
+      <div className="aspect-[4/3] overflow-hidden rounded-3xl bg-slate-100">
+        <ItemImage item={item} full className="h-full w-full object-cover" />
+      </div>
+    )
+  const go = (step) => {
+    const box = strip.current
+    box?.scrollTo({ left: ((index + step + urls.length) % urls.length) * box.clientWidth, behavior: 'smooth' })
+  }
+  return (
+    <div className="relative">
+      <div
+        ref={strip}
+        onScroll={(event) => setIndex(Math.round(event.currentTarget.scrollLeft / event.currentTarget.clientWidth))}
+        className="flex aspect-[4/3] snap-x snap-mandatory overflow-x-auto rounded-3xl bg-slate-100 [scrollbar-width:none]"
+      >
+        {urls.map((url, position) => (
+          <img
+            key={url}
+            {...(position === 0 ? { 'data-main-image': true, style: { viewTransitionName: 'vt-photo' } } : {})}
+            src={url}
+            srcSet={photoSrcSet(url)}
+            sizes="(min-width: 448px) 448px, 100vw"
+            alt={position === 0 ? item.name : `${item.name} - poza ${position + 1}`}
+            loading={position === 0 ? 'eager' : 'lazy'}
+            className="h-full w-full shrink-0 snap-center object-cover"
+          />
+        ))}
+      </div>
+      {urls.length > 1 && (
+        <>
+          <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5" aria-hidden="true">
+            {urls.map((url, position) => (
+              <span key={url} className={`h-1.5 rounded-full bg-white shadow transition-all ${position === index ? 'w-4' : 'w-1.5 opacity-70'}`} />
+            ))}
+          </div>
+          <div className="hidden sm:block">
+            <ArrowButton label="Poza anterioara" className="left-3" onClick={() => go(-1)}>
+              ‹
+            </ArrowButton>
+            <ArrowButton label="Poza urmatoare" className="right-3" onClick={() => go(1)}>
+              ›
+            </ArrowButton>
+          </div>
+        </>
+      )}
     </div>
   )
 }
@@ -623,18 +630,8 @@ function ArrowButton({ label, className, onClick, children }) {
   )
 }
 
-function Detail({ label, value, extra }) {
-  return (
-    <div>
-      <dt className="text-xs font-medium tracking-wide text-slate-400 uppercase">{label}</dt>
-      <dd className="mt-1 text-sm font-semibold text-slate-900">{value}</dd>
-      {extra && <dd className="mt-1.5">{extra}</dd>}
-    </div>
-  )
-}
-
 // The seller's reputation badges, next to their name
-function SellerBadges({ username, itemId }) {
+function SellerBadges({ username }) {
   const [badges, setBadges] = useState([])
   useEffect(() => {
     if (!username) return
@@ -646,18 +643,12 @@ function SellerBadges({ username, itemId }) {
     <span className="flex flex-wrap items-center gap-1.5">
       <Badges badges={badges} compact />
       <FollowButton username={username} compact />
-      {/* Chat with the seller before buying: for now the clickable demo (docs/IDEI.md, section 4) */}
-      <Link
-        to={`/demo/chat-plata?ecran=mesaje&item=${itemId}`}
-        className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm hover:bg-indigo-500"
-      >
-        <Icon name="chat" size={14} mono /> Scrie vanzatorului
-      </Link>
     </span>
   )
 }
 
-export function BidPanel({ item, user, isSeller, leadingBid, onBid }) {
+// mode 'bid' leaves out buy now, 'buy' shows only buy now (the bottom buttons of the item page open one each)
+export function BidPanel({ item, user, isSeller, leadingBid, onBid, mode }) {
   const t = useT()
   const deal = useDeals().get(item.id)
   // Oferta minima vine de la server (pretul curent + pasul minim)
@@ -777,6 +768,8 @@ export function BidPanel({ item, user, isSeller, leadingBid, onBid }) {
       <Alert tone="success">{success}</Alert>
       <Alert>{error}</Alert>
 
+      {mode !== 'buy' && (
+      <>
       <div ref={amountBox}>
         <label className="mb-1.5 block text-sm font-medium text-slate-700" htmlFor="amount">
           Oferta ta (RON)
@@ -832,9 +825,11 @@ export function BidPanel({ item, user, isSeller, leadingBid, onBid }) {
       </Button>
 
       <AutoBidBox item={item} minimum={minimum} onChange={onBid} />
+      </>
+      )}
 
-      {item.buyNowAvailable && (
-        <div className="border-t border-slate-100 pt-4">
+      {mode !== 'bid' && item.buyNowAvailable && (
+        <div className={mode === 'buy' ? '' : 'border-t border-slate-100 pt-4'}>
           {deal && (
             <Link
               to={`/campanii/${deal.slug}`}
@@ -861,9 +856,11 @@ export function BidPanel({ item, user, isSeller, leadingBid, onBid }) {
         </div>
       )}
 
-      <p className="flex items-center justify-center gap-1.5 text-center text-xs text-slate-400">
-        <Icon name="timer" size={15} /> O oferta in ultimele 2 minute prelungeste licitatia cu 2 minute.
-      </p>
+      {mode !== 'buy' && (
+        <p className="flex items-center justify-center gap-1.5 text-center text-xs text-slate-400">
+          <Icon name="timer" size={15} /> O oferta in ultimele 2 minute prelungeste licitatia cu 2 minute.
+        </p>
+      )}
     </form>
   )
 }
@@ -1004,9 +1001,9 @@ function AutoBidBox({ item, minimum, onChange }) {
 function LiveDutchPrice({ item }) {
   const price = dutchPrice(item, useNow())
   return (
-    <p key={price} className="mt-1 origin-left animate-price-flash text-4xl font-bold tracking-tight text-sky-700">
+    <span key={price} className="inline-block origin-left animate-price-flash text-sky-700">
       {formatPrice(price)}
-    </p>
+    </span>
   )
 }
 

@@ -48,7 +48,9 @@ async function reply(offerId, action, counterAmount) {
   return api(`/offers/${offerId}/reply`, { method: 'POST', body: { action, counterAmount } })
 }
 
-export function BuyerOffer({ item, onSold }) {
+// inline: the offer form is shown in place instead of behind a button (the item page's "Fa o oferta" sheet,
+// which onDone closes once the offer is sent or cancelled)
+export function BuyerOffer({ item, onSold, inline = false, onDone }) {
   const { user } = useAuth()
   const { wallet } = useWallet(user)
   const [offers, load] = useOffers(item.id)
@@ -70,7 +72,7 @@ export function BuyerOffer({ item, onSold }) {
   }
 
   return (
-    <div className="mt-4 border-t border-slate-100 pt-4">
+    <div className={inline ? '' : 'mt-4 border-t border-slate-100 pt-4'}>
       {current?.status === 'PENDING' && (
         <div className="rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-200">
           <p className="flex items-center justify-between gap-2 text-sm font-semibold text-amber-900">
@@ -108,7 +110,8 @@ export function BuyerOffer({ item, onSold }) {
         </div>
       )}
 
-      {!current && (
+      {!current && inline && <OfferDialog item={item} wallet={wallet} onClose={onDone} onSent={load} inline />}
+      {!current && !inline && (
         <>
           {last && last.status !== 'ACCEPTED' && (
             <p className="mb-2 flex items-center gap-2 text-xs text-slate-500">
@@ -131,7 +134,7 @@ export function BuyerOffer({ item, onSold }) {
   )
 }
 
-function OfferDialog({ item, wallet, onClose, onSent }) {
+function OfferDialog({ item, wallet, onClose, onSent, inline = false }) {
   const reference = Number(item.buyNowPrice ?? item.startPrice)
   const suggestions = [0.9, 0.8, 0.7].map((share) => Math.max(1, Math.round(reference * share)))
   const [amount, setAmount] = useState(String(suggestions[0]))
@@ -153,9 +156,12 @@ function OfferDialog({ item, wallet, onClose, onSent }) {
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-50 grid animate-fade-in place-items-center bg-black/60 p-4 backdrop-blur-sm" onClick={onClose}>
-      <form onSubmit={send} onClick={(e) => e.stopPropagation()} className="w-full max-w-md animate-fade-up overflow-hidden rounded-3xl bg-white shadow-2xl">
+  const form = (
+      <form
+        onSubmit={send}
+        onClick={(e) => e.stopPropagation()}
+        className={`w-full overflow-hidden rounded-3xl bg-white ${inline ? 'ring-1 ring-slate-200' : 'max-w-md animate-fade-up shadow-2xl'}`}
+      >
         <div className="stay-dark relative overflow-hidden bg-gradient-to-br from-violet-600 via-indigo-600 to-fuchsia-600 px-6 py-5 text-white">
           <div aria-hidden="true" className="absolute -top-10 -right-6 h-32 w-32 rounded-full bg-white/15 blur-2xl" />
           <p className="flex items-center gap-2 text-xs font-semibold tracking-widest text-white/80 uppercase">
@@ -203,6 +209,11 @@ function OfferDialog({ item, wallet, onClose, onSent }) {
           </div>
         </div>
       </form>
+  )
+  if (inline) return form
+  return (
+    <div className="fixed inset-0 z-50 grid animate-fade-in place-items-center bg-black/60 p-4 backdrop-blur-sm" onClick={onClose}>
+      {form}
     </div>
   )
 }

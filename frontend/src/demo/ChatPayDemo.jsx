@@ -9,7 +9,7 @@ import { Icon } from '../components/icons.jsx'
 import ItemImage from '../components/ItemImage.jsx'
 import { launchConfetti } from '../confetti.js'
 import { dealFor, saveDeal } from './demoDeals.js'
-import ActionButtons from './ActionButtons.jsx'
+import ActionButtons from '../components/ActionButtons.jsx'
 
 // Buyer-seller chat with price offers, "Cumpara" checkout and the order with the seller's balance (docs/IDEI.md, sections
 // 1 and 4). Built like a phone app (owner, 2026-12-11): every screen fills the phone with its own top bar and the main

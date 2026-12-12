@@ -7,7 +7,8 @@ import { Icon } from './icons.jsx'
 
 // Pages that show listings (prices in RON): the home page, search, an item, profiles, campaigns, collections, the
 // personal feed, compare and the market statistics
-const LISTING_PAGES = [/^\/$/, /^\/cauta/, /^\/items\//, /^\/users\//, /^\/campanii/, /^\/colectii\//, /^\/pentru-tine/, /^\/compara/, /^\/piata/]
+// not on an item page: its price has its own RON/EUR switch and the button would cover the bottom bar
+const LISTING_PAGES = [/^\/$/, /^\/cauta/, /^\/users\//, /^\/campanii/, /^\/colectii\//, /^\/pentru-tine/, /^\/compara/, /^\/piata/]
 
 // "Curs valutar": a floating button in the bottom-right corner (like Feedback on the left) on every page with
 // listings. A tap slides a small box out to its left with the converter (owner's request, 2026-12-04: no big
