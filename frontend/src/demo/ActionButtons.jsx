@@ -15,7 +15,7 @@ export default function ActionButtons({ offer, bid, buy }) {
 }
 
 function Action({ label, to, onClick, className }) {
-  const style = `flex min-h-11 flex-1 items-center justify-center rounded-full px-2 text-center text-sm font-semibold whitespace-nowrap shadow-sm ${className}`
+  const style = `flex min-h-10 flex-1 items-center justify-center rounded-full px-2 text-center text-[13px] font-medium whitespace-nowrap shadow-sm ${className}`
   return to ? (
     <Link to={to} className={style}>
       {label}
