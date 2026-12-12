@@ -238,7 +238,7 @@ npm run dev                                   # UI on http://localhost:5173
 ```
 
 Sign up in the UI, then add your username to `app.admin-usernames` in `local.properties` to open the admin panel,
-where "Genereaza date demo" fills the site with demo items and "Catalog mare" adds 1000 more.
+where "Genereaza date demo" fills the site with demo items and "Catalog mare" adds 2000 more, 50 at a time.
 
 | Task | Command |
 |---|---|

@@ -449,8 +449,8 @@ function EmailPanel() {
   )
 }
 
-const BULK_TOTAL = 1000
-const BULK_BATCH = 100
+const BULK_TOTAL = 2000
+const BULK_BATCH = 50
 
 // Date demo pentru prezentari: umple site-ul cu obiecte, poze si oferte realiste (si le sterge la loc)
 function DemoDataPanel({ onChange }) {
@@ -486,10 +486,13 @@ function DemoDataPanel({ onChange }) {
         return
       }
       if (bulk) {
-        // 1000 listings in batches of 100 (one big transaction ran the free hosting out of memory)
+        // 2000 listings, 50 at a time so they appear gradually (one big transaction ran the free hosting out of
+        // memory, owner 2026-12-12: "a few at a time until 2000"); a batch that
+        // fails (a restart, a slow moment) is tried once more before giving up, so a long run isn't lost to one blip
         let added = 0
+        const batch = () => api(`/admin/demo-data/bulk?count=${BULK_BATCH}`, { method })
         while (added < BULK_TOTAL) {
-          const step = await api(`/admin/demo-data/bulk?count=${BULK_BATCH}`, { method })
+          const step = await batch().catch(() => new Promise((resolve) => setTimeout(resolve, 3000)).then(batch))
           if (!step.items) break
           added += step.items
           setExists(true)
@@ -524,7 +527,7 @@ function DemoDataPanel({ onChange }) {
           olandeze si programate, cateva vanzari, reduceri de sezon, licitatii live, intrebari si comentarii. Si contul tau
           primeste activitate: obiecte puse la vanzare, licitatii conduse si pierdute, comenzi in fiecare etapa, chat,
           urmariri, o colectie si notificari (la stergere dispar si ele, iar banii iti revin). Utilizatorii au numele
-          „demo_...” si nu se poate intra in contul lor. „Catalog mare” adauga 1000 de produse (pentru cautare si recomandari), cu
+          „demo_...” si nu se poate intra in contul lor. „Catalog mare” adauga 2000 de produse din toate categoriile, cate 50 pe rand (pentru cautare si recomandari; dureaza cateva minute), cu
           poze comune ca sa nu umple baza de date.
         </p>
         {result && <p className="mt-1 text-sm font-medium text-emerald-700">{result}</p>}
@@ -532,7 +535,7 @@ function DemoDataPanel({ onChange }) {
       </div>
       <div className="flex shrink-0 flex-wrap gap-2">
         <Button variant="secondary" loading={busy} onClick={() => run('POST', true)}>
-          Catalog mare: +1000 produse
+          Catalog mare: +2000 produse
         </Button>
         {exists ? (
           <Button variant="secondary" loading={busy} onClick={() => run('DELETE')}>
