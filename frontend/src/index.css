@@ -533,3 +533,13 @@ html.lite .rolling-digit > span { transition: none; }
 /* Without the blur the see-through sticky header (and the footer) would show the page through them: solid instead */
 html.lite:not(.dark) header.sticky, html.lite:not(.dark) footer { background-color: #fff; }
 html.lite.dark header.sticky, html.lite.dark footer { background-color: var(--orig-slate-900); }
+
+/* Phone app shell: below 640 px the Layout's .page-scroll box scrolls, not the document. When the document
+   scrolls, phone browsers slide their address bar / bottom toolbar in and out and the fixed bottom bar moves with
+   them; with the document still, the toolbars stay and so does the bar. Scroll effects read the position
+   through src/pageScroll.js. :has() so the pages outside Layout (login, register) scroll normally. */
+@media (max-width: 639.98px) {
+  html:has(.page-scroll),
+  html:has(.page-scroll) body { height: 100%; overflow: hidden; }
+  .page-scroll { height: 100dvh; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; }
+}

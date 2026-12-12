@@ -4,6 +4,7 @@ import { SplitText, useSeen } from '../reveal.jsx'
 import CountUp from './CountUp.jsx'
 import { Icon } from './icons.jsx'
 import { reducedMotion } from '../perf.js'
+import { onPageScroll } from '../pageScroll.js'
 
 const STEPS = [
   ['search', 'Gasesti ceva care iti place', 'Cauti, filtrezi pe judete si categorii sau lasi feed-ul „Pentru tine” sa aleaga.'],
@@ -48,9 +49,9 @@ export default function HowItWorks() {
       if (!frame) frame = requestAnimationFrame(update)
     }
     update()
-    window.addEventListener('scroll', onScroll, { passive: true })
+    const stopScroll = onPageScroll(onScroll)
     return () => {
-      window.removeEventListener('scroll', onScroll)
+      stopScroll()
       cancelAnimationFrame(frame)
     }
   }, [])

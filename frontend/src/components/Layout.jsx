@@ -74,7 +74,8 @@ export default function Layout() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    // page-scroll: on phones this box scrolls instead of the document (see src/pageScroll.js)
+    <div className="page-scroll flex min-h-screen flex-col">
       {/* First thing for keyboard users: jump over the header */}
       <a
         href="#continut"

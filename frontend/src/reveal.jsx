@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { reducedMotion } from './perf.js'
+import { onPageScroll, scrollMax, scrollTop } from './pageScroll.js'
 
 // Scroll storytelling. Any element with the attribute data-reveal fades and slides in the first time it scrolls into
 // view (class "revealed"); an optional style --reveal-delay staggers groups. One IntersectionObserver for the whole
@@ -109,9 +110,9 @@ export function ScrollProgress() {
     let frame = 0
     const update = () => {
       frame = 0
-      const max = document.documentElement.scrollHeight - window.innerHeight
+      const max = scrollMax()
       if (bar.current) {
-        bar.current.style.transform = `scaleX(${max > 0 ? Math.min(1, window.scrollY / max) : 0})`
+        bar.current.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollTop() / max) : 0})`
         bar.current.style.opacity = max > 200 ? '1' : '0'
       }
     }
@@ -120,10 +121,10 @@ export function ScrollProgress() {
     }
     // first measure in the next frame, not while React is still mounting (reading scrollHeight forces a layout)
     onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
+    const stopScroll = onPageScroll(onScroll)
     window.addEventListener('resize', onScroll)
     return () => {
-      window.removeEventListener('scroll', onScroll)
+      stopScroll()
       window.removeEventListener('resize', onScroll)
       cancelAnimationFrame(frame)
     }

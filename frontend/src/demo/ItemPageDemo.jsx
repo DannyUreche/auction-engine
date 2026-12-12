@@ -19,6 +19,7 @@ import { Loading } from '../components/ui.jsx'
 import { isItemChange, useAuctionEvents } from '../events.jsx'
 import { WatchButton } from '../watchlist.jsx'
 import { BidPanel } from '../pages/ItemDetail.jsx'
+import { scrollPageTo } from '../pageScroll.js'
 
 const VARIANTS = [
   ['5', 'Varianta ta'],
@@ -44,7 +45,7 @@ export default function ItemPageDemo() {
   }, [itemId])
   // another listing picked from the lists at the bottom: start at the top
   useEffect(() => {
-    window.scrollTo(0, 0) // newer browsers return a Promise here, which an effect must not return
+    scrollPageTo(0) // a block body: an effect must not return anything
   }, [itemId])
 
   if (!data.item) return <Loading />

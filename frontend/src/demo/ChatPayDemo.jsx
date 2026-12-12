@@ -10,6 +10,7 @@ import ItemImage from '../components/ItemImage.jsx'
 import { launchConfetti } from '../confetti.js'
 import { dealFor, saveDeal } from './demoDeals.js'
 import ActionButtons from '../components/ActionButtons.jsx'
+import { scrollPageTo } from '../pageScroll.js'
 
 // Buyer-seller chat with price offers, "Cumpara" checkout and the order with the seller's balance (docs/IDEI.md, sections
 // 1 and 4). Built like a phone app (owner, 2026-12-11): every screen fills the phone with its own top bar and the main
@@ -56,7 +57,7 @@ export default function ChatPayDemo() {
   // a new screen is a new history entry, so the phone's back button goes back one screen
   const go = (id) => {
     setParams((p) => (p.set('ecran', id), p))
-    window.scrollTo({ top: 0 })
+    scrollPageTo(0)
   }
   const back = (fallback) => (window.history.state?.idx > 0 ? navigate(-1) : navigate(fallback))
 
@@ -118,18 +119,18 @@ function Shell(props) {
   const phone = usePhone()
   useEffect(() => {
     if (!phone) return
-    const overflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = overflow
-    }
+    // on phones the page scrolls inside .page-scroll (src/pageScroll.js), so lock that box as well as the body
+    const boxes = [document.body, document.querySelector('.page-scroll')].filter(Boolean)
+    const before = boxes.map((box) => box.style.overflow)
+    boxes.forEach((box) => (box.style.overflow = 'hidden'))
+    return () => boxes.forEach((box, i) => (box.style.overflow = before[i]))
   }, [phone])
   return phone ? createPortal(<ShellBody {...props} />, document.body) : <ShellBody {...props} />
 }
 
 function ShellBody({ onBack, title, subtitle, image, action, children, bottom }) {
   return (
-    <div className="fixed inset-0 z-[70] flex flex-col bg-slate-50 sm:relative sm:inset-auto sm:z-auto sm:mx-auto sm:h-[80vh] sm:max-w-2xl sm:overflow-hidden sm:rounded-3xl sm:bg-white/80 sm:shadow-xl sm:ring-1 sm:ring-slate-200">
+    <div className="fixed inset-0 z-[70] flex flex-col bg-slate-50 sm:relative sm:inset-auto sm:z-auto sm:mx-auto sm:h-[80vh] sm:max-w-2xl sm:overflow-hidden sm:rounded-3xl sm:bg-slate-50 sm:shadow-xl sm:ring-1 sm:ring-slate-200">
       <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-2 pt-[env(safe-area-inset-top)] sm:bg-transparent">
         <button onClick={onBack} aria-label="Inapoi" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-2xl text-slate-700 hover:bg-slate-100">
           ‹

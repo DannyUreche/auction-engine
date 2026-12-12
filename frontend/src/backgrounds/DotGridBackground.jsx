@@ -3,6 +3,7 @@ import { useIsDark } from '../useIsDark.js'
 import { useAuctionEvents } from '../events.jsx'
 import { isLite, prefersReducedMotion, useLite } from '../perf.js'
 import { createDotGrid } from './dotGridEngine.js'
+import { onPageScroll, scrollTop } from '../pageScroll.js'
 
 // "Magnetic grid" background: a regular grid of small dots. Near the cursor the dots are pushed away
 // (like iron filings around a magnet), light up in the site gradient and join into a little constellation of
@@ -47,7 +48,7 @@ export default function DotGridBackground() {
       small: window.innerWidth < 640,
       reduceMotion,
       dark: darkRef.current,
-      scrollY: window.scrollY,
+      scrollY: scrollTop(),
     }
     const makeCanvas = () => {
       const canvas = document.createElement('canvas')
@@ -90,13 +91,14 @@ export default function DotGridBackground() {
     const onMove = (event) => grid()?.pointer(event.clientX, event.clientY)
     const onLeave = () => grid()?.leave()
     const onDown = (event) => grid()?.wave(event.clientX, event.clientY, 1.2)
-    const onScroll = () => grid()?.scroll(window.scrollY)
+    const onScroll = () => grid()?.scroll(scrollTop())
     const onResize = () => grid()?.resize(window.innerWidth, window.innerHeight)
     // Reduced motion (or economy mode without a worker): no cursor lens, waves or parallax, just the still grid
+    let stopScroll = () => {}
     if (!reduceMotion) {
       window.addEventListener('pointermove', onMove, { passive: true })
       window.addEventListener('pointerdown', onDown, { passive: true })
-      window.addEventListener('scroll', onScroll, { passive: true })
+      stopScroll = onPageScroll(onScroll)
       document.addEventListener('mouseleave', onLeave)
     }
     window.addEventListener('resize', onResize)
@@ -106,7 +108,7 @@ export default function DotGridBackground() {
       gridRef.current = null
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerdown', onDown)
-      window.removeEventListener('scroll', onScroll)
+      stopScroll()
       window.removeEventListener('resize', onResize)
       document.removeEventListener('mouseleave', onLeave)
       canvas.remove()
