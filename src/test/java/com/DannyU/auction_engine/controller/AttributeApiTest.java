@@ -70,9 +70,9 @@ class AttributeApiTest {
     @Test
     void sellerValuesAreCheckedAndStoredTheWayTheListWritesThem() throws Exception {
         String phone = create("{\"name\": \"Telefon " + word + "\", \"startPrice\": 100, \"category\": \"TELEFOANE_GADGETURI\", \"subcategoryId\": "
-                + id("telefoane-mobile-smartphone-uri") + ", \"attributes\": {\"memorie\": \"128 gb\", \"stare\": \"ca nou\", \"culoare\": \"\"}}");
+                + id("telefoane-mobile-smartphone-uri") + ", \"attributes\": {\"memorie\": \"128 gb\", \"stare\": \"foarte buna\", \"culoare\": \"\"}}");
         assertJson(phone, "$.attributes.memorie", "128 GB");
-        assertJson(phone, "$.attributes.stare", "Ca nou");
+        assertJson(phone, "$.attributes.stare", "Foarte buna");
         assertJson(phone, "$.attributes.culoare", null);
 
         refused("{\"name\": \"A " + word + "\", \"startPrice\": 100, \"category\": \"TELEFOANE_GADGETURI\", \"subcategoryId\": "
@@ -90,7 +90,7 @@ class AttributeApiTest {
         assertJson(phone, "$.attributes.marca", "Apple");
         assertJson(phone, "$.attributes.memorie", "256 GB");
         assertJson(phone, "$.attributes.culoare", "Negru");
-        assertJson(phone, "$.attributes.stare", "Folosit");
+        assertJson(phone, "$.attributes.stare", "Buna");
 
         String car = create("{\"name\": \"Dacia Logan 2015 1.5 dCi " + word + "\", \"description\": \"180.000 km, ca noua\", \"startPrice\": 100, "
                 + "\"category\": \"TRANSPORT\", \"subcategoryId\": " + id("autoturisme") + "}");
@@ -98,7 +98,7 @@ class AttributeApiTest {
         assertJson(car, "$.attributes.an", "2015");
         assertJson(car, "$.attributes.rulaj", "180000");
         assertJson(car, "$.attributes.combustibil", "Motorina");
-        assertJson(car, "$.attributes.stare", "Ca nou");
+        assertJson(car, "$.attributes.stare", "Foarte buna");
     }
 
     @Test

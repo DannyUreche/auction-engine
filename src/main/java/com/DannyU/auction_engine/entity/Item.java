@@ -91,6 +91,11 @@ public class Item {
     @Column(name = "buy_now_price")
     private BigDecimal buyNowPrice;
 
+    // When the listing was put up (V60; null for listings from before it was recorded)
+    @org.hibernate.annotations.CreationTimestamp
+    @Column(name = "created_at", updatable = false)
+    private LocalDateTime createdAt;
+
     // Scheduled auction: bidding opens at startTime (null = open since creation)
     @Column(name = "start_time")
     private LocalDateTime startTime;
@@ -167,7 +172,7 @@ public class Item {
         return imageFilenames.isEmpty() ? null : "/api/images/" + imageFilenames.getFirst();
     }
 
-    // {"memorie": "128 GB", "stare": "Ca nou"}, in the order they were saved
+    // {"memorie": "128 GB", "stare": "Foarte buna"}, in the order they were saved
     public java.util.Map<String, String> getAttributes() {
         java.util.Map<String, String> map = new java.util.LinkedHashMap<>();
         attributeValues.forEach(attribute -> map.put(attribute.getAttrKey(), attribute.getValue()));

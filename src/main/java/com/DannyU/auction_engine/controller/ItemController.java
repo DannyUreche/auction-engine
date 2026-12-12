@@ -442,7 +442,7 @@ public class ItemController {
         private Integer subcategoryId;
 
         // Optional characteristics {key: value} from GET /api/categories/attributes; missing = guessed from the text
-        @io.swagger.v3.oas.annotations.media.Schema(example = "{\"memorie\": \"128 GB\", \"stare\": \"Ca nou\"}")
+        @io.swagger.v3.oas.annotations.media.Schema(example = "{\"memorie\": \"128 GB\", \"stare\": \"Foarte buna\"}")
         private java.util.Map<String, String> attributes;
 
         // Optional: cine plateste acest pret castiga imediat
