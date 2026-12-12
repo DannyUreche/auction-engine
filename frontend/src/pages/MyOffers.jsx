@@ -116,7 +116,7 @@ function OfferRow({ item, mine, deal }) {
             className="flex flex-col items-center justify-center rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-3 py-1.5 text-white shadow-md"
           >
             <span className="text-sm font-semibold">Cumpara</span>
-            <span className="text-xs text-indigo-100">{formatPrice(buyPrice)}</span>
+            <span className="text-xs font-medium text-white">{formatPrice(buyPrice)}</span>
           </Link>
         )}
       </div>
