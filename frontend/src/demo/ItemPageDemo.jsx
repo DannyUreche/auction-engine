@@ -324,7 +324,7 @@ function Fold({ title, hint, open: initial = false, children }) {
   return (
     <section>
       <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3.5 text-left">
-        <span className="flex-1 font-semibold text-slate-900">{title}</span>
+        <span className="flex-1 text-[17px] font-medium text-slate-900">{title}</span>
         {hint && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{hint}</span>}
         <span className={`text-slate-400 transition ${open ? 'rotate-180' : ''}`}>▾</span>
       </button>
@@ -508,7 +508,7 @@ function Showcase({ item, bids, user, load, details }) {
       </div>
 
       <div>
-        <h1 className="text-[17px] leading-snug font-semibold text-slate-900">{item.name}</h1>
+        <h1 className="text-[17px] leading-snug font-bold text-slate-900">{item.name}</h1>
         {facts.length > 0 && (
           <p className="mt-2 truncate text-sm text-slate-600">
             {facts.map((fact, index) => (
@@ -525,7 +525,7 @@ function Showcase({ item, bids, user, load, details }) {
       </div>
 
       <section className="rounded-2xl bg-white/80 p-5 ring-1 ring-slate-200">
-        <h2 className="text-base font-semibold text-slate-900">Descriere</h2>
+        <h2 className="text-[17px] font-medium text-slate-900">Descriere</h2>
         <p className="mt-2 truncate text-[15px] text-slate-700">{item.description || 'Fara descriere.'}</p>
         <button onClick={() => setFull(true)} className="mt-2 text-[15px] font-semibold text-emerald-700 hover:underline">
           mai multe
@@ -619,7 +619,7 @@ function SellerRow({ item }) {
   return (
     <div className="flex items-center gap-4 rounded-2xl bg-white/80 p-4 ring-1 ring-slate-200">
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-indigo-100 font-bold text-indigo-700">{name[0]?.toUpperCase()}</span>
-      <Link to={`/users/${encodeURIComponent(name)}`} className="min-w-0 flex-1 truncate font-semibold text-slate-900 hover:underline">
+      <Link to={`/users/${encodeURIComponent(name)}`} className="min-w-0 flex-1 truncate text-[17px] font-medium text-slate-900 hover:underline">
         {name}
       </Link>
       <Link
