@@ -20,6 +20,7 @@ import { useNow } from '../components/Countdown.jsx'
 import { useWallet } from '../wallet.js'
 import EditItemForm from '../components/EditItemForm.jsx'
 import ItemImage, { photoSrcSet } from '../components/ItemImage.jsx'
+import PhotoViewer from '../components/PhotoViewer.jsx'
 import { ItemReviews } from '../components/Reviews.jsx'
 import ChatBox from '../components/ChatBox.jsx'
 import OrderPanel from '../components/OrderPanel.jsx'
@@ -384,6 +385,7 @@ function PhotoStrip({ item }) {
   const urls = item.imageUrls ?? []
   const strip = useRef(null)
   const [index, setIndex] = useState(0)
+  const [viewer, setViewer] = useState(null) // the photo opened big, or null
   if (urls.length === 0)
     return (
       <div className="aspect-[4/3] overflow-hidden rounded-3xl bg-slate-100">
@@ -410,10 +412,23 @@ function PhotoStrip({ item }) {
             sizes="(min-width: 448px) 448px, 100vw"
             alt={position === 0 ? item.name : `${item.name} - poza ${position + 1}`}
             loading={position === 0 ? 'eager' : 'lazy'}
-            className="h-full w-full shrink-0 snap-center object-cover"
+            onClick={() => setViewer(position)}
+            className="h-full w-full shrink-0 snap-center cursor-zoom-in object-cover"
           />
         ))}
       </div>
+      {/* a tap on a photo opens it big; the button is for keyboards and screen readers */}
+      <button
+        type="button"
+        onClick={() => setViewer(index)}
+        aria-label="Vezi pozele mari"
+        className="absolute bottom-3 left-3 grid h-9 w-9 place-items-center rounded-full bg-black/45 text-white ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/60"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+        </svg>
+      </button>
+      {viewer != null && <PhotoViewer urls={urls} name={item.name} start={viewer} onClose={() => setViewer(null)} />}
       {urls.length > 1 && (
         <>
           <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5" aria-hidden="true">
