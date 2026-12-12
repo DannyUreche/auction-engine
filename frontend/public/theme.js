@@ -1,9 +1,9 @@
 // Applies the theme before the page appears (otherwise dark mode would flash white while loading).
-// A saved choice wins; otherwise we follow the system setting. A separate file (not inline) so the
-// Content-Security-Policy can forbid inline scripts.
+// A saved choice wins; otherwise the site starts in night mode (owner's choice, 2026-12-12). A separate file
+// (not inline) so the Content-Security-Policy can forbid inline scripts.
 try {
   var saved = localStorage.getItem('theme')
-  var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+  var dark = saved !== 'light'
   if (dark) document.documentElement.classList.add('dark')
 } catch (e) {}
 
