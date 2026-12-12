@@ -24,12 +24,13 @@ export function BottomSheet({ title, onClose, children }) {
     return () => document.removeEventListener('keydown', escape)
   }, [onClose])
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
+    // phones: a sheet from the bottom; computers: a box on the right side of the screen (owner, 2026-12-12)
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 sm:items-stretch sm:justify-end sm:p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-label={title}
         onClick={(event) => event.stopPropagation()}
-        className="flex max-h-[85vh] w-full max-w-lg animate-slide-in flex-col rounded-t-3xl bg-white sm:rounded-3xl"
+        className="flex max-h-[85vh] w-full max-w-lg animate-slide-in flex-col rounded-t-3xl bg-white sm:max-h-none sm:max-w-md sm:rounded-3xl sm:shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
           <p className="font-semibold text-slate-900">{title}</p>
@@ -229,11 +230,11 @@ export function MoreItems({ item, linkTo = (other) => `/items/${other.id}` }) {
   const [lists, setLists] = useState([null, null])
   useEffect(() => {
     let alive = true
-    const others = (items) => (items ?? []).filter((other) => other.id !== item.id).slice(0, 6)
+    const others = (items) => (items ?? []).filter((other) => other.id !== item.id).slice(0, 10)
     api(`/users/${encodeURIComponent(item.seller?.username)}/profile`, { auth: false })
       .then((profile) => alive && setLists((current) => [others(profile.activeItems), current[1]]))
       .catch(() => alive && setLists((current) => [[], current[1]]))
-    api(`/items/search?cat=${item.category}&size=7${slug ? `&sub=${slug}` : ''}`, { auth: false })
+    api(`/items/search?cat=${item.category}&size=11${slug ? `&sub=${slug}` : ''}`, { auth: false })
       .then((page) => alive && setLists((current) => [current[0], others(page.items)]))
       .catch(() => alive && setLists((current) => [current[0], []]))
     return () => {
@@ -242,7 +243,9 @@ export function MoreItems({ item, linkTo = (other) => `/items/${other.id}` }) {
   }, [item.id, item.category, slug, item.seller?.username])
   const shown = lists[tab]
   return (
-    <section className="rounded-2xl bg-white/80 ring-1 ring-slate-200">
+    // wider than the narrow listing column on computers: 5 per row there (owner, 2026-12-12); 2 on phones, 3 on
+    // small tablets; the 10 entries fill two rows of 5 (phones and tablets show the first 6)
+    <section className="relative rounded-2xl bg-white/80 ring-1 ring-slate-200 md:left-1/2 md:w-[min(64rem,calc(100vw-3rem))] md:-translate-x-1/2">
       <div role="tablist" className="flex border-b border-slate-200">
         {['Articolele vanzatorului', 'Articole similare'].map((name, index) => (
           <button
@@ -262,9 +265,9 @@ export function MoreItems({ item, linkTo = (other) => `/items/${other.id}` }) {
         ) : shown.length === 0 ? (
           <p className="p-4 text-center text-sm text-slate-500">Nimic de aratat aici inca.</p>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {shown.map((other) => (
-              <Link key={other.id} to={linkTo(other)} className="min-w-0">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {shown.map((other, index) => (
+              <Link key={other.id} to={linkTo(other)} className={`min-w-0 ${index >= 8 ? 'hidden lg:block' : index >= 6 ? 'hidden md:block' : ''}`}>
                 <div className="aspect-square overflow-hidden rounded-xl bg-slate-100">
                   <ItemImage item={other} className="h-full w-full object-cover" sizes="200px" />
                 </div>
