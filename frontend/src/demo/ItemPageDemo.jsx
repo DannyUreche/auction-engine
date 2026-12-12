@@ -4,7 +4,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useSearchParams } from 'react-router'
-import { api, formatDate, formatPrice } from '../api.js'
+import { api, formatDate, formatPrice, timeAgo } from '../api.js'
+import { convert, formatAmount, useFx } from '../fx.js'
+import { dealFor } from './demoDeals.js'
 import { useAuth } from '../auth.jsx'
 import { attributeText, findCategory, locateSubcategory, useAttributes, useCategories, useCategoryTree } from '../categories.js'
 import Countdown from '../components/Countdown.jsx'
@@ -24,6 +26,7 @@ import { WatchButton } from '../watchlist.jsx'
 import { BidPanel } from '../pages/ItemDetail.jsx'
 
 const VARIANTS = [
+  ['5', 'Varianta ta'],
   ['1', 'Acordeon'],
   ['2', 'File'],
   ['3', 'Fisa de jos'],
@@ -32,21 +35,26 @@ const VARIANTS = [
 
 export default function ItemPageDemo() {
   const [params, setParams] = useSearchParams()
-  const variant = VARIANTS.some(([key]) => key === params.get('v')) ? params.get('v') : '1'
-  const [itemId, setItemId] = useState(params.get('item'))
+  const variant = VARIANTS.some(([key]) => key === params.get('v')) ? params.get('v') : '5'
+  const [fallback, setFallback] = useState(null)
+  const itemId = params.get('item') || fallback
   const data = useListing(itemId)
 
-  // no listing given: the busiest open auction with a photo
+  // no listing given: the auction ending soonest that has a photo
   useEffect(() => {
     if (itemId) return
     api('/items/search?size=12&sort=ending', { auth: false })
-      .then((page) => setItemId(String((page.items.find((item) => item.imageUrl) ?? page.items[0])?.id ?? '')))
+      .then((page) => setFallback(String((page.items.find((item) => item.imageUrl) ?? page.items[0])?.id ?? '')))
       .catch(() => {})
+  }, [itemId])
+  // another listing picked from the lists at the bottom: start at the top
+  useEffect(() => {
+    window.scrollTo(0, 0) // newer browsers return a Promise here, which an effect must not return
   }, [itemId])
 
   if (!data.item) return <Loading />
   const pick = (key) => setParams({ item: String(data.item.id), v: key }, { replace: true })
-  const View = { 1: Accordion, 2: Tabs, 3: Sheet, 4: Minimal }[variant]
+  const View = { 1: Accordion, 2: Tabs, 3: Sheet, 4: Minimal, 5: Showcase }[variant]
   return (
     <div className="mx-auto max-w-2xl">
       <div role="tablist" aria-label="Varianta paginii" className="mb-4 flex gap-1 overflow-x-auto rounded-full bg-white/80 p-1 ring-1 ring-slate-200">
@@ -456,5 +464,238 @@ function Minimal({ item, bids, user, load, details }) {
       )}
       <ActionBar item={item} bids={bids} user={user} load={load} />
     </div>
+  )
+}
+
+/* ---------- 5. The owner's layout (2026-12-12) ---------- */
+
+// what the buyer pays on top of the price: buyer protection, the same 2 RON + 5% as the checkout demo
+const withFees = (price) => Math.round((price + 2 + price * 0.05) * 100) / 100
+
+function Showcase({ item, bids, user, load, details }) {
+  const [full, setFull] = useState(false)
+  const [bidding, setBidding] = useState(false)
+  const attributes = item.attributes ?? {}
+  const price = Number(item.currentPrice)
+  const deal = dealFor(item.id)
+  const buyPrice = deal ?? (item.buyNowAvailable ? Number(item.buyNowPrice) : null)
+  // the important facts on one small line: size, condition, when it was put up
+  const facts = [attributes.marime, attributes.stare, item.createdAt && `Incarcat ${timeAgo(item.createdAt, Date.now())}`].filter(Boolean)
+  const table = [
+    ['Categorie', details[0]?.[1]],
+    ['Marca', attributes.marca],
+    ['Marime', attributes.marime],
+    ['Stare', attributes.stare],
+    ['Culoare', attributes.culoare],
+    ['Incarcat', item.createdAt && formatDate(item.createdAt)],
+  ].filter(([, value]) => value)
+  return (
+    <div className="space-y-5 pb-36 sm:pb-0">
+      <div className="relative">
+        <Photo item={item} tall />
+        <div className="absolute top-3 right-3">
+          <MoreMenu item={item} user={user} />
+        </div>
+        <div className="absolute right-3 bottom-3">
+          <WatchButton item={item} />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <h1 className="text-xl leading-snug font-bold text-slate-900">{item.name}</h1>
+        {facts.length > 0 && (
+          <p className="truncate text-xs text-slate-500">
+            {facts.map((fact, index) => (
+              <span key={fact}>
+                {index > 0 && ' · '}
+                <span>{fact}</span>
+              </span>
+            ))}
+          </p>
+        )}
+        <ShowcasePrice item={item} price={price} bids={bids} onBid={() => setBidding(true)} />
+      </div>
+
+      <section className="rounded-2xl bg-white/80 p-4 ring-1 ring-slate-200">
+        <h2 className="text-sm font-semibold text-slate-900">Descriere</h2>
+        <p className="mt-1 truncate text-sm text-slate-700">{item.description || 'Fara descriere.'}</p>
+        <button onClick={() => setFull(true)} className="mt-1 text-sm font-semibold text-emerald-700 hover:underline">
+          mai multe
+        </button>
+      </section>
+
+      {/* for whoever is interested: folded until opened, the estimate first */}
+      <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white/80 ring-1 ring-slate-200">
+        <Fold title="Cat valoreaza?">
+          <PriceEstimate item={item} />
+        </Fold>
+        <Fold title="Oferte si evolutia pretului" hint={`${bids.length}`}>
+          <BidList item={item} bids={bids} />
+        </Fold>
+      </div>
+
+      <SellerRow item={item} />
+
+      <MoreItems item={item} />
+
+      {full && (
+        <BottomSheet title="Descriere" onClose={() => setFull(false)}>
+          <p className="whitespace-pre-line text-sm text-slate-700">{item.description || 'Fara descriere.'}</p>
+          <dl className="mt-5 divide-y divide-slate-100 border-t border-slate-100">
+            {table.map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-4 py-2.5 text-sm">
+                <dt className="text-slate-500">{label}</dt>
+                <dd className="text-right font-semibold text-slate-900">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </BottomSheet>
+      )}
+      {bidding && (
+        <BottomSheet title="Liciteaza" onClose={() => setBidding(false)}>
+          <BidPanel item={item} user={user} isSeller={item.seller?.id === user?.id} leadingBid={bids[0]} onBid={load} />
+        </BottomSheet>
+      )}
+
+      {/* always at the bottom while scrolling: an offer goes to the chat with the seller, buying to the checkout */}
+      {item.active && item.seller?.id !== user?.id && (
+        <div className="fixed inset-x-0 bottom-16 z-30 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-4px_16px_rgb(15_23_42/0.06)] sm:static sm:rounded-2xl sm:border sm:shadow-none">
+          <div className="mx-auto flex max-w-2xl gap-3">
+            <Link
+              to={`/demo/chat-plata?ecran=mesaje&item=${item.id}&oferta=1`}
+              className="flex-1 rounded-full py-3 text-center text-sm font-semibold text-indigo-700 ring-1 ring-indigo-300 hover:bg-indigo-50"
+            >
+              Fa o oferta
+            </Link>
+            {buyPrice ? (
+              <Link
+                to={`/demo/chat-plata?ecran=cumpara&item=${item.id}`}
+                className="flex-1 rounded-full bg-indigo-600 py-3 text-center text-sm font-semibold text-white shadow-sm hover:bg-indigo-500"
+              >
+                Cumpara
+              </Link>
+            ) : (
+              <button onClick={() => setBidding(true)} className="flex-1 rounded-full bg-indigo-600 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500">
+                Liciteaza
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// the big price, a RON/EUR switch and the price with fees under it; bidding stays one tap away
+function ShowcasePrice({ item, price, bids, onBid }) {
+  const fx = useFx()
+  const ecb = fx?.sources?.find((source) => source.id === 'ecb')
+  const [euro, setEuro] = useState(false)
+  const inEuro = euro && convert(ecb, 1, 'RON', 'EUR') != null
+  const show = (ron) => (inEuro ? `${formatAmount(convert(ecb, ron, 'RON', 'EUR'), 'EUR')} EUR` : formatPrice(ron))
+  return (
+    <div className="flex items-end justify-between gap-3">
+      <div className="min-w-0">
+        <div className="flex items-center gap-2">
+          <p className="text-3xl font-bold tracking-tight text-slate-900">{show(price)}</p>
+          <button
+            onClick={() => setEuro(!euro)}
+            aria-pressed={inEuro}
+            disabled={!ecb}
+            className="rounded-full px-2.5 py-1 text-xs font-bold text-slate-600 ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-40"
+          >
+            {inEuro ? 'RON' : 'EUR'}
+          </button>
+        </div>
+        <p className="text-sm font-semibold text-emerald-700">
+          {show(withFees(price))} <span className="font-normal text-slate-500">(cu taxe)</span>
+        </p>
+        <p className="mt-0.5 text-xs text-slate-500">
+          {bids.length === 1 ? '1 oferta' : `${bids.length} oferte`} ·{' '}
+          <Countdown endTime={item.endTime} active={item.active} startTime={item.startTime} />
+        </p>
+      </div>
+      {item.active && (
+        <button onClick={onBid} className="shrink-0 rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">
+          Liciteaza
+        </button>
+      )}
+    </div>
+  )
+}
+
+function SellerRow({ item }) {
+  const name = item.seller?.username ?? ''
+  return (
+    <div className="flex items-center gap-3 rounded-2xl bg-white/80 p-3 ring-1 ring-slate-200">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-indigo-100 font-bold text-indigo-700">{name[0]?.toUpperCase()}</span>
+      <Link to={`/users/${encodeURIComponent(name)}`} className="min-w-0 flex-1 truncate font-semibold text-slate-900 hover:underline">
+        {name}
+      </Link>
+      <Link
+        to={`/demo/chat-plata?ecran=mesaje&item=${item.id}`}
+        className="flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50"
+      >
+        <Icon name="chat" size={16} /> Intreaba
+      </Link>
+    </div>
+  )
+}
+
+// two tabs at the end: the seller's other listings and similar ones from the same subcategory (or category)
+function MoreItems({ item }) {
+  const place = locateSubcategory(useCategoryTree(), item.subcategoryId)
+  const slug = (place?.leaf ?? place?.group)?.slug
+  const [tab, setTab] = useState(0)
+  const [lists, setLists] = useState([null, null])
+  useEffect(() => {
+    let alive = true
+    const others = (items) => (items ?? []).filter((other) => other.id !== item.id).slice(0, 6)
+    api(`/users/${encodeURIComponent(item.seller?.username)}/profile`, { auth: false })
+      .then((profile) => alive && setLists((current) => [others(profile.activeItems), current[1]]))
+      .catch(() => alive && setLists((current) => [[], current[1]]))
+    api(`/items/search?cat=${item.category}&size=7${slug ? `&sub=${slug}` : ''}`, { auth: false })
+      .then((page) => alive && setLists((current) => [current[0], others(page.items)]))
+      .catch(() => alive && setLists((current) => [current[0], []]))
+    return () => {
+      alive = false
+    }
+  }, [item.id, item.category, slug, item.seller?.username])
+  const shown = lists[tab]
+  return (
+    <section className="rounded-2xl bg-white/80 ring-1 ring-slate-200">
+      <div role="tablist" className="flex border-b border-slate-200">
+        {['Articolele vanzatorului', 'Articole similare'].map((name, index) => (
+          <button
+            key={name}
+            role="tab"
+            aria-selected={tab === index}
+            onClick={() => setTab(index)}
+            className={`flex-1 border-b-2 px-2 py-3 text-sm font-semibold ${tab === index ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500'}`}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="p-3">
+        {shown == null ? (
+          <p className="p-4 text-center text-sm text-slate-500">Se incarca...</p>
+        ) : shown.length === 0 ? (
+          <p className="p-4 text-center text-sm text-slate-500">Nimic de aratat aici inca.</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {shown.map((other) => (
+              <Link key={other.id} to={`/demo/pagina-obiect?item=${other.id}&v=5`} className="min-w-0">
+                <div className="aspect-square overflow-hidden rounded-xl bg-slate-100">
+                  <ItemImage item={other} className="h-full w-full object-cover" sizes="200px" />
+                </div>
+                <p className="mt-1.5 text-sm font-bold text-slate-900">{formatPrice(other.currentPrice)}</p>
+                <p className="truncate text-xs text-slate-600">{other.name}</p>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
   )
 }

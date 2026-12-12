@@ -173,7 +173,8 @@ function ChatScreen({ item, buyPrice, deal, onAgreed, onBuy, onBack }) {
   const [entries, setEntries] = useState([])
   const [text, setText] = useState('')
   const [typing, setTyping] = useState(false)
-  const [offering, setOffering] = useState(false)
+  // "Fa o oferta" on the item page opens the chat with the offer panel ready (?oferta=1)
+  const [offering, setOffering] = useState(() => new URLSearchParams(window.location.search).get('oferta') === '1')
   const [amount, setAmount] = useState('')
   const end = useRef(null)
   useEffect(() => {
