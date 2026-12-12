@@ -364,7 +364,7 @@ export default function ItemDetail() {
 
       {/* always at the bottom while scrolling */}
       {item.active && !isSeller && (
-        <div className="fixed inset-x-0 bottom-16 z-30 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-4px_16px_rgb(15_23_42/0.06)] sm:static sm:rounded-2xl sm:border sm:shadow-none">
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 transform-gpu border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-4px_16px_rgb(15_23_42/0.06)] sm:static sm:transform-none sm:rounded-2xl sm:border sm:shadow-none">
           <div className="mx-auto max-w-md">
             <ActionButtons
               offer={canOffer && (user ? { label: 'Fa o oferta', onClick: () => setSheet('offer') } : { label: 'Fa o oferta', to: '/login' })}

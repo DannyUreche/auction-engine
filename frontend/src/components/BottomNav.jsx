@@ -34,7 +34,9 @@ export default function BottomNav() {
   const [menu, setMenu] = useState(false)
   useEffect(() => setMenu(false), [pathname, search])
 
-  const tab = 'relative flex w-full flex-col items-center gap-0.5 py-2 text-[11px] font-semibold'
+  // every tab is 64 px high with its icon in the same 22 px slot, so all labels sit on one line (the big Vinde
+  // button rises out of its slot) and the bar is exactly h-16 - the item page's action bar sits on top of it
+  const tab = 'relative flex h-16 w-full flex-col items-center justify-center gap-0.5 text-[11px] font-semibold'
   const tone = (active) => (active ? 'text-indigo-700' : 'text-slate-500')
   const links = [
     { to: '/', label: 'Acasa', icon: paths.home, active: pathname === '/' },
@@ -48,15 +50,19 @@ export default function BottomNav() {
     <>
       <nav
         aria-label="Meniu principal"
-        className={`fixed inset-x-0 bottom-0 border-t ${menu ? 'z-[60]' : 'z-40'} border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:hidden`}
+        // transform-gpu: its own compositor layer, so phone browsers keep it glued to the bottom while the address
+        // bar slides in and out during a scroll (painted with the page, a blurred fixed bar lagged and rose)
+        className={`fixed inset-x-0 bottom-0 transform-gpu border-t ${menu ? 'z-[60]' : 'z-40'} border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:hidden`}
       >
         <ul className="grid grid-cols-5">
           {links.map((link) => (
             <li key={link.label}>
               <NavLink to={link.to} className={`${tab} ${tone(link.active && !menu)}`}>
                 {link.big ? (
-                  <span className="-mt-5 grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-indigo-600 to-fuchsia-600 text-white shadow-lg shadow-indigo-500/40">
-                    <Glyph d={link.icon} />
+                  <span className="relative h-[22px] w-12">
+                    <span className="absolute bottom-0 left-0 grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-indigo-600 to-fuchsia-600 text-white shadow-lg shadow-indigo-500/40">
+                      <Glyph d={link.icon} />
+                    </span>
                   </span>
                 ) : (
                   <Glyph d={link.icon} />
