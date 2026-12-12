@@ -55,7 +55,12 @@ if ($Stop) {
 # 1. Docker and the database
 Write-Step 'Baza de date (Docker, portul 5433)'
 if (-not (Test-Command 'docker info')) {
-    $desktop = Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'
+    # installed for all users (Program Files) or only for this user (AppData\Local\Programs)
+    $desktop = @(
+        (Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'),
+        (Join-Path $env:LOCALAPPDATA 'Programs\DockerDesktop\Docker Desktop.exe')
+    ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $desktop) { $desktop = 'missing' }
     if (-not (Test-Path $desktop)) { throw 'Docker nu ruleaza si Docker Desktop nu e instalat.' }
     Write-Host '    Pornesc Docker Desktop...'
     Start-Process $desktop
