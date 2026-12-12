@@ -6,7 +6,7 @@ import { useAuctionEvents } from '../events.jsx'
 import { useT } from '../i18n.jsx'
 import { useNow } from './Countdown.jsx'
 import { Icon } from './icons.jsx'
-import ItemImage from './ItemImage.jsx'
+import { SwipePhotos } from './ItemImage.jsx'
 
 // "Licitatia saptamanii": the highlighted auction on the home page - a compact dark strip with slow spotlights,
 // the photo in a golden frame, the price, a small flip clock and a call to action. Updates live; when it sells,
@@ -61,7 +61,7 @@ export default function FeaturedAuction() {
         <Link to={`/items/${item.id}`} aria-label={item.name} className="group relative block w-24 shrink-0 sm:w-32">
           <div className="absolute -inset-0.5 rounded-xl bg-gradient-to-br from-amber-300 via-amber-500 to-orange-600 opacity-80 blur-[2px] transition group-hover:opacity-100" />
           <div className="relative overflow-hidden rounded-xl ring-1 ring-amber-200/40">
-            <ItemImage item={item} className="aspect-square w-full transition duration-700 group-hover:scale-105" />
+            <SwipePhotos item={item} aspect="aspect-square" className="transition duration-700 group-hover:scale-105" />
           </div>
           {sold && (
             <div className="absolute inset-0 grid place-items-center rounded-xl bg-slate-950/60">

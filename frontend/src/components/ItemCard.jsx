@@ -4,7 +4,7 @@ import { findCategory, useCategories } from '../categories.js'
 import { WatchButton } from '../watchlist.jsx'
 import { CategoryIcon, Icon } from './icons.jsx'
 import Countdown from './Countdown.jsx'
-import ItemImage from './ItemImage.jsx'
+import { SwipePhotos } from './ItemImage.jsx'
 import { CompareToggle } from './CompareTray.jsx'
 import { useT } from '../i18n.jsx'
 import RollingPrice from './RollingPrice.jsx'
@@ -77,7 +77,7 @@ export default function ItemCard({ item, extra, index = 0, priceNote }) {
       <div aria-hidden="true" className="tilt-glare pointer-events-none absolute inset-0 z-10" />
 
       <div className="relative overflow-hidden">
-        <ItemImage item={item} className="tilt-photo aspect-[4/3] w-full" />
+        <SwipePhotos item={item} className="tilt-photo" />
         <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent" />
         <div className="absolute top-3 left-3 z-20 flex gap-2">
           <WatchButton item={item} />

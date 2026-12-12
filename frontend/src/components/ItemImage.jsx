@@ -37,3 +37,37 @@ export default function ItemImage({ item, className = '', small = false, full = 
     </div>
   )
 }
+
+// A listing's photos you can swipe through on touch screens (owner, 2026-12-12: everywhere listings show, except
+// the small pictures of "Ofertele mele"); with a mouse only the main photo shows, as before. The first one is the
+// normal ItemImage (className goes on it, e.g. the card's tilt-photo used by the page transition).
+export function SwipePhotos({ item, className = '', aspect = 'aspect-[4/3]' }) {
+  const urls = item.imageUrls ?? []
+  const [index, setIndex] = useState(0)
+  if (urls.length < 2) return <ItemImage item={item} className={`${aspect} w-full ${className}`} />
+  return (
+    <div className={`relative ${aspect} w-full`}>
+      <div
+        onScroll={(event) => setIndex(Math.round(event.currentTarget.scrollLeft / event.currentTarget.clientWidth))}
+        className="flex h-full w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] pointer-fine:overflow-hidden"
+      >
+        <ItemImage item={item} className={`h-full w-full shrink-0 snap-center ${className}`} />
+        {urls.slice(1).map((url, position) => (
+          <img
+            key={url}
+            src={`${url}?size=thumb`}
+            alt={`${item.name} - poza ${position + 2}`}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full shrink-0 snap-center bg-slate-200 object-cover"
+          />
+        ))}
+      </div>
+      <div className="pointer-events-none absolute inset-x-0 bottom-1.5 z-10 flex justify-center gap-1 pointer-fine:hidden" aria-hidden="true">
+        {urls.map((url, position) => (
+          <span key={url} className={`h-1.5 rounded-full bg-white shadow transition-all ${position === index ? 'w-3.5' : 'w-1.5 opacity-70'}`} />
+        ))}
+      </div>
+    </div>
+  )
+}
