@@ -179,7 +179,8 @@ export default function ItemDetail() {
   ].filter((row) => row && row[1])
   // the bottom bar: a private offer (only a classic auction without bids can be negotiated; once it has bids the
   // button is gone, owner 2026-12-12), bid, buy now (or the Dutch price)
-  const canOffer = item.active && !dutch && !leadingBid
+  // a private offer stays possible while nobody but me bid (above the current price then; the server checks it)
+  const canOffer = item.active && !dutch && !bids.some((bid) => !user || bid.bidder?.id !== user.id)
   const canBuy = item.active && item.started && (dutch || item.buyNowAvailable)
 
   return (
@@ -358,7 +359,7 @@ export default function ItemDetail() {
       )}
       {sheet === 'offer' && (
         <BottomSheet title="Fa o oferta" onClose={closeSheet}>
-          <BuyerOffer item={item} onSold={load} inline onDone={closeSheet} />
+          <BuyerOffer item={item} onSold={load} hasBids={bids.length > 0} inline onDone={closeSheet} />
         </BottomSheet>
       )}
 

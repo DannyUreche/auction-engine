@@ -93,6 +93,56 @@ class OfferApiTest {
         reply(offerId, seller, "ACCEPT", null).andExpect(status().isBadRequest());
     }
 
+    @Test
+    void theOnlyBidderCanStillOfferAboveTheCurrentPrice() throws Exception {
+        User seller = user("vanzator");
+        User buyer = user("cumparator");
+        User other = user("altul");
+        Item item = item(seller, "500");
+        post("/api/bids", buyer, "{\"itemId\": " + item.getId() + ", \"amount\": 110}").andExpect(status().isOk());
+        entityManager.flush();
+        entityManager.clear();
+
+        // below or at the current price: refused; above it: a normal offer
+        post("/api/items/" + item.getId() + "/offers", buyer, "{\"amount\": 110}").andExpect(status().isBadRequest());
+        String body = post("/api/items/" + item.getId() + "/offers", buyer, "{\"amount\": 300}")
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        Integer offerId = JsonPath.read(body, "$.id");
+        // somebody else can't negotiate any more: the buyer already bid
+        post("/api/items/" + item.getId() + "/offers", other, "{\"amount\": 300}").andExpect(status().isBadRequest());
+
+        // the buyer's own higher bid keeps the offer (still above the price); the seller accepts it
+        post("/api/bids", buyer, "{\"itemId\": " + item.getId() + ", \"amount\": 150}").andExpect(status().isOk());
+        entityManager.flush();
+        entityManager.clear();
+        reply(offerId, seller, "ACCEPT", null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACCEPTED"));
+        entityManager.flush();
+        entityManager.clear();
+        Item sold = itemRepository.findById(item.getId()).orElseThrow();
+        assertThat(sold.getActive()).isFalse();
+        assertThat(sold.getWinner().getUsername()).isEqualTo(buyer.getUsername());
+        assertThat(sold.getCurrentPrice()).isEqualByComparingTo("300");
+    }
+
+    @Test
+    void aBidFromSomebodyElseEndsTheOnlyBiddersOffer() throws Exception {
+        User seller = user("vanzator");
+        User buyer = user("cumparator");
+        User other = user("altul");
+        Item item = item(seller, null);
+        post("/api/bids", buyer, "{\"itemId\": " + item.getId() + ", \"amount\": 110}").andExpect(status().isOk());
+        entityManager.flush();
+        entityManager.clear();
+        String body = post("/api/items/" + item.getId() + "/offers", buyer, "{\"amount\": 200}")
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        Integer offerId = JsonPath.read(body, "$.id");
+
+        post("/api/bids", other, "{\"itemId\": " + item.getId() + ", \"amount\": 120}").andExpect(status().isOk());
+        entityManager.flush();
+        entityManager.clear();
+        reply(offerId, seller, "ACCEPT", null).andExpect(status().isBadRequest());
+    }
+
     private ResultActions reply(Integer offerId, User user, String action, String counter) throws Exception {
         return post("/api/offers/" + offerId + "/reply", user,
                 "{\"action\": \"" + action + "\"" + (counter == null ? "" : ", \"counterAmount\": " + counter) + "}");

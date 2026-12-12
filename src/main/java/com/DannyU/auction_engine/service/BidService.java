@@ -243,8 +243,8 @@ public class BidService {
 
         item.setCurrentPrice(amount);
         itemRepository.save(item);
-        // Once bidding starts, private offers are no longer valid
-        offerRepository.expireOpen(item.getId());
+        // Private offers stay valid only while nobody but their buyer bids, and only above the current price
+        offerRepository.expireAfterBid(item.getId(), bidder.getId(), amount);
 
         Bid bid = new Bid();
         bid.setItem(item);

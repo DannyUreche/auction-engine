@@ -48,7 +48,7 @@ public class OfferService {
     public Offer make(Integer itemId, String username, BigDecimal amount, String message) {
         Item item = findItem(itemId);
         User buyer = findUser(username);
-        checkNegotiable(item);
+        checkNegotiable(item, buyer, amount);
         if (item.getSeller().getId().equals(buyer.getId())) {
             throw new IllegalArgumentException("Nu poti face o oferta la propriul obiect!");
         }
@@ -96,8 +96,8 @@ public class OfferService {
                 if (seller && offer.getStatus() != Offer.Status.PENDING || buyer && offer.getStatus() != Offer.Status.COUNTERED) {
                     throw new IllegalArgumentException("Acum este randul celeilalte parti sa raspunda.");
                 }
-                checkNegotiable(item);
                 BigDecimal price = seller ? offer.getAmount() : offer.getCounterAmount();
+                checkNegotiable(item, offer.getBuyer(), price);
                 close(offer, Offer.Status.ACCEPTED);
                 offerRepository.expireOpen(item.getId());
                 bidService.sellAtAgreedPrice(item, offer.getBuyer(), price);
@@ -135,16 +135,20 @@ public class OfferService {
         return offer;
     }
 
-    // Only classic auctions that are still open and have no bids can be negotiated
-    private void checkNegotiable(Item item) {
+    // Only classic auctions that are still open and that nobody but this buyer bid on can be negotiated; once the
+    // buyer bid, the price must be above the current one (accepting it records a bid at that price)
+    private void checkNegotiable(Item item, User buyer, BigDecimal price) {
         if (!Boolean.TRUE.equals(item.getActive())) {
             throw new IllegalArgumentException("Licitatia s-a incheiat!");
         }
         if (item.getAuctionType() == AuctionType.DUTCH) {
             throw new IllegalArgumentException("La licitatia olandeza nu se negociaza: cumperi la pretul curent!");
         }
-        if (bidRepository.countByItemId(item.getId()) > 0) {
-            throw new IllegalArgumentException("Obiectul are deja oferte in licitatie, nu se mai poate negocia.");
+        if (bidRepository.countByItemIdAndBidderIdNot(item.getId(), buyer.getId()) > 0) {
+            throw new IllegalArgumentException("Alti utilizatori au licitat deja, nu se mai poate negocia.");
+        }
+        if (bidRepository.countByItemId(item.getId()) > 0 && price.compareTo(item.getCurrentPrice()) <= 0) {
+            throw new IllegalArgumentException("Oferta trebuie sa fie mai mare decat pretul curent (" + plain(item.getCurrentPrice()) + " RON).");
         }
     }
 

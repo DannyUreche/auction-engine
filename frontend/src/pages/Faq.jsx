@@ -30,7 +30,7 @@ const GROUPS = [
       ['Ce este licitarea automata?', 'Spui suma maxima pe care esti dispus sa o dai, iar serverul liciteaza pentru tine cu pasul minim, doar cat e nevoie ca sa ramai primul. Maximul tau ramane secret.'],
       ['Ce este „Cumpara acum”?', 'Un pret fix ales de vanzator: daca il platesti, castigi imediat si licitatia se inchide. Butonul dispare cand ofertele ajung la acel pret.'],
       ['Ce este o licitatie olandeza?', 'Pretul scade in fiecare minut pana la un minim. Primul care apasa „Cumpara” castiga la pretul de atunci.'],
-      ['Pot face o oferta privata vanzatorului?', 'Da, la licitatiile clasice fara oferte, cu un pret sub „Cumpara acum”. Vanzatorul accepta, refuza sau face o contraoferta.'],
+      ['Pot face o oferta privata vanzatorului?', 'Da, la licitatiile clasice la care n-a licitat altcineva, cu un pret sub „Cumpara acum” (daca ai licitat doar tu, peste pretul curent). Vanzatorul accepta, refuza sau face o contraoferta.'],
       ['Ce sunt licitatiile live?', 'Un vanzator prezinta mai multe obiecte unul dupa altul, fiecare cu cateva minute de licitare, si poate porni camera. Le gasesti la „Live”.'],
     ],
   },

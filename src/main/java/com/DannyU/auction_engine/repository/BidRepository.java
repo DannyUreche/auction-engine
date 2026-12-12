@@ -41,6 +41,9 @@ public interface BidRepository extends JpaRepository<Bid, Integer> {
 
     long countByItemId(Integer itemId);
 
+    // bids on the item by anyone other than this user (a private offer stays possible while only the buyer bid)
+    long countByItemIdAndBidderIdNot(Integer itemId, Integer bidderId);
+
     // Sterge toate ofertele unui obiect (inainte de stergerea obiectului de catre admin).
     // clearAutomatically: ofertele sterse dispar si din memoria Hibernate, ca sa nu mai fie salvate la loc
     @Modifying(flushAutomatically = true, clearAutomatically = true)

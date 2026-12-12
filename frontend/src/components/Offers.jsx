@@ -50,13 +50,14 @@ async function reply(offerId, action, counterAmount) {
 
 // inline: the offer form is shown in place instead of behind a button (the item page's "Fa o oferta" sheet,
 // which onDone closes once the offer is sent or cancelled)
-export function BuyerOffer({ item, onSold, inline = false, onDone }) {
+// hasBids: I already bid (only I did, otherwise there is no offer button): the offer must beat the current price
+export function BuyerOffer({ item, onSold, inline = false, onDone, hasBids = false }) {
   const { user } = useAuth()
   const { wallet } = useWallet(user)
   const [offers, load] = useOffers(item.id)
   const [open, setOpen] = useState(false)
   const [error, setError] = useState('')
-  if (!offers) return null
+  if (!offers) return inline ? <p className="py-6 text-center text-sm text-slate-500">Se incarca...</p> : null
   const current = offers.find((offer) => offer.status === 'PENDING' || offer.status === 'COUNTERED')
   const last = offers[0]
 
@@ -110,7 +111,7 @@ export function BuyerOffer({ item, onSold, inline = false, onDone }) {
         </div>
       )}
 
-      {!current && inline && <OfferDialog item={item} wallet={wallet} onClose={onDone} onSent={load} inline />}
+      {!current && inline && <OfferDialog item={item} wallet={wallet} onClose={onDone} onSent={load} hasBids={hasBids} inline />}
       {!current && !inline && (
         <>
           {last && last.status !== 'ACCEPTED' && (
@@ -129,15 +130,23 @@ export function BuyerOffer({ item, onSold, inline = false, onDone }) {
       )}
       <Alert>{error}</Alert>
       {/* Portal: the bid card has backdrop-blur, which would trap a fixed overlay inside it */}
-      {open && createPortal(<OfferDialog item={item} wallet={wallet} onClose={() => setOpen(false)} onSent={load} />, document.body)}
+      {open && createPortal(<OfferDialog item={item} wallet={wallet} onClose={() => setOpen(false)} onSent={load} hasBids={hasBids} />, document.body)}
     </div>
   )
 }
 
-function OfferDialog({ item, wallet, onClose, onSent, inline = false }) {
-  const reference = Number(item.buyNowPrice ?? item.startPrice)
-  const suggestions = [0.9, 0.8, 0.7].map((share) => Math.max(1, Math.round(reference * share)))
-  const [amount, setAmount] = useState(String(suggestions[0]))
+function OfferDialog({ item, wallet, onClose, onSent, inline = false, hasBids = false }) {
+  const current = Number(item.currentPrice)
+  const buyNow = item.buyNowPrice ? Number(item.buyNowPrice) : null
+  // no bids yet: 10/20/30% under the buy-now (else start) price; after my own bid: steps above the current
+  // price (towards the buy-now price when there is one)
+  const reference = hasBids ? current : Number(item.buyNowPrice ?? item.startPrice)
+  const suggestions = hasBids
+    ? (buyNow ? [0.25, 0.5, 0.75].map((share) => current + (buyNow - current) * share) : [1.05, 1.1, 1.2].map((share) => current * share))
+        .map((value) => Math.max(Math.floor(current) + 1, Math.round(value)))
+        .filter((value, index, all) => all.indexOf(value) === index && (!buyNow || value < buyNow))
+    : [0.9, 0.8, 0.7].map((share) => Math.max(1, Math.round(reference * share)))
+  const [amount, setAmount] = useState(String(suggestions[0] ?? ''))
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
@@ -169,7 +178,7 @@ function OfferDialog({ item, wallet, onClose, onSent, inline = false }) {
           </p>
           <p className="mt-1 truncate text-lg font-bold">{item.name}</p>
           <p className="text-sm text-white/80">
-            Pret de pornire {formatPrice(item.startPrice)}
+            {hasBids ? <>Pret curent {formatPrice(item.currentPrice)}</> : <>Pret de pornire {formatPrice(item.startPrice)}</>}
             {item.buyNowPrice && <> · Cumpara acum {formatPrice(item.buyNowPrice)}</>}
           </p>
         </div>
@@ -182,7 +191,7 @@ function OfferDialog({ item, wallet, onClose, onSent, inline = false }) {
             </div>
           </label>
           <div className="flex gap-2">
-            {suggestions.map((value, index) => (
+            {suggestions.map((value) => (
               <button
                 key={value}
                 type="button"
@@ -192,10 +201,14 @@ function OfferDialog({ item, wallet, onClose, onSent, inline = false }) {
                 }`}
               >
                 {formatPrice(value)}
-                <span className="block text-[10px] font-medium opacity-70">-{(index + 1) * 10}%</span>
+                <span className="block text-[10px] font-medium opacity-70">
+                  {value >= reference ? '+' : '-'}
+                  {Math.abs(Math.round((value / reference - 1) * 100))}%
+                </span>
               </button>
             ))}
           </div>
+          {hasBids && <p className="text-xs text-slate-500">Ai licitat deja: oferta trebuie sa fie mai mare decat pretul curent.</p>}
           <Textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={300} placeholder="Mesaj pentru vanzator (optional), de ex. cum preferi livrarea" />
           {wallet && <p className="text-xs text-slate-500">Disponibil in portofel: {formatPrice(wallet.available)}. Plata se face doar daca oferta e acceptata.</p>}
           <Alert>{error}</Alert>
