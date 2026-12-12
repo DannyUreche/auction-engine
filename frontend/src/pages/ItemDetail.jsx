@@ -26,10 +26,8 @@ import OrderPanel from '../components/OrderPanel.jsx'
 import Questions from '../components/Questions.jsx'
 import LiveRoom from '../components/LiveRoom.jsx'
 import { BuyerOffer, SellerOffers } from '../components/Offers.jsx'
-import Badges from '../components/Badges.jsx'
 import PriceEstimate from '../components/PriceEstimate.jsx'
 import PricePrediction from '../components/PricePrediction.jsx'
-import FollowButton from '../components/FollowButton.jsx'
 import { deliveryLabel } from '../components/LocationFields.jsx'
 import BidChainBadge from '../components/BidChainBadge.jsx'
 import { saveReceipt } from '../bidChain.js'
@@ -179,8 +177,9 @@ export default function ItemDetail() {
     item.createdAt && ['Incarcat', formatDate(item.createdAt)],
     ['Vanzator', item.seller?.username],
   ].filter((row) => row && row[1])
-  // the bottom bar: a private offer (classic auction without bids), bid, buy now (or the Dutch price)
-  const canOffer = item.active && !dutch && !leadingBid && item.started && (!user || !isSeller)
+  // the bottom bar: a private offer, bid, buy now (or the Dutch price). "Fa o oferta" is always there on a classic
+  // auction; once it has bids the sheet says why an offer is no longer possible and leads to bidding
+  const canOffer = item.active && !dutch
   const canBuy = item.active && item.started && (dutch || item.buyNowAvailable)
 
   return (
@@ -335,7 +334,6 @@ export default function ItemDetail() {
       <SellerRow
         item={item}
         askTo={isSeller ? null : `/demo/chat-plata?ecran=mesaje&item=${item.id}`}
-        extra={<SellerBadges username={item.seller?.username} />}
       />
 
       <MoreItems item={item} />
@@ -360,7 +358,18 @@ export default function ItemDetail() {
       )}
       {sheet === 'offer' && (
         <BottomSheet title="Fa o oferta" onClose={closeSheet}>
-          <BuyerOffer item={item} onSold={load} inline onDone={closeSheet} />
+          {leadingBid ? (
+            <div className="space-y-4 text-center">
+              <p className="text-sm text-slate-600">
+                Obiectul are deja oferte in licitatie, asa ca nu se mai poate negocia separat cu vanzatorul. Poti licita in continuare.
+              </p>
+              <button onClick={() => setSheet('bid')} className="w-full rounded-full bg-amber-400 py-3 text-sm font-medium text-slate-950 hover:bg-amber-300">
+                Liciteaza
+              </button>
+            </div>
+          ) : (
+            <BuyerOffer item={item} onSold={load} inline onDone={closeSheet} />
+          )}
         </BottomSheet>
       )}
 
@@ -627,23 +636,6 @@ function ArrowButton({ label, className, onClick, children }) {
     >
       {children}
     </button>
-  )
-}
-
-// The seller's reputation badges, next to their name
-function SellerBadges({ username }) {
-  const [badges, setBadges] = useState([])
-  useEffect(() => {
-    if (!username) return
-    api(`/users/${encodeURIComponent(username)}/badges`, { auth: false })
-      .then(setBadges)
-      .catch(() => setBadges([]))
-  }, [username])
-  return (
-    <span className="flex flex-wrap items-center gap-1.5">
-      <Badges badges={badges} compact />
-      <FollowButton username={username} compact />
-    </span>
   )
 }
 
