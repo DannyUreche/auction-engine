@@ -673,6 +673,7 @@ export default {
   "Descrie problema in cel putin 10 caractere.": "Describe the problem in at least 10 characters.",
   "Descriere": "Description",
   "Descriere (optional)": "Description (optional)",
+  "Descriere si detalii": "Description and details",
   "design, animatii, mod intunecat": "design, animations, dark mode",
   "Despre": "About",
   "Destinatie": "Use",

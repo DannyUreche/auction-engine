@@ -481,18 +481,22 @@ function Showcase({ item, bids, user, load, details }) {
   const buyPrice = deal ?? (item.buyNowAvailable ? Number(item.buyNowPrice) : null)
   // the important facts on one small line: size, condition, when it was put up
   const facts = [attributes.marime, attributes.stare, item.createdAt && `Incarcat ${timeAgo(item.createdAt, Date.now())}`].filter(Boolean)
+  // "mai multe": everything the listing has - category, every characteristic, delivery, prices, dates, seller
   const table = [
-    ['Categorie', details[0]?.[1]],
-    ['Marca', attributes.marca],
-    ['Marime', attributes.marime],
-    ['Stare', attributes.stare],
-    ['Culoare', attributes.culoare],
-    ['Incarcat', item.createdAt && formatDate(item.createdAt)],
-  ].filter(([, value]) => value)
+    ...details,
+    item.buyNowPrice && ['Cumpara acum', formatPrice(item.buyNowPrice)],
+    ['Pret curent', formatPrice(item.currentPrice)],
+    ['Oferte', String(bids.length)],
+    item.createdAt && ['Incarcat', formatDate(item.createdAt)],
+    ['Vanzator', item.seller?.username],
+  ].filter((row) => row && row[1])
   return (
-    <div className="space-y-5 pb-36 sm:pb-0">
+    // narrower than the page, so the listing has room around it
+    <div className="mx-auto max-w-md space-y-7 px-3 pb-40 sm:px-0 sm:pb-0">
       <div className="relative">
-        <Photo item={item} tall />
+        <div className="aspect-[4/3] overflow-hidden rounded-3xl bg-slate-100">
+          <ItemImage item={item} full className="h-full w-full object-cover" sizes="(min-width: 448px) 448px, 100vw" />
+        </div>
         <div className="absolute top-3 right-3">
           <MoreMenu item={item} user={user} />
         </div>
@@ -501,10 +505,10 @@ function Showcase({ item, bids, user, load, details }) {
         </div>
       </div>
 
-      <div className="space-y-2">
-        <h1 className="text-xl leading-snug font-bold text-slate-900">{item.name}</h1>
+      <div>
+        <h1 className="text-[22px] leading-tight font-bold text-slate-900">{item.name}</h1>
         {facts.length > 0 && (
-          <p className="truncate text-xs text-slate-500">
+          <p className="mt-2 truncate text-sm text-slate-600">
             {facts.map((fact, index) => (
               <span key={fact}>
                 {index > 0 && ' · '}
@@ -513,13 +517,15 @@ function Showcase({ item, bids, user, load, details }) {
             ))}
           </p>
         )}
-        <ShowcasePrice item={item} price={price} bids={bids} onBid={() => setBidding(true)} />
+        <div className="mt-5">
+          <ShowcasePrice item={item} price={price} bids={bids} onBid={() => setBidding(true)} />
+        </div>
       </div>
 
-      <section className="rounded-2xl bg-white/80 p-4 ring-1 ring-slate-200">
-        <h2 className="text-sm font-semibold text-slate-900">Descriere</h2>
-        <p className="mt-1 truncate text-sm text-slate-700">{item.description || 'Fara descriere.'}</p>
-        <button onClick={() => setFull(true)} className="mt-1 text-sm font-semibold text-emerald-700 hover:underline">
+      <section className="rounded-2xl bg-white/80 p-5 ring-1 ring-slate-200">
+        <h2 className="text-base font-semibold text-slate-900">Descriere</h2>
+        <p className="mt-2 truncate text-[15px] text-slate-700">{item.description || 'Fara descriere.'}</p>
+        <button onClick={() => setFull(true)} className="mt-2 text-[15px] font-semibold text-emerald-700 hover:underline">
           mai multe
         </button>
       </section>
@@ -539,12 +545,12 @@ function Showcase({ item, bids, user, load, details }) {
       <MoreItems item={item} />
 
       {full && (
-        <BottomSheet title="Descriere" onClose={() => setFull(false)}>
-          <p className="whitespace-pre-line text-sm text-slate-700">{item.description || 'Fara descriere.'}</p>
-          <dl className="mt-5 divide-y divide-slate-100 border-t border-slate-100">
+        <BottomSheet title="Descriere si detalii" onClose={() => setFull(false)}>
+          <p className="whitespace-pre-line text-[15px] leading-relaxed text-slate-700">{item.description || 'Fara descriere.'}</p>
+          <dl className="mt-6 divide-y divide-slate-100 border-t border-slate-100">
             {table.map(([label, value]) => (
-              <div key={label} className="flex justify-between gap-4 py-2.5 text-sm">
-                <dt className="text-slate-500">{label}</dt>
+              <div key={label} className="flex justify-between gap-6 py-3 text-[15px]">
+                <dt className="shrink-0 text-slate-500">{label}</dt>
                 <dd className="text-right font-semibold text-slate-900">{value}</dd>
               </div>
             ))}
@@ -560,7 +566,7 @@ function Showcase({ item, bids, user, load, details }) {
       {/* always at the bottom while scrolling: an offer goes to the chat with the seller, buying to the checkout */}
       {item.active && item.seller?.id !== user?.id && (
         <div className="fixed inset-x-0 bottom-16 z-30 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-4px_16px_rgb(15_23_42/0.06)] sm:static sm:rounded-2xl sm:border sm:shadow-none">
-          <div className="mx-auto flex max-w-2xl gap-3">
+          <div className="mx-auto flex max-w-md gap-3">
             <Link
               to={`/demo/chat-plata?ecran=mesaje&item=${item.id}&oferta=1`}
               className="flex-1 rounded-full py-3 text-center text-sm font-semibold text-indigo-700 ring-1 ring-indigo-300 hover:bg-indigo-50"
@@ -594,9 +600,9 @@ function ShowcasePrice({ item, price, bids, onBid }) {
   const inEuro = euro && convert(ecb, 1, 'RON', 'EUR') != null
   const show = (ron) => (inEuro ? `${formatAmount(convert(ecb, ron, 'RON', 'EUR'), 'EUR')} EUR` : formatPrice(ron))
   return (
-    <div className="flex items-end justify-between gap-3">
-      <div className="min-w-0">
-        <div className="flex items-center gap-2">
+    <div>
+      <div>
+        <div className="flex items-center gap-3">
           <p className="text-3xl font-bold tracking-tight text-slate-900">{show(price)}</p>
           <button
             onClick={() => setEuro(!euro)}
@@ -607,19 +613,21 @@ function ShowcasePrice({ item, price, bids, onBid }) {
             {inEuro ? 'RON' : 'EUR'}
           </button>
         </div>
-        <p className="text-sm font-semibold text-emerald-700">
+        <p className="mt-1.5 text-[15px] font-semibold text-emerald-700">
           {show(withFees(price))} <span className="font-normal text-slate-500">(cu taxe)</span>
         </p>
-        <p className="mt-0.5 text-xs text-slate-500">
-          {bids.length === 1 ? '1 oferta' : `${bids.length} oferte`} ·{' '}
+      </div>
+      <div className="mt-4 flex items-center justify-between gap-4">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
+          <span>{bids.length === 1 ? '1 oferta' : `${bids.length} oferte`}</span>
           <Countdown endTime={item.endTime} active={item.active} startTime={item.startTime} />
         </p>
+        {item.active && (
+          <button onClick={onBid} className="shrink-0 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-700">
+            Liciteaza
+          </button>
+        )}
       </div>
-      {item.active && (
-        <button onClick={onBid} className="shrink-0 rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">
-          Liciteaza
-        </button>
-      )}
     </div>
   )
 }
@@ -627,8 +635,8 @@ function ShowcasePrice({ item, price, bids, onBid }) {
 function SellerRow({ item }) {
   const name = item.seller?.username ?? ''
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-white/80 p-3 ring-1 ring-slate-200">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-indigo-100 font-bold text-indigo-700">{name[0]?.toUpperCase()}</span>
+    <div className="flex items-center gap-4 rounded-2xl bg-white/80 p-4 ring-1 ring-slate-200">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-indigo-100 font-bold text-indigo-700">{name[0]?.toUpperCase()}</span>
       <Link to={`/users/${encodeURIComponent(name)}`} className="min-w-0 flex-1 truncate font-semibold text-slate-900 hover:underline">
         {name}
       </Link>
