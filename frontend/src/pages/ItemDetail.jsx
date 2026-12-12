@@ -951,7 +951,7 @@ function AutoBidBox({ item, minimum, onChange }) {
       ) : (
         <div className="space-y-2">
           <p className="flex items-center gap-1.5 text-sm font-semibold text-indigo-700">
-            <Icon name="robot" size={18} /> Suma maxima pe care o dai
+            <Icon name="robot" size={18} /> Licitez automat pana la suma de
           </p>
           {error && <Alert>{error}</Alert>}
           <div className="flex gap-2">
@@ -959,7 +959,8 @@ function AutoBidBox({ item, minimum, onChange }) {
               type="number"
               step="0.01"
               min={minimum}
-              placeholder={`minim ${minimum}`}
+              placeholder={`de la ${minimum} RON`}
+              aria-label="Licitez automat pana la suma de"
               value={max}
               onChange={(e) => setMax(e.target.value)}
             />
@@ -968,7 +969,7 @@ function AutoBidBox({ item, minimum, onChange }) {
             </Button>
           </div>
           <p className="text-xs text-indigo-900/80">
-            Maximul ramane secret. Daca altcineva liciteaza, raspundem automat pana la aceasta suma.
+            Suma ramane secreta. Daca altcineva liciteaza, raspundem automat cu pasul minim, dar nu mai mult de atat.
           </p>
           <button type="button" onClick={() => setOpen(false)} className="text-xs font-medium text-slate-500 hover:text-slate-700">
             Renunta

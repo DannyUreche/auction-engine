@@ -1121,7 +1121,7 @@ export default {
   "Material": "Material",
   "Materiale de constructii": "Building materials",
   "Maxim 100 de caractere": "At most 100 characters",
-  "Maximul ramane secret. Daca altcineva liciteaza, raspundem automat pana la aceasta suma.": "The maximum stays secret. If someone else bids, we answer automatically up to this amount.",
+  "Suma ramane secreta. Daca altcineva liciteaza, raspundem automat cu pasul minim, dar nu mai mult de atat.": "The amount stays secret. If someone else bids, we answer automatically with the minimum step, but never above it.",
   "Maximul tau a fost depasit de alta oferta.": "Your maximum was beaten by another bid.",
   "Mediana: {0}": "Median: {0}",
   "Membru din": "Member since",
@@ -1782,7 +1782,7 @@ export default {
   "Subcategorie (optional)": "Subcategory (optional)",
   "Suma": "Amount",
   "Suma in {0}": "Amount in {0}",
-  "Suma maxima pe care o dai": "The most you'll pay",
+  "Licitez automat pana la suma de": "Bid automatically up to",
   "Suma oferita": "Offered amount",
   "Sumar": "Summary",
   "Suprafata": "Area",
@@ -2085,4 +2085,5 @@ export default {
   "✓ Ai cumparat obiectul! Apasa Next ca sa vezi comanda.": "✓ You bought the item! Press Next to see the order.",
   "Ai licitat deja: oferta trebuie sa fie mai mare decat pretul curent.": "You already bid: the offer must be higher than the current price.",
   "Alti utilizatori au licitat deja, nu se mai poate negocia.": "Other users have already bid, the price can no longer be negotiated.",
+  "de la {0} RON": "from {0} RON",
 }
