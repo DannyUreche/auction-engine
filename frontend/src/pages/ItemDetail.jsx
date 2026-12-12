@@ -657,7 +657,7 @@ function SellerBadges({ username, itemId }) {
   )
 }
 
-function BidPanel({ item, user, isSeller, leadingBid, onBid }) {
+export function BidPanel({ item, user, isSeller, leadingBid, onBid }) {
   const t = useT()
   const deal = useDeals().get(item.id)
   // Oferta minima vine de la server (pretul curent + pasul minim)

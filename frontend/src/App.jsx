@@ -47,6 +47,7 @@ const LiveShowStage = lazy(() => import('./pages/LiveShowStage.jsx'))
 const NewLiveShow = lazy(() => import('./pages/NewLiveShow.jsx'))
 // Clickable demo of the planned buyer-seller chat and Vinted-style checkout (docs/IDEI.md), simulated in the browser
 const ChatPayDemo = lazy(() => import('./demo/ChatPayDemo.jsx'))
+const ItemPageDemo = lazy(() => import('./demo/ItemPageDemo.jsx'))
 const MyOffers = lazy(() => import('./pages/MyOffers.jsx'))
 
 // Paginile pentru vanzare si cont cer autentificare; licitatiile se pot vedea si fara cont
@@ -90,6 +91,7 @@ export default function App() {
           <Route path="/campanii/:slug" element={<CampaignPage />} />
           <Route path="/clasament" element={<Leaderboard />} />
           <Route path="/demo/chat-plata" element={<ChatPayDemo />} />
+          <Route path="/demo/pagina-obiect" element={<ItemPageDemo />} />
           <Route path="/ofertele-mele" element={<RequireAuth><MyOffers /></RequireAuth>} />
           <Route path="/piata" element={<Market />} />
           <Route path="/colectii/:id" element={<Collection />} />
