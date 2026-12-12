@@ -41,6 +41,20 @@ test('inregistrare, punere la vanzare si cautare', async ({ page }) => {
   await expect(page.getByRole('heading', { name: `Obiect E2E ${username}` })).toBeVisible()
 })
 
+// With reduced motion the scroll-reveal observer is off; its clean-up used to throw on every page change and the
+// app fell onto the "Reincarca pagina" screen (2026-12-12)
+test('navigarea intre pagini merge si cu animatii reduse', async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1366, height: 900 } })
+  const page = await context.newPage()
+  await page.goto('/cauta')
+  for (const name of ['Live', 'Clasament', 'Cauta']) {
+    await page.getByRole('link', { name, exact: true }).first().click()
+    await expect(page.getByText('Reincarca pagina')).toHaveCount(0)
+  }
+  await expect(page).toHaveURL(/\/cauta/)
+  await context.close()
+})
+
 test('modul intunecat se pastreaza dupa reincarcare', async ({ page }) => {
   await page.goto('/')
   await page.evaluate(() => localStorage.setItem('theme', 'light'))

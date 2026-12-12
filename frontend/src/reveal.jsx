@@ -14,9 +14,11 @@ export function useRevealObserver() {
   useEffect(() => {
     // With reduced motion (or without IntersectionObserver) everything is shown at once and nothing is paused
     const observe = !reducedMotion() && 'IntersectionObserver' in window
-    const io =
-      observe &&
-      new IntersectionObserver(
+    // null (not false) when off: the clean-up calls io?.disconnect(), and ?. only skips null/undefined - with false
+    // it threw on every page change for visitors with reduced motion / economy mode
+    const io = !observe
+      ? null
+      : new IntersectionObserver(
         (entries) =>
           entries.forEach((entry) => {
             if (!entry.isIntersecting) return
@@ -25,9 +27,9 @@ export function useRevealObserver() {
           }),
         { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
       )
-    const motion =
-      observe &&
-      new IntersectionObserver(
+    const motion = !observe
+      ? null
+      : new IntersectionObserver(
         (entries) => entries.forEach((entry) => entry.target.classList.toggle('motion-paused', !entry.isIntersecting)),
         { rootMargin: '100px 0px' },
       )
