@@ -9,7 +9,9 @@ import { CategoryIcon, Icon } from './icons.jsx'
 // Home page "stock exchange": a strip that scrolls through the latest real bids (pauses on hover) and four tiles
 // for the busiest categories with a 12-week sparkline of sales; a tile flashes when a live bid lands in it.
 export default function MarketPulse() {
-  const admin = useAuth().user?.admin // the market statistics page is only for admins
+  // the category charts and the market statistics page are only for admins (owner, 2026-12-12); everyone sees the
+  // strip of live bids
+  const admin = useAuth().user?.admin
   const categories = useCategories()
   const [market, setMarket] = useState(null)
   const [flash, setFlash] = useState(null) // { category, at }
@@ -17,10 +19,11 @@ export default function MarketPulse() {
   const lastBid = useRef(null)
 
   useEffect(() => {
+    if (!admin) return setMarket(null)
     api('/market', { auth: false })
       .then(setMarket)
       .catch(() => setMarket(null))
-  }, [])
+  }, [admin])
 
   // A new bid at the top of the list: flash its category's tile
   useEffect(() => {
@@ -31,7 +34,7 @@ export default function MarketPulse() {
   }, [bids])
 
   const tiles = useMemo(() => {
-    if (!market) return []
+    if (!market || !admin) return []
     return [...market.categories]
       .sort((a, b) => b.active + b.sold * 3 - (a.active + a.sold * 3))
       .slice(0, 4)
@@ -43,7 +46,7 @@ export default function MarketPulse() {
         const before = sold.at(-3) ?? 0
         return { ...c, weeks: sold, change: before ? Math.round(((last - before) / before) * 100) : null }
       })
-  }, [market])
+  }, [market, admin])
 
   if (bids.length === 0 && tiles.length === 0) return null
   const strip = bids.length ? [...bids, ...bids] : []
