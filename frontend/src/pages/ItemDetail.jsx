@@ -177,9 +177,9 @@ export default function ItemDetail() {
     item.createdAt && ['Incarcat', formatDate(item.createdAt)],
     ['Vanzator', item.seller?.username],
   ].filter((row) => row && row[1])
-  // the bottom bar: a private offer, bid, buy now (or the Dutch price). "Fa o oferta" is always there on a classic
-  // auction; once it has bids the sheet says why an offer is no longer possible and leads to bidding
-  const canOffer = item.active && !dutch
+  // the bottom bar: a private offer (only a classic auction without bids can be negotiated; once it has bids the
+  // button is gone, owner 2026-12-12), bid, buy now (or the Dutch price)
+  const canOffer = item.active && !dutch && !leadingBid
   const canBuy = item.active && item.started && (dutch || item.buyNowAvailable)
 
   return (
@@ -358,18 +358,7 @@ export default function ItemDetail() {
       )}
       {sheet === 'offer' && (
         <BottomSheet title="Fa o oferta" onClose={closeSheet}>
-          {leadingBid ? (
-            <div className="space-y-4 text-center">
-              <p className="text-sm text-slate-600">
-                Obiectul are deja oferte in licitatie, asa ca nu se mai poate negocia separat cu vanzatorul. Poti licita in continuare.
-              </p>
-              <button onClick={() => setSheet('bid')} className="w-full rounded-full bg-amber-400 py-3 text-sm font-medium text-slate-950 hover:bg-amber-300">
-                Liciteaza
-              </button>
-            </div>
-          ) : (
-            <BuyerOffer item={item} onSold={load} inline onDone={closeSheet} />
-          )}
+          <BuyerOffer item={item} onSold={load} inline onDone={closeSheet} />
         </BottomSheet>
       )}
 
