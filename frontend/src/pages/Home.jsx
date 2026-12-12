@@ -42,7 +42,7 @@ const TYPES = [
 // The map carries ~130 KB of county outlines: loaded separately, after the rest of the page
 const CountyMap = lazy(() => import('../map/CountyMap.jsx'))
 
-const PAGE_SIZE = 12
+const PAGE_SIZE = 20 // fills whole rows of 5, 4 and 2 cards
 
 // /items/search URL for the filters and one page of results (the server does the filtering, see ItemSearchService)
 function searchUrl(filters, page, size = PAGE_SIZE) {
@@ -476,8 +476,8 @@ export default function Home() {
         <Alert>{error}</Alert>
         <SearchHint result={result} onPick={(q) => setFilter('q', q)} />
         {items === null && !error && (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {[0, 1, 2, 3, 4, 5].map((i) => (
+          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
               <CardSkeleton key={i} />
             ))}
           </div>
@@ -493,7 +493,7 @@ export default function Home() {
           </EmptyState>
         )}
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {visible.map((item, index) => (
             <ItemCard key={item.id} item={item} index={index % PAGE_SIZE} />
           ))}

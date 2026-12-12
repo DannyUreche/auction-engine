@@ -69,7 +69,7 @@ export default function ForYou() {
       {items.length === 0 ? (
         <EmptyState title="Nicio licitatie de recomandat">Revino cand apar licitatii noi.</EmptyState>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {items.map((entry, index) => (
             <ItemCard key={entry.item.id} item={entry.item} index={index % PAGE} extra={<FeedReason entry={entry} />} />
           ))}

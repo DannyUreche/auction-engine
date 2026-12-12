@@ -123,7 +123,7 @@ function MyItems({ items }) {
     )
   }
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {items.map((item) => (
         <ItemCard
           key={item.id}
@@ -194,7 +194,7 @@ function WonItems({ items }) {
     return <EmptyState title="Nu ai castigat inca nicio licitatie">Liciteaza si poate data viitoare e a ta!</EmptyState>
   }
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {items.map((item) => (
         <ItemCard key={item.id} item={item} extra={
             <Badge tone="amber">
@@ -222,7 +222,7 @@ function WatchedItems({ items, loaded }) {
   return (
     <div className="space-y-8">
       {running.length > 0 && (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {running.map((item) => (
             <ItemCard key={item.id} item={item} />
           ))}
@@ -231,7 +231,7 @@ function WatchedItems({ items, loaded }) {
       {ended.length > 0 && (
         <section>
           <h3 className="mb-3 text-sm font-bold tracking-wide text-slate-500 uppercase">Incheiate ({ended.length})</h3>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {ended.map((item) => (
               <div key={item.id} className="relative">
                 <div className="opacity-75 grayscale-[35%]">

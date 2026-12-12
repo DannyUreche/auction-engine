@@ -112,7 +112,7 @@ export default function ItemCard({ item, extra, index = 0, priceNote }) {
         )}
       </div>
 
-      <div className="flex flex-1 flex-col p-5">
+      <div className="flex flex-1 flex-col p-4">
         <p className="flex items-center gap-1.5 text-xs font-medium text-slate-400">
           <CategoryIcon category={category} size={15} /> {t(category.label)}
           {item.county && (
@@ -124,13 +124,13 @@ export default function ItemCard({ item, extra, index = 0, priceNote }) {
         <h3 data-vt-title className="mt-0.5 line-clamp-1 font-semibold text-slate-900 transition group-hover:text-indigo-600">{item.name}</h3>
         <p className="mt-1 line-clamp-2 min-h-10 text-sm text-slate-500">{item.description || t('Fara descriere')}</p>
 
-        <div className="mt-4 flex items-end justify-between gap-3 border-t border-slate-100 pt-4">
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-x-3 gap-y-1 border-t border-slate-100 pt-3">
           <div>
             <p className="text-xs font-medium tracking-wide text-slate-400 uppercase">
               {t(item.active ? (hasBids ? 'Oferta curenta' : 'Pret de pornire') : 'Pret final')}
             </p>
             {/* key = pretul: la o oferta noua elementul se recreeaza si animatia porneste din nou */}
-            <p className="text-xl font-bold text-slate-900">
+            <p className="text-lg font-bold text-slate-900">
               <RollingPrice value={item.currentPrice} />
             </p>
             {priceNote && <p className="text-xs font-semibold text-slate-600">{priceNote}</p>}
