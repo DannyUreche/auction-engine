@@ -52,6 +52,7 @@ public class PhotoOptimizer {
     private final ItemImageRepository itemImageRepository;
     private final EntityManager entityManager;
     private final TransactionTemplate transactionTemplate;
+    private final ImageCache imageCache;
 
     @Value("${app.images.optimize-stored:true}")
     private boolean optimizeStored;
@@ -235,6 +236,7 @@ public class PhotoOptimizer {
             // Its smaller copies may have been made sideways from the old bytes: made again on the next request
             entityManager.createNativeQuery("DELETE FROM image_thumbnails WHERE filename = :f").setParameter("f", filename).executeUpdate();
             entityManager.createNativeQuery("DELETE FROM image_mediums WHERE filename = :f").setParameter("f", filename).executeUpdate();
+            imageCache.evict(filename);
         }
         image.setOptimized(true);
         // Detach the bytes right away: the next photo shouldn't keep this one in memory

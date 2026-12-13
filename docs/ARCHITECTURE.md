@@ -61,7 +61,7 @@ flowchart LR
     App -. "REST, test mode" .-> Stripe["Stripe Checkout"]
     App -. "optional" .-> Claude["Claude API"]
 
-    GH["GitHub Actions"] -- "tests, ZAP, Lighthouse,<br/>keep-alive ping, nightly backup" --> App
+    GH["GitHub Actions"] -- "tests, ZAP, Lighthouse,<br/>keep-alive ping, backup twice a week" --> App
     GH -- "pg_dump, encrypted" --> DB
 ```
 
@@ -263,7 +263,7 @@ frontend appends `Z`); deleting a user anonymizes instead of deleting, so auctio
 | **Uploads** | Type from magic bytes, 5 MB, decompression-bomb guard on dimensions before decoding; EXIF/GPS, XMP and IPTC removed from every JPEG (in the browser and again on the server), so a photo never reveals where it was taken. |
 | **Observability** | Actuator + Prometheus (admin only), per-minute self-checks for the public `/status` page, grouped server and browser errors in the admin, an external ping that opens a GitHub issue on downtime. |
 | **Testing** | 179 backend tests on a real PostgreSQL (no H2, no mocks of the database), Vitest for pure frontend logic, 9 Playwright journeys incl. axe-core accessibility and WebRTC, a load test, Lighthouse and ZAP in CI. |
-| **Delivery** | Push to `main` -> CI -> Render deploys the Docker image. Nightly encrypted backup with a real restore check. |
+| **Delivery** | Push to `main` -> CI -> Render deploys the Docker image. Encrypted backup twice a week with a real restore check. |
 
 ## 7. Architecture decisions
 
@@ -412,7 +412,7 @@ Each record: the situation, the decision, what else was considered, and the cons
 
 - **Context:** zero budget, and the demo must stay online.
 - **Decision:** one Docker image on Render (UI inside the jar), PostgreSQL on Neon (free and not time-limited, unlike
-  Render's free database), a GitHub Actions ping every 10 minutes, a nightly encrypted `pg_dump` with a restore test.
+  Render's free database), a GitHub Actions ping every 10 minutes, a twice-weekly encrypted `pg_dump` with a restore test.
 - **Alternatives:** a VPS (more control, more maintenance); Render's free PostgreSQL (expires after 30 days).
 - **Consequences:** the whole stack costs nothing. The free instance has a cold start after idle periods and limited
   CPU; the app and database are in the same region (Frankfurt) to keep queries fast.

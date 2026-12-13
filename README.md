@@ -285,7 +285,7 @@ awake and opening an issue if it stops answering).
 
 ### Backups
 
-[`backup.yml`](.github/workflows/backup.yml) runs every night (and on demand from the Actions tab). It dumps the Neon
+[`backup.yml`](.github/workflows/backup.yml) runs twice a week, Sunday and Wednesday night (and on demand from the Actions tab; each dump counts against Neon's 5 GB monthly transfer). It dumps the Neon
 database with the server's own PostgreSQL version, restores the dump into a throwaway PostgreSQL and compares the
 Flyway version and row counts with production, then encrypts it with AES-256 and keeps it as a workflow artifact for
 30 days. The repository is public, so only the encrypted file leaves the runner. Secrets needed:

@@ -1,4 +1,5 @@
-# Daily backup of the production database (Neon).
+# Backup of the production database (Neon), twice a week: each dump moves the whole database out of Neon, whose
+# free plan allows 5 GB of transfer a month.
 #   1. pg_dump with the same PostgreSQL major version as the server (custom format, compressed)
 #   2. restore into a throwaway PostgreSQL and compare the Flyway version and row counts with production,
 #      so a backup that can't be restored fails the run instead of being discovered on the bad day
@@ -10,7 +11,7 @@ name: Backup baza de date
 
 on:
   schedule:
-    - cron: '17 2 * * *' # every night, 04:17/05:17 Romanian time
+    - cron: '17 2 * * 0,3' # Sunday and Wednesday night, 04:17/05:17 Romanian time
   workflow_dispatch:
 
 permissions:

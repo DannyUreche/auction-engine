@@ -18,6 +18,7 @@ public class ImageStorageService {
 
     private final ItemImageRepository itemImageRepository;
     private final jakarta.persistence.EntityManager entityManager;
+    private final ImageCache imageCache;
 
     // Tipurile de imagini acceptate, recunoscute dupa primii octeti din fisier (nu dupa extensie)
     private enum ImageType {
@@ -80,6 +81,7 @@ public class ImageStorageService {
                 .setParameter("f", filename).getSingleResult();
         if (users.longValue() == 0) {
             itemImageRepository.deleteById(filename);
+            imageCache.evict(filename);
         }
     }
 

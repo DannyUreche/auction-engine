@@ -231,8 +231,9 @@ export default function Home() {
   useAuctionEvents((event) => {
     if (!isItemChange(event)) return
     // Not on the Dutch price ticks ("update", one per Dutch listing per minute): with hundreds of them the page asked
-    // for its lists again all the time. The 30 s refresh picks those prices up.
-    if (event.type !== 'update') refresh()
+    // for its lists again all the time. The refresh every minute picks those prices up. A hidden tab waits until it
+    // is shown again.
+    if (event.type !== 'update' && !document.hidden) refresh()
     if (event.type !== 'bid') return
     const item = itemsRef.current.find((candidate) => candidate.id === event.itemId)
     if (!item?.county) return
@@ -241,14 +242,21 @@ export default function Home() {
     setTimeout(() => setPulses((current) => current.filter((p) => p.id !== pulse.id)), 3400)
   })
 
-  // Incarcare initiala + reimprospatare la 30 de secunde (pentru obiectele noi puse la vanzare)
+  // First load + a refresh every minute for new listings, only while the tab is visible: a home page left open in
+  // a background tab used to ask for its lists all night. Coming back to the tab refreshes at once.
   useEffect(() => {
     loadHero()
-    const id = setInterval(() => {
+    const tick = () => {
+      if (document.hidden) return
       refreshTop()
       loadHero()
-    }, 30000)
-    return () => clearInterval(id)
+    }
+    const id = setInterval(tick, 60000)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', tick)
+    }
   }, [refreshTop, loadHero])
 
   const items = result?.items ?? null

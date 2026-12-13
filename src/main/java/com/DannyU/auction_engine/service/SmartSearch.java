@@ -57,9 +57,10 @@ public class SmartSearch {
     private final TaxonomyService taxonomyService;
     private final EntityManager entityManager;
 
-    // how long the vocabulary is reused (tests: 0 = read it again for every query)
-    @Value("${app.search.vocabulary-seconds:60}")
-    private long vocabularySeconds = 60;
+    // how long the vocabulary is reused: new listings join the typo matching within 10 minutes, and the words of
+    // every active listing leave the database 6 times an hour instead of 60 (tests: 0 = read it again every query)
+    @Value("${app.search.vocabulary-seconds:600}")
+    private long vocabularySeconds = 600;
     private volatile Map<String, Integer> vocabulary;
     private volatile long vocabularyLoadedAt;
 
