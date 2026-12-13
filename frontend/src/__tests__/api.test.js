@@ -24,6 +24,8 @@ describe('parseDate', () => {
 describe('formatPrice', () => {
   it('formats lei the Romanian way', () => {
     expect(formatPrice(1234.5).replace(/\s/g, ' ')).toBe('1.234,50 RON')
+    expect(formatPrice(3100).replace(/\s/g, ' ')).toBe('3.100 RON')
+    expect(formatPrice('40.00').replace(/\s/g, ' ')).toBe('40 RON')
   })
 })
 

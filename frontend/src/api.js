@@ -90,9 +90,12 @@ export function fetchStats() {
 
 // One formatter each, built once: creating an Intl formatter is slow and prices are formatted on every countdown tick
 const priceFormat = new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON' })
+const wholePriceFormat = new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON', maximumFractionDigits: 0 })
 const dateFormat = new Intl.DateTimeFormat('ro-RO', { dateStyle: 'medium', timeStyle: 'short' })
 
-export const formatPrice = (value) => priceFormat.format(value)
+// Whole amounts without ",00" (3.100 RON, not 3.100,00 RON); bani only when there are some
+export const formatPrice = (value) =>
+  Number.isInteger(Math.round(Number(value) * 100) / 100) ? wholePriceFormat.format(value) : priceFormat.format(value)
 
 // Serverul trimite orele in UTC, dar fara fus orar (ex: "2026-11-23T22:05:00").
 // Fara "Z" la final, browserul le-ar citi ca ora locala si ar gresi cu cateva ore.

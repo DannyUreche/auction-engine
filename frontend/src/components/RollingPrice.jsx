@@ -19,7 +19,9 @@ export default function RollingPrice({ value, className = '' }) {
   return (
     <span className={`relative inline-flex ${className}`}>
       <span className="sr-only">{text}</span>
-      <span aria-hidden="true" className={`inline-flex ${flash}`}>
+      {/* leading-none: the separators and "RON" get the same 1em line box as the digit strips, otherwise their
+          taller line box pushed the dot, the comma and the currency below the digits */}
+      <span aria-hidden="true" className={`inline-flex leading-none ${flash}`}>
         {[...text].map((char, i) =>
           /\d/.test(char) ? (
             <span key={text.length - i} className="rolling-digit">
