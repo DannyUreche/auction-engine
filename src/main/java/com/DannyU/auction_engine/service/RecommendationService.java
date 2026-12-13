@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -53,6 +54,33 @@ public class RecommendationService {
                        boolean personalized) {
     }
 
+    // The few columns the scoring needs. Loading every running listing as an entity (description, photos,
+    // characteristics, seller) on every feed request moved megabytes out of the database per home page visit;
+    // only the listings of the requested page are loaded whole.
+    record Candidate(Integer id, String name, Category category, BigDecimal currentPrice, BigDecimal buyNowPrice,
+                     LocalDateTime endTime, LocalDateTime startTime) {
+        boolean started(LocalDateTime now) {
+            return startTime == null || !now.isBefore(startTime);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Candidate> candidates(String username) {
+        List<Object[]> rows = entityManager.createNativeQuery("""
+                SELECT i.id, i.name, i.category, i.current_price, i.buy_now_price, i.end_time, i.start_time
+                FROM items i JOIN users u ON u.id = i.seller_id
+                WHERE i.active AND u.username <> :username
+                ORDER BY i.end_time, i.id""")
+                .setParameter("username", username)
+                .getResultList();
+        return rows.stream().map(r -> new Candidate(((Number) r[0]).intValue(), (String) r[1], Category.valueOf((String) r[2]),
+                (BigDecimal) r[3], (BigDecimal) r[4], time(r[5]), time(r[6]))).toList();
+    }
+
+    private static LocalDateTime time(Object value) {
+        return value instanceof java.sql.Timestamp timestamp ? timestamp.toLocalDateTime() : (LocalDateTime) value;
+    }
+
     // "Te-ar putea interesa" on the home page: the first items of the feed
     @Transactional(readOnly = true)
     public List<Item> recommendedFor(String username) {
@@ -62,9 +90,8 @@ public class RecommendationService {
     @Transactional(readOnly = true)
     public Feed feed(String username, int page, int size) {
         InterestService.Profile profile = interestService.profile(username);
-        List<Item> candidates = itemRepository.findByActiveTrueOrderByEndTimeAsc().stream()
-                .filter(item -> !item.getSeller().getUsername().equals(username))
-                .filter(item -> !profile.engaged().contains(item.getId()))
+        List<Candidate> candidates = candidates(username).stream()
+                .filter(item -> !profile.engaged().contains(item.id()))
                 .toList();
         Map<Integer, Double> popularity = popularity();
         double maxPopularity = popularity.values().stream().mapToDouble(Double::doubleValue).max().orElse(1);
@@ -75,31 +102,36 @@ public class RecommendationService {
         double maxCategory = profile.categories().values().stream().mapToDouble(Double::doubleValue).max().orElse(1);
         double maxToken = profile.tokens().values().stream().mapToDouble(Double::doubleValue).max().orElse(1);
         List<Scored> scored = new ArrayList<>();
-        for (Item item : candidates) {
-            double pop = Math.log1p(popularity.getOrDefault(item.getId(), 0.0)) / Math.log1p(Math.max(1, maxPopularity));
-            double urgency = item.getEndTime().isBefore(now.plusDays(1)) && item.isStarted() ? 0.03 : 0;
+        for (Candidate item : candidates) {
+            double pop = Math.log1p(popularity.getOrDefault(item.id(), 0.0)) / Math.log1p(Math.max(1, maxPopularity));
+            double urgency = item.endTime().isBefore(now.plusDays(1)) && item.started(now) ? 0.03 : 0;
             if (profile.isEmpty()) {
                 scored.add(new Scored(item, 0.8 * pop + urgency + 0.01, 0, 0, pop));
                 continue;
             }
-            double category = profile.categories().getOrDefault(item.getCategory(), 0.0) / maxCategory;
-            Set<String> tokens = InterestService.tokens(item.getName());
+            double category = profile.categories().getOrDefault(item.category(), 0.0) / maxCategory;
+            Set<String> tokens = InterestService.tokens(item.name());
             double tokenSum = tokens.stream().mapToDouble(t -> profile.tokens().getOrDefault(t, 0.0)).sum();
             double words = Math.min(1, tokenSum / (maxToken * 1.5));
             double price = profile.logPrice() == null ? 0.5 : priceFit(item, profile.logPrice());
             double personal = 0.38 * category + 0.37 * words + 0.12 * price + 0.13 * pop;
             double score = confidence * personal + (1 - confidence) * 0.8 * pop + urgency;
-            if (recentlySeen.contains(item.getId())) {
+            if (recentlySeen.contains(item.id())) {
                 score *= 0.35;
             }
             scored.add(new Scored(item, score, category, words, pop));
         }
         scored.sort(Comparator.comparingDouble(Scored::score).reversed());
 
-        List<FeedItem> ranked = rerank(scored, profile, maxCategory);
+        List<Ranked> ranked = rerank(scored, profile, maxCategory);
         int from = Math.min(page * size, ranked.size());
         int to = Math.min(from + size, ranked.size());
-        return new Feed(ranked.subList(from, to), page, size, ranked.size(), topCategories(profile), topWords(profile), !profile.isEmpty());
+        List<Ranked> shown = ranked.subList(from, to);
+        Map<Integer, Item> items = new HashMap<>();
+        itemRepository.findAllById(shown.stream().map(r -> r.item().id()).toList()).forEach(item -> items.put(item.getId(), item));
+        List<FeedItem> feed = shown.stream().filter(r -> items.containsKey(r.item().id()))
+                .map(r -> new FeedItem(items.get(r.item().id()), r.score(), r.reason(), r.kind())).toList();
+        return new Feed(feed, page, size, ranked.size(), topCategories(profile), topWords(profile), !profile.isEmpty());
     }
 
     // 0 without history, towards 1 with a lot; actions (watch, bid, buy) count ~4x faster than looks
@@ -107,45 +139,48 @@ public class RecommendationService {
         return 1 - Math.exp(-(looks / VIEW_K + actions / ACTION_K));
     }
 
-    private record Scored(Item item, double score, double category, double words, double popularity) {
+    private record Scored(Candidate item, double score, double category, double words, double popularity) {
+    }
+
+    private record Ranked(Candidate item, double score, String reason, String kind) {
     }
 
     // Diversity: each repeat of a category costs a little; every EXPLORE_EVERY-th place is something new
-    private List<FeedItem> rerank(List<Scored> scored, InterestService.Profile profile, double maxCategory) {
+    private List<Ranked> rerank(List<Scored> scored, InterestService.Profile profile, double maxCategory) {
         List<Scored> pool = new ArrayList<>(scored.size() > 400 ? scored.subList(0, 400) : scored);
         List<Scored> explore = scored.stream()
-                .filter(s -> profile.categories().getOrDefault(s.item().getCategory(), 0.0) / maxCategory < 0.15)
+                .filter(s -> profile.categories().getOrDefault(s.item().category(), 0.0) / maxCategory < 0.15)
                 .sorted(Comparator.comparingDouble(Scored::popularity).reversed())
                 .collect(Collectors.toCollection(ArrayList::new));
         Map<Category, Integer> picked = new EnumMap<>(Category.class);
-        List<FeedItem> result = new ArrayList<>();
+        List<Ranked> result = new ArrayList<>();
         java.util.Set<Integer> used = new java.util.HashSet<>();
         while (result.size() < MAX_FEED && !pool.isEmpty()) {
             boolean explorePlace = !profile.isEmpty() && result.size() % EXPLORE_EVERY == EXPLORE_EVERY - 1;
             if (explorePlace) {
-                explore.removeIf(s -> used.contains(s.item().getId()));
+                explore.removeIf(s -> used.contains(s.item().id()));
                 if (!explore.isEmpty()) {
                     Scored s = explore.removeFirst();
-                    used.add(s.item().getId());
-                    pool.removeIf(p -> p.item().getId().equals(s.item().getId()));
-                    picked.merge(s.item().getCategory(), 1, Integer::sum);
-                    result.add(new FeedItem(s.item(), round(s.score()), "Ceva nou de descoperit: popular in " + label(s.item().getCategory()), "EXPLORE"));
+                    used.add(s.item().id());
+                    pool.removeIf(p -> p.item().id().equals(s.item().id()));
+                    picked.merge(s.item().category(), 1, Integer::sum);
+                    result.add(new Ranked(s.item(), round(s.score()), "Ceva nou de descoperit: popular in " + label(s.item().category()), "EXPLORE"));
                     continue;
                 }
             }
             Scored best = null;
             double bestScore = -1;
             for (Scored s : pool) {
-                double adjusted = s.score() * Math.pow(CATEGORY_REPEAT, picked.getOrDefault(s.item().getCategory(), 0));
+                double adjusted = s.score() * Math.pow(CATEGORY_REPEAT, picked.getOrDefault(s.item().category(), 0));
                 if (adjusted > bestScore) {
                     bestScore = adjusted;
                     best = s;
                 }
             }
             pool.remove(best);
-            used.add(best.item().getId());
-            picked.merge(best.item().getCategory(), 1, Integer::sum);
-            result.add(new FeedItem(best.item(), round(best.score()), reason(best, profile), kind(best, profile)));
+            used.add(best.item().id());
+            picked.merge(best.item().category(), 1, Integer::sum);
+            result.add(new Ranked(best.item(), round(best.score()), reason(best, profile), kind(best, profile)));
         }
         return result;
     }
@@ -161,9 +196,9 @@ public class RecommendationService {
     private static String reason(Scored s, InterestService.Profile profile) {
         String kind = kind(s, profile);
         if (kind.equals("SIMILAR")) {
-            Set<String> tokens = InterestService.tokens(s.item().getName());
+            Set<String> tokens = InterestService.tokens(s.item().name());
             return profile.signals().stream()
-                    .filter(signal -> !signal.itemId().equals(s.item().getId()))
+                    .filter(signal -> !signal.itemId().equals(s.item().id()))
                     .max(Comparator.comparingDouble(signal -> signal.weight() * signal.tokens().stream().filter(tokens::contains).count()))
                     .filter(signal -> signal.tokens().stream().anyMatch(tokens::contains))
                     .map(signal -> "Seamana cu „" + shorten(signal.name()) + "”, " + switch (signal.source()) {
@@ -172,16 +207,16 @@ public class RecommendationService {
                         case BID -> "la care ai licitat";
                         case BOUGHT -> "pe care l-ai cumparat";
                     })
-                    .orElse("Din " + label(s.item().getCategory()) + ", una dintre categoriile tale");
+                    .orElse("Din " + label(s.item().category()) + ", una dintre categoriile tale");
         }
         if (kind.equals("CATEGORY")) {
-            return "Din " + label(s.item().getCategory()) + ", una dintre categoriile tale";
+            return "Din " + label(s.item().category()) + ", una dintre categoriile tale";
         }
         return "Popular acum";
     }
 
-    private static double priceFit(Item item, double logPrice) {
-        java.math.BigDecimal price = item.getBuyNowPrice() != null ? item.getBuyNowPrice() : item.getCurrentPrice();
+    private static double priceFit(Candidate item, double logPrice) {
+        BigDecimal price = item.buyNowPrice() != null ? item.buyNowPrice() : item.currentPrice();
         if (price == null || price.signum() <= 0) {
             return 0.5;
         }

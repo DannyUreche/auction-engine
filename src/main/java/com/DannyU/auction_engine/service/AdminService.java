@@ -11,6 +11,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 // Operatiile din pagina de administrare
@@ -27,6 +28,7 @@ public class AdminService {
     private final AdminAccess adminAccess;
     private final ApplicationEventPublisher eventPublisher;
     private final com.DannyU.auction_engine.repository.ReportRepository reportRepository;
+    private final jakarta.persistence.EntityManager entityManager;
 
     public AdminDtos.Stats stats() {
         return new AdminDtos.Stats(
@@ -79,8 +81,30 @@ public class AdminService {
                 .toList();
     }
 
+    // One query with just the table's columns: loading every listing as an entity (description, photos,
+    // characteristics) plus one count query per row moved megabytes out of the database on every refresh of the page
+    @SuppressWarnings("unchecked")
     public List<AdminDtos.ItemRow> items() {
-        return itemRepository.findAllByOrderByIdDesc().stream().map(this::toRow).toList();
+        List<Object[]> rows = entityManager.createNativeQuery("""
+                SELECT i.id, i.name,
+                       (SELECT p.image_filename FROM item_photos p WHERE p.item_id = i.id ORDER BY p.position LIMIT 1),
+                       s.username, i.start_price, i.current_price, i.active, i.end_time,
+                       (SELECT COUNT(*) FROM bids b WHERE b.item_id = i.id), w.username
+                FROM items i
+                JOIN users s ON s.id = i.seller_id
+                LEFT JOIN users w ON w.id = i.winner_id
+                ORDER BY i.id DESC""").getResultList();
+        return rows.stream().map(r -> new AdminDtos.ItemRow(
+                ((Number) r[0]).intValue(),
+                (String) r[1],
+                r[2] == null ? null : "/api/images/" + r[2],
+                (String) r[3],
+                (BigDecimal) r[4],
+                (BigDecimal) r[5],
+                Boolean.TRUE.equals(r[6]),
+                r[7] instanceof java.sql.Timestamp t ? t.toLocalDateTime() : (java.time.LocalDateTime) r[7],
+                ((Number) r[8]).longValue(),
+                (String) r[9])).toList();
     }
 
     // Inchide licitatia imediat (castigatorul este cel cu oferta cea mai mare in acest moment)

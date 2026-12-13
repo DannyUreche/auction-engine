@@ -43,6 +43,8 @@ class AuctionTypesWalletApiTest {
     private ItemRepository itemRepository;
     @Autowired
     private AuctionScheduler auctionScheduler;
+    @Autowired
+    private jakarta.persistence.EntityManager entityManager;
 
     @Test
     void scheduledAuctionAcceptsBidsOnlyAfterItStarts() throws Exception {
@@ -88,6 +90,10 @@ class AuctionTypesWalletApiTest {
         // Three minutes later the price is 1000 - 3 x 50
         Item item = itemRepository.findById(id).orElseThrow();
         item.setStartTime(LocalDateTime.now().minusMinutes(3).minusSeconds(5));
+        // The scheduler lowers the stored price in the database (one UPDATE, no listing loaded)
+        auctionScheduler.updateRunningAuctions();
+        entityManager.refresh(item);
+        assertThat(item.getCurrentPrice()).isEqualByComparingTo("850");
         mockMvc.perform(post("/api/items/" + id + "/buy-now").header("Authorization", bearer(buyer)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.amount").value(850));

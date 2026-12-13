@@ -227,10 +227,12 @@ export default function Home() {
     loadHero()
     loadStats()
   }
-  const refresh = useMemo(() => throttle(() => refreshRef.current(), 1500), [])
+  const refresh = useMemo(() => throttle(() => refreshRef.current(), 5000), [])
   useAuctionEvents((event) => {
     if (!isItemChange(event)) return
-    refresh()
+    // Not on the Dutch price ticks ("update", one per Dutch listing per minute): with hundreds of them the page asked
+    // for its lists again all the time. The 30 s refresh picks those prices up.
+    if (event.type !== 'update') refresh()
     if (event.type !== 'bid') return
     const item = itemsRef.current.find((candidate) => candidate.id === event.itemId)
     if (!item?.county) return

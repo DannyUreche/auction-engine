@@ -32,8 +32,6 @@ public interface ItemRepository extends JpaRepository<Item, Integer> {
 
     // ---------- Pentru pagina de administrare ----------
 
-    List<Item> findAllByOrderByIdDesc();
-
     long countByActiveTrue();
 
     long countByWinnerIsNotNull();
@@ -56,8 +54,6 @@ public interface ItemRepository extends JpaRepository<Item, Integer> {
 
     // Scheduled auctions whose start time has come but whose watchers were not told yet
     List<Item> findByActiveTrueAndStartNotifiedFalseAndStartTimeBefore(LocalDateTime time);
-
-    List<Item> findByActiveTrueAndAuctionType(com.DannyU.auction_engine.entity.AuctionType auctionType);
 
     // Valoarea totala a obiectelor vandute (pretul final al celor cu castigator)
     @Query("SELECT COALESCE(SUM(i.currentPrice), 0) FROM Item i WHERE i.winner IS NOT NULL")

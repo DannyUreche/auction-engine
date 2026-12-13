@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { api, formatDate, formatPrice } from '../api.js'
 import AdminCharts from '../components/AdminCharts.jsx'
@@ -14,6 +14,7 @@ import { Icon } from '../components/icons.jsx'
 import ItemImage from '../components/ItemImage.jsx'
 import { Alert, Badge, Button, Card, Loading } from '../components/ui.jsx'
 import { useAuctionEvents } from '../events.jsx'
+import { throttle } from '../throttle.js'
 
 const TABS = [
   { key: 'items', label: 'Obiecte' },
@@ -55,8 +56,13 @@ export default function Admin() {
     load()
   }, [load])
 
-  // Orice oferta noua / licitatie inchisa / obiect sters actualizeaza tabelele
-  useAuctionEvents(load)
+  // A new bid / closed auction / deleted item refreshes the tables, at most every 10 s. Not the Dutch price ticks
+  // ("update", one per Dutch listing per minute): with hundreds of them the page reloaded everything several times
+  // a second and used up the database's monthly transfer
+  const refresh = useMemo(() => throttle(() => load(), 10000), [load])
+  useAuctionEvents((event) => {
+    if (event.type === 'bid' || event.type === 'closed' || event.type === 'deleted') refresh()
+  })
 
   async function closeNow(item) {
     if (!window.confirm(`Inchizi acum licitatia pentru "${item.name}"? Castiga oferta cea mai mare de acum.`)) return

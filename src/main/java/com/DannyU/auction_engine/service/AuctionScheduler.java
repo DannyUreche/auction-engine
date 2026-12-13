@@ -50,22 +50,29 @@ public class AuctionScheduler {
             eventPublisher.publishEvent(AuctionEvent.update(item.getId(), item.getCurrentPrice()));
             alertService.auctionOpened(item);
         }
-        for (Item item : itemRepository.findByActiveTrueAndAuctionType(com.DannyU.auction_engine.entity.AuctionType.DUTCH)) {
-            if (!item.isStarted() || now.isAfter(item.getEndTime())) {
-                continue;
-            }
-            java.math.BigDecimal price = item.dutchPriceAt(now);
-            if (price.compareTo(item.getCurrentPrice()) != 0) {
-                lockAndRefresh(item);
-                if (!Boolean.TRUE.equals(item.getActive())) {
-                    continue;
-                }
-            }
-            if (Boolean.TRUE.equals(item.getActive()) && price.compareTo(item.getCurrentPrice()) != 0) {
-                item.setCurrentPrice(price);
-                itemRepository.save(item);
-                eventPublisher.publishEvent(AuctionEvent.update(item.getId(), price));
-            }
+        updateDutchPrices(now);
+    }
+
+    // Same formula as Item.dutchPriceAt, worked out by the database: start price minus one drop per full minute since
+    // the start, never below the floor
+    private static final String DUTCH_PRICE = """
+            GREATEST(COALESCE(floor_price, 0), start_price - price_drop
+                * GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (CAST(:now AS timestamp) - start_time)) / 60)))""";
+
+    // Lowers the running Dutch prices in one UPDATE that only sends back the rows whose price changed. Loading every
+    // Dutch listing (description, photos, characteristics, seller) every 15 s moved gigabytes a day out of the
+    // database once the demo catalog had a few hundred of them, and used up the free database's monthly transfer.
+    // The UPDATE locks each row it changes and re-checks the conditions after a buy-now that held the lock.
+    @SuppressWarnings("unchecked")
+    void updateDutchPrices(LocalDateTime now) {
+        List<Object[]> changed = entityManager.createNativeQuery("UPDATE items SET current_price = " + DUTCH_PRICE + """
+                         WHERE active AND auction_type = 'DUTCH' AND start_time <= :now AND end_time >= :now
+                           AND price_drop IS NOT NULL AND current_price <> """ + DUTCH_PRICE + """
+                         RETURNING id, current_price""")
+                .setParameter("now", now)
+                .getResultList();
+        for (Object[] row : changed) {
+            eventPublisher.publishEvent(AuctionEvent.update(((Number) row[0]).intValue(), (java.math.BigDecimal) row[1]));
         }
     }
 
