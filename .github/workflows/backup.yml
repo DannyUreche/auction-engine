@@ -1,5 +1,7 @@
-# Backup of the production database (Neon), twice a week: each dump moves the whole database out of Neon, whose
-# free plan allows 5 GB of transfer a month.
+# Backup of the production database (Neon), once a week: each dump moves the whole database out of Neon, whose
+# free plan allows 5 GB of transfer a month (and pg_dump sends photos as hex text, twice their size). Left out (only
+# their rows; the tables stay): the small and medium photo copies, which the app makes again from the originals on
+# the first request, and the monitoring history (status checks, database meter).
 #   1. pg_dump with the same PostgreSQL major version as the server (custom format, compressed)
 #   2. restore into a throwaway PostgreSQL and compare the Flyway version and row counts with production,
 #      so a backup that can't be restored fails the run instead of being discovered on the bad day
@@ -11,7 +13,7 @@ name: Backup baza de date
 
 on:
   schedule:
-    - cron: '17 2 * * 0,3' # Sunday and Wednesday night, 04:17/05:17 Romanian time
+    - cron: '17 2 * * 0' # Sunday night, 04:17/05:17 Romanian time
   workflow_dispatch:
 
 permissions:
@@ -55,7 +57,10 @@ jobs:
         run: |
           mkdir -p work
           docker run --rm -e DB_URL -v "$PWD/work:/work" "$PG_IMAGE" \
-            pg_dump --format=custom --compress=9 --no-owner --no-privileges --file=/work/db.dump "$DB_URL"
+            pg_dump --format=custom --compress=9 --no-owner --no-privileges \
+              --exclude-table-data=image_thumbnails --exclude-table-data=image_mediums \
+              --exclude-table-data=status_checks --exclude-table-data=db_traffic --exclude-table-data=db_awake \
+              --file=/work/db.dump "$DB_URL"
           ls -l work/db.dump
 
       - name: Test de restaurare
