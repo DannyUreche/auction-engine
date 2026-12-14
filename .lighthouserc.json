@@ -9,7 +9,7 @@
         "http://localhost:8080/status",
         "http://localhost:8080/aplicatie"
       ],
-      "numberOfRuns": 1,
+      "numberOfRuns": 3,
       "settings": {
         "chromeFlags": "--no-sandbox --headless=new"
       }

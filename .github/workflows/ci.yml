@@ -224,6 +224,20 @@ jobs:
           nohup java -jar target/*.jar > backend.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:8080/api/health && exit 0; sleep 2; done
           cat backend.log; exit 1
+      # A JVM that just started compiles its code during the first requests, on the same CPUs as the measuring
+      # browser: measured cold, the first page in the list (home) got a much slower run than the others. A few
+      # rounds of the requests the pages make, then a pause, measure the pages instead of the warm-up.
+      - name: Serverul incalzit
+        run: |
+          for round in 1 2 3; do
+            for path in / /campanii /intrebari /despre /status /aplicatie /api/stats /api/categories /api/categories/tree \
+              /api/items/counties "/api/items/search?page=0&size=50&sort=ending" "/api/items/search?size=10&sort=ending" \
+              /api/campaigns /api/campaigns/deals /api/shows /api/items/featured "/api/bids/recent?limit=40" /api/ai/config \
+              /api/status /api/transparency /api/fx; do
+              curl -s -o /dev/null "http://localhost:8080$path"
+            done
+          done
+          sleep 5
       - name: Lighthouse
         run: npx -y @lhci/cli@0.15 autorun
       - name: Scoruri in sumar
@@ -238,14 +252,20 @@ jobs:
               print(file=summary)
               print("| Pagina | Performanta | Accesibilitate | Bune practici | SEO | CLS |", file=summary)
               print("|---|---|---|---|---|---|", file=summary)
+              # every page is measured 3 times (.lighthouserc.json); one run swings by 10+ points, so the median run counts
+              runs = {}
               for f in sorted(glob.glob(".lighthouseci/lhr-*.json")):
                   r = json.load(open(f))
-                  c = {k: round(v["score"] * 100) for k, v in r["categories"].items()}
-                  path = r["finalDisplayedUrl"].replace("http://localhost:8080", "") or "/"
+                  runs.setdefault(r["finalDisplayedUrl"].replace("http://localhost:8080", "") or "/", []).append(r)
+              for path, rs in runs.items():
+                  rs.sort(key=lambda r: r["categories"]["performance"]["score"] or 0)
+                  r = rs[len(rs) // 2]
+                  c = {k: round((v["score"] or 0) * 100) for k, v in r["categories"].items()}
                   a = r["audits"]
                   cls = a["cumulative-layout-shift"]["displayValue"]
-                  print(f"| `{path}` | {c['performance']} | {c['accessibility']} | {c['best-practices']} | {c['seo']} | {cls} |", file=summary)
-                  print(f"::notice title=Lighthouse {path}::performanta {c['performance']}, accesibilitate {c['accessibility']}, "
+                  all_runs = "/".join(str(round((x["categories"]["performance"]["score"] or 0) * 100)) for x in rs)
+                  print(f"| `{path}` | {c['performance']} ({all_runs}) | {c['accessibility']} | {c['best-practices']} | {c['seo']} | {cls} |", file=summary)
+                  print(f"::notice title=Lighthouse {path}::performanta {c['performance']} (rulari {all_runs}), accesibilitate {c['accessibility']}, "
                         f"TBT {round(a['total-blocking-time']['numericValue'])} ms, LCP {round(a['largest-contentful-paint']['numericValue'])} ms, CLS {cls}")
           PY
       - name: Rapoarte Lighthouse
