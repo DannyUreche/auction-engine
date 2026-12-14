@@ -359,3 +359,29 @@ Content-Type: application/json
 Authorization: Bearer {{loginCumparator.response.body.$.token}}
 
 { "notifications": false }
+
+### ---------- Database budget ----------
+
+### The seller's other running listings, as the item page asks for them (public, newest first, max 24)
+GET {{baseUrl}}/api/items/by-seller?username=vanzator_demo&size=6
+
+### Database usage this month: transfer, awake hours, space and what used them (admins only: 403 unless
+### vanzator_demo is in ADMIN_USERNAMES)
+GET {{baseUrl}}/api/admin/db
+Authorization: Bearer {{loginVanzator.response.body.$.token}}
+
+### Warning level for the bar above every page (from memory, no query)
+GET {{baseUrl}}/api/admin/db/level
+Authorization: Bearer {{loginVanzator.response.body.$.token}}
+
+### Delete now what nothing uses any more (expired links and codes, old read notifications, photos without a listing)
+POST {{baseUrl}}/api/admin/db/cleanup
+Authorization: Bearer {{loginVanzator.response.body.$.token}}
+
+### Admin items table: searched on the server (name, seller, winner or id), newest first, 100 by default, max 1000
+GET {{baseUrl}}/api/admin/items?q=laptop&limit=20
+Authorization: Bearer {{loginVanzator.response.body.$.token}}
+
+### Admin users table: username, email or id
+GET {{baseUrl}}/api/admin/users?q=vanzator&limit=20
+Authorization: Bearer {{loginVanzator.response.body.$.token}}

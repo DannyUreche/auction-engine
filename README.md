@@ -28,8 +28,8 @@ the winner and open the order; buyers and sellers hear about everything in the a
 
 | | |
 |---|---|
-| **188** REST endpoints, all documented in Swagger | **60** Flyway database migrations |
-| **211** backend integration tests on a real PostgreSQL | **86** frontend unit tests + **9** browser tests (Playwright) |
+| **192** REST endpoints, all documented in Swagger | **61** Flyway database migrations |
+| **247** backend tests, 206 of them on a real PostgreSQL | **118** frontend unit tests + **9** browser tests (Playwright) |
 | **0** chart, animation or 3D libraries: plain SVG, CSS and canvas | Security scan (OWASP ZAP), CodeQL and Lighthouse on every push |
 
 ## Screenshots
@@ -64,6 +64,11 @@ the winner and open the order; buyers and sellers hear about everything in the a
   generated products: sport clothing goes from 17% to 92% of the feed as a user keeps looking at it.
 - **Money flows like a marketplace.** Bids are limited to available funds, the winner pays into escrow, and the
   seller is paid on delivery confirmation. Disputes, automatic deadlines and Stripe test top-ups are included.
+- **Fits a free database.** The free PostgreSQL (Neon) allows 5 GB of transfer and 100 compute hours a month and
+  sleeps when nobody uses it. The app counts every byte on its own database sockets per route and job, shows the
+  month's projection on the admin page (with a warning bar and emails at 50/75/90%), keeps its timers off the database
+  until work is due, serves the public lists from memory until a listing changes and patches open pages from live
+  events instead of reloading them. Tabs that are hidden or untouched for 20 minutes stop asking the server.
 - **Built to be run.** A public status page with uptime from per-minute self-checks and an external monitor that
   opens a GitHub issue on downtime. Errors from the server and from browsers are grouped for the admins.
   Prometheus metrics, strict security headers (CSP without inline scripts), an OWASP ZAP baseline scan and a
@@ -265,6 +270,8 @@ Google button and the AI tools are hidden).
 | `GOOGLE_CLIENT_ID` | Sign-in with Google |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Card top-ups (test mode) |
 | `ANTHROPIC_API_KEY` | AI listing assistant, AI search and AI moderation |
+| `DB_TRANSFER_BUDGET_MB`, `DB_COMPUTE_BUDGET_CU_HOURS` | Monthly database budgets for the warnings (default 5000 MB and 100 CU-hours, Neon's free plan) |
+| `NEON_API_KEY`, `NEON_PROJECT_ID` | Neon's own usage numbers next to the app's on the admin page "Baza de date" |
 
 <details>
 <summary><b>Free email with Brevo (300 emails/day)</b></summary>
@@ -281,11 +288,14 @@ send a test email.
 `render.yaml` describes one Docker web service. The `Dockerfile` builds the React app, puts it inside the Spring Boot
 jar and runs that; Spring serves the UI and forwards app routes to `index.html`. Render deploys every push to
 `main`, the database runs on Neon, and a GitHub Actions job pings the site every 10 minutes (keeping the free instance
-awake and opening an issue if it stops answering).
+awake and opening an issue if it stops answering). Render's health check must point at `/api/health`, which answers
+without waking the database.
 
 ### Backups
 
-[`backup.yml`](.github/workflows/backup.yml) runs twice a week, Sunday and Wednesday night (and on demand from the Actions tab; each dump counts against Neon's 5 GB monthly transfer). It dumps the Neon
+[`backup.yml`](.github/workflows/backup.yml) runs every Sunday night (and on demand from the Actions tab). Each dump
+counts against Neon's 5 GB monthly transfer, so the data the app can rebuild is left out: photo thumbnails and medium
+copies (made again on first request), the status checks and the database usage counters. It dumps the Neon
 database with the server's own PostgreSQL version, restores the dump into a throwaway PostgreSQL and compares the
 Flyway version and row counts with production, then encrypts it with AES-256 and keeps it as a workflow artifact for
 30 days. The repository is public, so only the encrypted file leaves the runner. Secrets needed:

@@ -61,7 +61,7 @@ flowchart LR
     App -. "REST, test mode" .-> Stripe["Stripe Checkout"]
     App -. "optional" .-> Claude["Claude API"]
 
-    GH["GitHub Actions"] -- "tests, ZAP, Lighthouse,<br/>keep-alive ping, backup twice a week" --> App
+    GH["GitHub Actions"] -- "tests, ZAP, Lighthouse,<br/>keep-alive ping, weekly backup" --> App
     GH -- "pg_dump, encrypted" --> DB
 ```
 
@@ -261,9 +261,9 @@ frontend appends `Z`); deleting a user anonymizes instead of deleting, so auctio
 | **Browser hardening** | Strict CSP without inline scripts, HSTS, COOP, Permissions-Policy; checked by `SecurityHeadersTest` and OWASP ZAP in CI. |
 | **Outbound calls** | Only to allow-listed hosts (push services, Stripe, Google): no SSRF through user-supplied URLs. |
 | **Uploads** | Type from magic bytes, 5 MB, decompression-bomb guard on dimensions before decoding; EXIF/GPS, XMP and IPTC removed from every JPEG (in the browser and again on the server), so a photo never reveals where it was taken. |
-| **Observability** | Actuator + Prometheus (admin only), per-minute self-checks for the public `/status` page, grouped server and browser errors in the admin, an external ping that opens a GitHub issue on downtime. |
-| **Testing** | 179 backend tests on a real PostgreSQL (no H2, no mocks of the database), Vitest for pure frontend logic, 9 Playwright journeys incl. axe-core accessibility and WebRTC, a load test, Lighthouse and ZAP in CI. |
-| **Delivery** | Push to `main` -> CI -> Render deploys the Docker image. Encrypted backup twice a week with a real restore check. |
+| **Observability** | Actuator + Prometheus (admin only), per-minute self-checks for the public `/status` page, grouped server and browser errors in the admin, an external ping that opens a GitHub issue on downtime, a meter of the database's monthly transfer, awake hours and size with warnings to the admins (ADR-014). |
+| **Testing** | 247 backend tests, 206 of them on a real PostgreSQL (no H2, no mocks of the database), Vitest for pure frontend logic, 9 Playwright journeys incl. axe-core accessibility and WebRTC, a load test, Lighthouse and ZAP in CI. |
+| **Delivery** | Push to `main` -> CI -> Render deploys the Docker image. Encrypted weekly backup with a real restore check. |
 
 ## 7. Architecture decisions
 
@@ -392,7 +392,9 @@ Each record: the situation, the decision, what else was considered, and the cons
 
 - **Context:** auctions close, Dutch prices drop, campaigns start and end, orders hit deadlines, AI moderation runs.
 - **Decision:** Spring `@Scheduled` jobs in the same process. Each job is safe to repeat: it re-reads rows with a lock
-  and skips work that is already done.
+  and skips work that is already done. The jobs that touch the database sit behind a gate (`QuietGate`, ADR-014): while
+  nobody uses the site they run only when they know work is due (the next auction end, campaign edge or order
+  deadline) or after a safety interval, so the free database can sleep.
 - **Alternatives:** a job queue (Quartz with a cluster table, a broker, a cloud scheduler).
 - **Consequences:** nothing else to run. With two instances every job would run twice; idempotence prevents damage, but
   a lock (ShedLock) or a leader would be needed to avoid duplicate notifications.
@@ -412,10 +414,35 @@ Each record: the situation, the decision, what else was considered, and the cons
 
 - **Context:** zero budget, and the demo must stay online.
 - **Decision:** one Docker image on Render (UI inside the jar), PostgreSQL on Neon (free and not time-limited, unlike
-  Render's free database), a GitHub Actions ping every 10 minutes, a twice-weekly encrypted `pg_dump` with a restore test.
+  Render's free database), a GitHub Actions ping every 10 minutes, a weekly encrypted `pg_dump` with a restore test.
 - **Alternatives:** a VPS (more control, more maintenance); Render's free PostgreSQL (expires after 30 days).
 - **Consequences:** the whole stack costs nothing. The free instance has a cold start after idle periods and limited
   CPU; the app and database are in the same region (Frankfurt) to keep queries fast.
+
+### ADR-014: Living inside the free database's monthly limits
+
+- **Context:** Neon's free plan allows 5 GB of network transfer out of the database and 100 CU-hours of compute a month
+  (then it stops the database until the next month) and 1 GB of storage (then writes fail); it sleeps after 5 idle
+  minutes and only awake time is billed. On 2026-12-13 the transfer ran out and the site was down for the rest of the
+  month. The causes were invisible from inside the app: Render's health check read 100 listings every few seconds,
+  a Hibernate `SUBSELECT` fetch loaded the photos of every active listing for each paged list, the admin page reloaded
+  every item and user on each live event, and 15-second timers kept the database awake around the clock.
+- **Decision:** measure, then remove the waste. A socket factory under the JDBC driver counts every byte and an
+  observation handler charges it to the HTTP route or job; per-day totals, the awake time and the database size feed
+  an admin page, a warning bar and emails at 50/75/90%. Timers wait behind `QuietGate`; the health check judges the
+  database from the app's own traffic; the connection pool keeps nothing open when idle. Public lists are kept in
+  memory until any listing changes (an entity listener empties them at once and after the commit); open pages patch
+  their lists from the live events instead of reloading; polling stops in hidden or untouched tabs. A daily cleanup
+  deletes expired tokens, old read notifications and photos no listing uses; the weekly backup leaves out data the app
+  can rebuild.
+- **Alternatives:** a paid database plan (removes the cliff, costs money every month); Neon's usage API alone (it lags
+  and doesn't say which code used the transfer); a CDN in front of the photos (helps the photos only).
+- **Consequences:** a scripted visit of the main pages moves ~0.4 MB out of the database, and an idle site lets it
+  sleep.
+  Caches add rules to remember: every change to a listing must go through the entity (or call
+  `SearchCache.listingsChanged()`), and a cache hit must not open a transaction, since taking a connection wakes the
+  database. While nobody is on the site, an auction can close up to a minute late when the month's compute runs low
+  (never its result: bids after the end are refused).
 
 ## 8. Known limits and how it would scale
 
@@ -431,4 +458,5 @@ Throughput stopped at ~150 requests/s because the laptop's CPU was shared by the
 | Hot auction = one locked row | Correctness first (ADR-003) | Fine for human bidding rates; for much more, a single writer per auction behind a queue |
 | Video for 8 viewers | Peer to peer from the organizer | An SFU (LiveKit, mediasoup) |
 | Cold starts | Free instance sleeps | Paid instance (~7 USD/month) |
+| Monthly database budget | Neon free: 5 GB transfer, 100 CU-hours, 1 GB storage (ADR-014) | Metered with warnings; past it a paid plan, photos behind a CDN |
 | No staging environment | Free tier limits | A second Render service + a Neon branch, deployed before production |
