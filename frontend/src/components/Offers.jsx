@@ -25,8 +25,11 @@ function StatusChip({ status }) {
   return <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${s.tone}`}>{s.label}</span>
 }
 
-// Offers of the item (all for the seller, own for a buyer), reloaded on notifications (new offer, reply)
+// Offers of the item (all for the seller, own for a buyer), reloaded on my notifications (new offer, reply) and on
+// changes of the item. Every user's notification event reaches every open tab: reloading on all of them asked each
+// open listing for its offers again on every bid anywhere on the site.
 function useOffers(itemId) {
+  const { user } = useAuth()
   const [offers, setOffers] = useState(null)
   const load = useCallback(
     () =>
@@ -39,7 +42,7 @@ function useOffers(itemId) {
     load()
   }, [load])
   useAuctionEvents((event) => {
-    if (event.type === 'notification' || (isItemChange(event) && event.itemId === itemId)) load()
+    if ((event.type === 'notification' && event.username === user?.username) || (isItemChange(event) && event.type !== 'update' && event.itemId === itemId)) load()
   })
   return [offers, load]
 }

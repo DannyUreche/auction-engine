@@ -82,7 +82,8 @@ export function ActivityToasts() {
 
   useAuctionEvents(async (event) => {
     if (!['bid', 'closed'].includes(event.type) || !event.username || event.username === user?.username) return
-    const name = await itemName(event.itemId)
+    // bids and closings carry the item's name; older servers didn't, so it is looked up then
+    const name = event.name ?? (await itemName(event.itemId))
     if (!name) return
     queue.current.push({ id: `${event.type}-${event.itemId}-${Date.now()}`, type: event.type, username: event.username, amount: event.amount, itemId: event.itemId, name })
   })

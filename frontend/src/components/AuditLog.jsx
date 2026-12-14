@@ -25,6 +25,7 @@ const ACTIONS = {
   SET_PILOT_START: { text: 'a stabilit inceputul pilotului', icon: 'chart', tone: 'from-sky-400 to-blue-500', group: 'system' },
   CREATE_CAMPAIGN: { text: 'a creat campania', icon: 'tag', tone: 'from-amber-400 to-orange-500', group: 'system' },
   DELETE_CAMPAIGN: { text: 'a sters campania', icon: 'tag', tone: 'from-slate-400 to-slate-500', group: 'system' },
+  DB_CLEANUP: { text: 'a curatat baza de date', icon: 'chart', tone: 'from-emerald-400 to-teal-500', group: 'system' },
   RESOLVE_FEEDBACK: { text: 'a rezolvat un feedback', icon: 'tagCheck', tone: 'from-emerald-400 to-green-500', group: 'system' },
 }
 

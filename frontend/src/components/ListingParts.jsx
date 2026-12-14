@@ -7,6 +7,7 @@ import { api, formatPrice, getToken } from '../api.js'
 import { convert, formatAmount, useFx } from '../fx.js'
 import { locateSubcategory, useCategoryTree } from '../categories.js'
 import { useWatchlist } from '../watchlist.jsx'
+import { pageWatched } from '../pollVisible.js'
 import Countdown from './Countdown.jsx'
 import { SwipePhotos } from './ItemImage.jsx'
 import PriceChart from './PriceChart.jsx'
@@ -138,8 +139,11 @@ export function usePresence(itemId) {
       session = Math.random().toString(36).slice(2) + Date.now().toString(36)
       sessionStorage.setItem('tab-id', session)
     }
+    // Only while someone looks at the page (pollVisible.js): a listing left open on a screen nobody touches beat every
+    // 15 s all night, and for a logged-in visitor each beat also writes the time spent on it, which kept the free
+    // database awake (it is billed by the hours it is awake). It beats again at the first touch.
     const beat = () => {
-      if (document.visibilityState === 'hidden') return
+      if (!pageWatched()) return
       const headers = { 'Content-Type': 'application/json' }
       if (getToken()) headers.Authorization = `Bearer ${getToken()}`
       fetch(`/api/items/${itemId}/presence`, { method: 'POST', headers, body: JSON.stringify({ session }) })
@@ -224,23 +228,34 @@ export function SellerRow({ item, askTo, extra }) {
 
 // two tabs at the end: the seller's other listings and similar ones from the same subcategory (or category)
 export function MoreItems({ item, linkTo = (other) => `/items/${other.id}` }) {
-  const place = locateSubcategory(useCategoryTree(), item.subcategoryId)
+  const tree = useCategoryTree()
+  const place = locateSubcategory(tree, item.subcategoryId)
   const slug = (place?.leaf ?? place?.group)?.slug
   const [tab, setTab] = useState(0)
   const [lists, setLists] = useState([null, null])
+  const others = (items) => (items ?? []).filter((other) => other.id !== item.id).slice(0, 6)
+  // the seller's other listings: just the 7 newest (their whole public profile was ~100 KB out of the database)
   useEffect(() => {
     let alive = true
-    const others = (items) => (items ?? []).filter((other) => other.id !== item.id).slice(0, 6)
-    api(`/users/${encodeURIComponent(item.seller?.username)}/profile`, { auth: false })
-      .then((profile) => alive && setLists((current) => [others(profile.activeItems), current[1]]))
+    api(`/items/by-seller?username=${encodeURIComponent(item.seller?.username ?? '')}&size=7`, { auth: false })
+      .then((items) => alive && setLists((current) => [others(items), current[1]]))
       .catch(() => alive && setLists((current) => [[], current[1]]))
+    return () => {
+      alive = false
+    }
+  }, [item.id, item.seller?.username]) // eslint-disable-line react-hooks/exhaustive-deps
+  // similar ones: asked once, after the category tree has loaded (the subcategory's slug comes from it)
+  const treeReady = !item.subcategoryId || tree.length > 0
+  useEffect(() => {
+    if (!treeReady) return
+    let alive = true
     api(`/items/search?cat=${item.category}&size=7${slug ? `&sub=${slug}` : ''}`, { auth: false })
       .then((page) => alive && setLists((current) => [current[0], others(page.items)]))
       .catch(() => alive && setLists((current) => [current[0], []]))
     return () => {
       alive = false
     }
-  }, [item.id, item.category, slug, item.seller?.username])
+  }, [item.id, item.category, slug, treeReady]) // eslint-disable-line react-hooks/exhaustive-deps
   const shown = lists[tab]
   return (
     <section className="rounded-2xl bg-white/80 ring-1 ring-slate-200">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, formatDate, parseDate } from '../api.js'
 import { Icon } from '../components/icons.jsx'
 import { Alert, Card, Loading } from '../components/ui.jsx'
+import { pollWhileVisible } from '../pollVisible.js'
 
 // Public status page (/status): overall state, uptime over 24 h and 7 days from the per-minute checks
 // (StatusService), response times, components and incidents. Refreshes every minute.
@@ -24,8 +25,7 @@ export default function Status() {
         })
         .catch((err) => setError(err.message))
     load()
-    const id = setInterval(load, 60_000)
-    return () => clearInterval(id)
+    return pollWhileVisible(load, 60_000)
   }, [])
 
   if (error && !status) return <Alert>{error}</Alert>

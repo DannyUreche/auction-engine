@@ -46,6 +46,7 @@ import { BidChip } from '../components/LiveBidPulse.jsx'
 import { themeOf, useDeals } from '../campaigns.js'
 import { burstFrom } from '../confetti.js'
 import { magnetic, shake } from '../motion.js'
+import { pollWhileVisible } from '../pollVisible.js'
 
 export default function ItemDetail() {
   const t = useT()
@@ -139,12 +140,23 @@ export default function ItemDetail() {
     }
   })
 
-  // Incarcare initiala + reimprospatare rara, de siguranta (in caz ca se pierde conexiunea live)
+  // Incarcare initiala + reimprospatare de siguranta: every 30 s while the live connection is down, every 5 minutes
+  // while it is up (its events reload the page on every change), and once when it comes back (events missed in
+  // between). Only while someone looks at the page (pollVisible.js).
   useEffect(() => {
     load()
-    const intervalId = setInterval(load, 30000)
-    return () => clearInterval(intervalId)
   }, [load])
+  useEffect(() => pollWhileVisible(load, live ? 300000 : 30000), [load, live])
+  const liveLostAt = useRef(0)
+  const wasLive = useRef(false)
+  useEffect(() => {
+    if (!live && wasLive.current) liveLostAt.current = Date.now()
+    if (live && liveLostAt.current) {
+      liveLostAt.current = 0
+      load()
+    }
+    wasLive.current = live
+  }, [live, load])
 
   if (error && !item) {
     return (
@@ -328,7 +340,7 @@ export default function ItemDetail() {
         </Fold>
         {item.active && (
           <Fold title="Camera live">
-            <LiveRoom item={item} user={user} />
+            <LiveRoom item={item} user={user} viewers={presence.viewers || null} />
           </Fold>
         )}
       </div>

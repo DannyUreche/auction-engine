@@ -3,6 +3,9 @@ import { Link } from 'react-router'
 import { api, formatPrice, parseDate } from '../api.js'
 import { launchConfetti } from '../confetti.js'
 import { useAuctionEvents } from '../events.jsx'
+import { changeListings } from '../liveListings.js'
+import { pageWatched } from '../pollVisible.js'
+import { throttle } from '../throttle.js'
 import { useT } from '../i18n.jsx'
 import { useNow } from './Countdown.jsx'
 import { Icon } from './icons.jsx'
@@ -28,6 +31,9 @@ export default function FeaturedAuction() {
     load()
   }, [load])
 
+  // A bid shows its price and end at once; the bid count and the top bidders come with one reload at most every 5 s,
+  // only while someone looks at the page (a Dutch price drop needs none). It was one request per bid and open tab.
+  const [reload] = useState(() => throttle(() => (pageWatched() ? load() : undefined), 5000))
   useAuctionEvents((event) => {
     if (!featured || event.itemId !== featured.item.id) return
     if (event.type === 'closed') {
@@ -37,8 +43,14 @@ export default function FeaturedAuction() {
         setSold(null)
         load()
       }, 8000)
-    } else {
+    } else if (event.type === 'deleted') {
       load()
+    } else if (event.type === 'bid' || event.type === 'update') {
+      setFeatured((current) => {
+        const [item] = changeListings([current.item], event)
+        return { ...current, item, bids: current.bids + (event.type === 'bid' ? 1 : 0) }
+      })
+      if (event.type === 'bid') reload()
     }
   })
 

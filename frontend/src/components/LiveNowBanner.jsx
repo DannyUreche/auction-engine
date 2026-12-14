@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api.js'
 import { Icon } from './icons.jsx'
+import { pollWhileVisible } from '../pollVisible.js'
 
 // Home page strip shown only while a live show is running
 export default function LiveNowBanner() {
@@ -12,8 +13,7 @@ export default function LiveNowBanner() {
         .then((shows) => setShow(shows.find((s) => s.status === 'LIVE') ?? null))
         .catch(() => {})
     load()
-    const id = setInterval(load, 30000)
-    return () => clearInterval(id)
+    return pollWhileVisible(load, 30000)
   }, [])
   if (!show) return null
   return (

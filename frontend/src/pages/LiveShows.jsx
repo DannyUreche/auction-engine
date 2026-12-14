@@ -5,6 +5,7 @@ import { useAuth } from '../auth.jsx'
 import { useNow } from '../components/Countdown.jsx'
 import { Icon } from '../components/icons.jsx'
 import { EmptyState, Loading } from '../components/ui.jsx'
+import { pollWhileVisible } from '../pollVisible.js'
 
 // List of live shows: running ones first, then upcoming, then the ones that just ended
 export default function LiveShows() {
@@ -18,8 +19,7 @@ export default function LiveShows() {
         .then(setShows)
         .catch(() => setShows([]))
     load()
-    const id = setInterval(load, 20000)
-    return () => clearInterval(id)
+    return pollWhileVisible(load, 20000)
   }, [])
 
   return (

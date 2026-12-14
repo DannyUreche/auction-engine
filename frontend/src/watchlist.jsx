@@ -5,6 +5,7 @@ import { api, formatPrice } from './api.js'
 import { useAuth } from './auth.jsx'
 import { Icon } from './components/icons.jsx'
 import { useAuctionEvents, isItemChange } from './events.jsx'
+import { changeWatched } from './liveListings.js'
 import { useT } from './i18n.jsx'
 
 const WatchlistContext = createContext(null)
@@ -69,12 +70,11 @@ export function WatchlistProvider({ children }) {
     const watched = items.find((w) => w.id === event.itemId)
     if (!watched || !isItemChange(event)) return
 
-    if (event.type === 'deleted') {
-      setState((s) => ({ ...s, items: s.items.filter((w) => w.id !== event.itemId) }))
-      return
-    }
-    // Pret si stare noua pentru tabul "Urmarite"
-    reload()
+    // New price, end or result for the "Urmarite" tab, changed in place: the whole watchlist was asked for again on
+    // every bid and every Dutch price drop of a watched item, by every open tab (also hidden ones). The tab asks
+    // for it again when it is opened.
+    setState((s) => ({ ...s, items: changeWatched(s.items, event) }))
+    if (event.type === 'deleted') return
 
     // Pe pagina obiectului schimbarea se vede deja acolo; propriile oferte nu se anunta
     if (location.pathname === `/items/${event.itemId}`) return
@@ -90,7 +90,7 @@ export function WatchlistProvider({ children }) {
   })
 
   return (
-    <WatchlistContext.Provider value={{ items, loaded, isWatched, toggle }}>
+    <WatchlistContext.Provider value={{ items, loaded, isWatched, toggle, reload }}>
       {children}
 
       <div className="pointer-events-none fixed inset-x-4 bottom-4 z-30 flex flex-col gap-2 sm:left-auto sm:w-96">

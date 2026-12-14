@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { api, formatDate, formatPrice } from '../api.js'
 import AdminCharts from '../components/AdminCharts.jsx'
 import ErrorsPanel from '../components/ErrorsPanel.jsx'
@@ -12,9 +12,12 @@ import CampaignsAdmin from '../components/CampaignsAdmin.jsx'
 import { useModerationDialog } from '../components/ModerationDialog.jsx'
 import { Icon } from '../components/icons.jsx'
 import ItemImage from '../components/ItemImage.jsx'
-import { Alert, Badge, Button, Card, Loading } from '../components/ui.jsx'
+import { Alert, Badge, Button, Card, Input, Loading } from '../components/ui.jsx'
 import { useAuctionEvents } from '../events.jsx'
 import { throttle } from '../throttle.js'
+import { changeAdminRows } from '../liveListings.js'
+import { pageWatched } from '../pollVisible.js'
+import DbUsagePanel from '../components/DbUsagePanel.jsx'
 
 const TABS = [
   { key: 'items', label: 'Obiecte' },
@@ -27,25 +30,51 @@ const TABS = [
   { key: 'pilot', label: 'Pilot' },
   { key: 'errors', label: 'Erori' },
   { key: 'audit', label: 'Jurnal' },
+  { key: 'db', label: 'Baza de date' },
 ]
+
+// The items and users tables show the newest rows, this many at a time (the server searches the rest)
+const PAGE = 100
 
 // Pagina de administrare (doar pentru conturile din ADMIN_USERNAMES)
 export default function Admin() {
-  const [tab, setTab] = useState('items')
+  // the tab lives in the address (?tab=db), so the database alert emails can link straight to it
+  const [params, setParams] = useSearchParams()
+  const tab = TABS.some((t) => t.key === params.get('tab')) ? params.get('tab') : 'items'
+  const setTab = (key) => setParams(key === 'items' ? {} : { tab: key }, { replace: true })
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  // full reloads (the first one and after an action): the charts follow them, not every live change
+  const [loads, setLoads] = useState(0)
   const moderation = useModerationDialog()
+
+  // The items and users tables: the newest PAGE rows, more on request, and a search done by the server. Loading every
+  // listing and user (~1 MB with the demo catalog) on every refresh used up the free database's monthly transfer.
+  const [search, setSearch] = useState({ items: '', users: '' })
+  const [query, setQuery] = useState(search)
+  const [limits, setLimits] = useState({ items: PAGE, users: PAGE })
+  useEffect(() => {
+    const id = setTimeout(() => setQuery(search), 300)
+    return () => clearTimeout(id)
+  }, [search])
+  const listUrl = useCallback(
+    (key) => `/admin/${key}?limit=${limits[key]}${query[key].trim() ? `&q=${encodeURIComponent(query[key].trim())}` : ''}`,
+    [limits, query],
+  )
+  const listUrlRef = useRef(listUrl)
+  listUrlRef.current = listUrl
 
   const load = useCallback(async () => {
     try {
       const [stats, items, users, reports] = await Promise.all([
         api('/admin/stats'),
-        api('/admin/items'),
-        api('/admin/users'),
+        api(listUrlRef.current('items')),
+        api(listUrlRef.current('users')),
         api('/admin/reports'),
       ])
       setData({ stats, items, users, reports })
+      setLoads((count) => count + 1)
       setError('')
     } catch (err) {
       setError(err.message)
@@ -56,12 +85,39 @@ export default function Admin() {
     load()
   }, [load])
 
-  // A new bid / closed auction / deleted item refreshes the tables, at most every 10 s. Not the Dutch price ticks
-  // ("update", one per Dutch listing per minute): with hundreds of them the page reloaded everything several times
-  // a second and used up the database's monthly transfer
-  const refresh = useMemo(() => throttle(() => load(), 10000), [load])
+  // A new search or "Arata mai multe": only that table is asked again
+  const loadList = useCallback(
+    (key) =>
+      api(listUrlRef.current(key))
+        .then((list) => setData((current) => (current ? { ...current, [key]: list } : current)))
+        .catch((err) => setError(err.message)),
+    [],
+  )
+  const shown = useRef({ items: null, users: null })
+  useEffect(() => {
+    for (const key of ['items', 'users']) {
+      const url = listUrl(key)
+      if (shown.current[key] !== null && shown.current[key] !== url) loadList(key)
+      shown.current[key] = url
+    }
+  }, [listUrl, loadList])
+
+  // Live bids, closings and deletions change the items table in place; the counters follow at most every 30 s while
+  // someone looks at the page. Reloading the tables on every bid moved ~1 MB out of the database each time.
+  const refreshStats = useMemo(
+    () =>
+      throttle(() => {
+        if (!pageWatched()) return
+        api('/admin/stats')
+          .then((stats) => setData((current) => (current ? { ...current, stats } : current)))
+          .catch(() => {})
+      }, 30000),
+    [],
+  )
   useAuctionEvents((event) => {
-    if (event.type === 'bid' || event.type === 'closed' || event.type === 'deleted') refresh()
+    if (event.type !== 'bid' && event.type !== 'closed' && event.type !== 'deleted') return
+    setData((current) => (current ? { ...current, items: changeAdminRows(current.items, event) } : current))
+    refreshStats()
   })
 
   async function closeNow(item) {
@@ -138,7 +194,7 @@ export default function Admin() {
 
       <DemoDataPanel onChange={load} />
       <EmailPanel />
-      <AdminCharts refreshKey={data} />
+      <AdminCharts refreshKey={loads} />
 
       <div className="mt-6 space-y-3">
         <Alert>{error}</Alert>
@@ -166,14 +222,34 @@ export default function Admin() {
                 }`}
               >
                 {t.label}
-                {data[t.key] && <span className="ml-1.5 text-slate-400">{data[t.key].length}</span>}
+                {t.key === 'items' || t.key === 'users' ? (
+                  <span className="ml-1.5 text-slate-400">{t.key === 'items' ? data.stats.items : data.stats.users}</span>
+                ) : (
+                  data[t.key] && <span className="ml-1.5 text-slate-400">{data[t.key].length}</span>
+                )}
               </button>
             ))}
           </div>
 
           <Card className="mt-6 overflow-x-auto p-0">
+            {(tab === 'items' || tab === 'users') && (
+              <TableSearch
+                value={search[tab]}
+                onChange={(value) => setSearch((current) => ({ ...current, [tab]: value }))}
+                placeholder={tab === 'items' ? 'Cauta dupa nume, vanzator, castigator sau id' : 'Cauta dupa username, email sau id'}
+                shown={data[tab].length}
+              />
+            )}
             {tab === 'items' && <ItemsTable items={data.items} onClose={closeNow} onDelete={deleteItem} onFeature={featureItem} />}
             {tab === 'users' && <UsersTable users={data.users} onToggleBlock={toggleBlock} />}
+            {(tab === 'items' || tab === 'users') && data[tab].length >= limits[tab] && limits[tab] < 1000 && (
+              <div className="border-t border-slate-100 p-3 text-center">
+                <Button variant="secondary" onClick={() => setLimits((current) => ({ ...current, [tab]: current[tab] + PAGE }))}>
+                  Arata mai multe
+                </Button>
+              </div>
+            )}
+            {tab === 'db' && <DbUsagePanel />}
             {tab === 'errors' && <ErrorsPanel />}
             {tab === 'audit' && <AuditLog />}
             {tab === 'disputes' && <DisputesPanel />}
@@ -191,6 +267,22 @@ export default function Admin() {
           </Card>
         </>
       )}
+    </div>
+  )
+}
+
+function TableSearch({ value, onChange, placeholder, shown }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-3">
+      <Input
+        type="search"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        className="max-w-sm"
+      />
+      <span className="text-xs text-slate-500">{`${shown} afisate, cele mai noi primele`}</span>
     </div>
   )
 }

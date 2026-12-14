@@ -10,6 +10,7 @@ import ItemImage from '../components/ItemImage.jsx'
 import { Loading } from '../components/ui.jsx'
 import { useAuctionEvents, isItemChange } from '../events.jsx'
 import { useHostVideo, useViewerVideo } from '../liveVideo.js'
+import { pollWhileVisible } from '../pollVisible.js'
 
 // The live show "stage": the item being auctioned now in the spotlight with a countdown ring, quick bid buttons and
 // the live bid feed; a gavel comes down with "ADJUDECAT!" when an item's slot ends; the line-up runs along the bottom.
@@ -39,8 +40,7 @@ export default function LiveShowStage() {
   )
   useEffect(() => {
     load()
-    const timer = setInterval(load, 15000)
-    return () => clearInterval(timer)
+    return pollWhileVisible(load, 15000)
   }, [load])
 
   const items = data?.items ?? []

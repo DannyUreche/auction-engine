@@ -92,7 +92,7 @@ export default function Account() {
         {data && tab === 'items' && <MyItems items={data.items} />}
         {data && tab === 'bids' && <MyBids bids={data.bids} userId={user?.id} />}
         {data && tab === 'won' && <WonItems items={data.won} />}
-        {data && tab === 'watched' && <WatchedItems items={watchlist.items} loaded={watchlist.loaded} />}
+        {data && tab === 'watched' && <WatchedItems items={watchlist.items} loaded={watchlist.loaded} reload={watchlist.reload} />}
         {data && tab === 'stats' && <SellerStats />}
         {data && tab === 'alerts' && <AlertsPanel />}
         {data && tab === 'collections' && <CollectionsPanel />}
@@ -206,8 +206,12 @@ function WonItems({ items }) {
   )
 }
 
-// Obiectele urmarite (lista vine din WatchlistProvider, ca sa se actualizeze imediat la ♥)
-function WatchedItems({ items, loaded }) {
+// Obiectele urmarite (lista vine din WatchlistProvider, ca sa se actualizeze imediat la ♥). Live events change it in
+// place; opening the tab asks for it once more (an event missed while the connection was down)
+function WatchedItems({ items, loaded, reload }) {
+  useEffect(() => {
+    reload?.()
+  }, [reload])
   if (!loaded) return <Loading />
   if (items.length === 0) {
     return (

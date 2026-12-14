@@ -7,6 +7,8 @@ import ItemImage from '../components/ItemImage.jsx'
 import { Alert, Badge, EmptyState, Loading } from '../components/ui.jsx'
 import { isItemChange, useAuctionEvents } from '../events.jsx'
 import { throttle } from '../throttle.js'
+import { changeWatched } from '../liveListings.js'
+import { useAuth } from '../auth.jsx'
 import { loadDeals } from '../demo/demoDeals.js'
 
 // "Ofertele mele" (owner, 2026-12-11; replaces the "Chat" tab): the running auctions I bid on, each with
@@ -15,6 +17,7 @@ import { loadDeals } from '../demo/demoDeals.js'
 // Chat and Cumpara still open the clickable demo (docs/IDEI.md, sections 1 and 4): nothing is sent or paid there.
 
 export default function MyOffers() {
+  const { user } = useAuth()
   const [bids, setBids] = useState(null)
   const [error, setError] = useState('')
   const [deals] = useState(() => loadDeals())
@@ -32,9 +35,22 @@ export default function MyOffers() {
     reload()
   }, [reload])
 
-  // a live bid or close on one of these listings: reload the list
+  // A live bid or closing on one of these listings changes its row in place (price, end, leader); only my own new
+  // bid asks for the list again. Reloading all my bids with their listings on every bid of a busy auction cost the
+  // free database's transfer every 3 s while this page was open.
   useAuctionEvents((event) => {
-    if (isItemChange(event) && bids?.some((bid) => bid.item.id === event.itemId)) reload()
+    if (!isItemChange(event) || !bids?.some((bid) => bid.item.id === event.itemId)) return
+    if (event.type === 'bid' && event.username === user?.username) {
+      reload()
+      return
+    }
+    setBids((current) =>
+      current?.flatMap((bid) => {
+        if (bid.item.id !== event.itemId) return [bid]
+        const [item] = changeWatched([bid.item], event)
+        return item ? [{ ...bid, item }] : []
+      }),
+    )
   })
 
   if (error) return <Alert>{error}</Alert>

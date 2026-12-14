@@ -1,27 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { api, formatPrice, getToken, timeAgo } from '../api.js'
+import { api, formatPrice, timeAgo } from '../api.js'
 import { useNow } from './Countdown.jsx'
 import { useAuctionEvents } from '../events.jsx'
 import { Icon } from './icons.jsx'
 import { Button, Card, Input } from './ui.jsx'
 
-// One random id per browser tab, so the server can count each open page once
-function tabId() {
-  let id = sessionStorage.getItem('tab-id')
-  if (!id) {
-    id = Math.random().toString(36).slice(2) + Date.now().toString(36)
-    sessionStorage.setItem('tab-id', id)
-  }
-  return id
-}
-
-const HEARTBEAT_MS = 15000
-
 // Live auction room: how many people are watching right now, the public live chat and every new bid
-// floating up as a bubble
-export default function LiveRoom({ item, user }) {
-  const [viewers, setViewers] = useState(null)
+// floating up as a bubble. viewers comes from the item page's own presence heartbeat (usePresence): a second one here
+// doubled the requests (and the database reads behind them) while the room was open.
+export default function LiveRoom({ item, user, viewers = null }) {
   const [comments, setComments] = useState([])
   const [text, setText] = useState('')
   const [error, setError] = useState('')
@@ -30,32 +18,6 @@ export default function LiveRoom({ item, user }) {
   const listRef = useRef(null)
   const now = useNow()
   const itemId = item.id
-
-  // Presence heartbeat while the page is open; leave when it closes
-  useEffect(() => {
-    const session = tabId()
-    const beat = () => {
-      if (document.visibilityState === 'hidden') return
-      const headers = { 'Content-Type': 'application/json' }
-      if (getToken()) headers.Authorization = `Bearer ${getToken()}`
-      fetch(`/api/items/${itemId}/presence`, { method: 'POST', headers, body: JSON.stringify({ session }) })
-        .then((response) => (response.ok ? response.json() : null))
-        .then((data) => data && setViewers(data.viewers))
-        .catch(() => {})
-    }
-    const leave = () =>
-      navigator.sendBeacon?.(`/api/items/${itemId}/presence/leave`, new Blob([JSON.stringify({ session })], { type: 'application/json' }))
-    beat()
-    const id = setInterval(beat, HEARTBEAT_MS)
-    document.addEventListener('visibilitychange', beat)
-    window.addEventListener('pagehide', leave)
-    return () => {
-      clearInterval(id)
-      document.removeEventListener('visibilitychange', beat)
-      window.removeEventListener('pagehide', leave)
-      leave()
-    }
-  }, [itemId])
 
   const loadComments = () =>
     api(`/items/${itemId}/comments`, { auth: false })

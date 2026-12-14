@@ -1,9 +1,9 @@
 import { Link, useNavigate } from 'react-router'
-import { formatPrice } from '../api.js'
+import { dutchPrice, formatPrice } from '../api.js'
 import { findCategory, useCategories } from '../categories.js'
 import { WatchButton } from '../watchlist.jsx'
 import { CategoryIcon, Icon } from './icons.jsx'
-import Countdown from './Countdown.jsx'
+import Countdown, { useNow } from './Countdown.jsx'
 import { SwipePhotos } from './ItemImage.jsx'
 import { CompareToggle } from './CompareTray.jsx'
 import { useT } from '../i18n.jsx'
@@ -131,7 +131,7 @@ export default function ItemCard({ item, extra, index = 0, priceNote }) {
             </p>
             {/* key = pretul: la o oferta noua elementul se recreeaza si animatia porneste din nou */}
             <p className="text-lg font-bold text-slate-900">
-              <RollingPrice value={item.currentPrice} />
+              {item.active && item.auctionType === 'DUTCH' ? <DutchPrice item={item} /> : <RollingPrice value={item.currentPrice} />}
             </p>
             {priceNote && <p className="text-xs font-semibold text-slate-600">{priceNote}</p>}
           </div>
@@ -147,4 +147,11 @@ export default function ItemCard({ item, extra, index = 0, priceNote }) {
       </div>
     </Link>
   )
+}
+
+// A Dutch price drops every minute: worked out here from its start (the server's formula), so a list loaded a while
+// ago, or answered from the server's search cache, still shows the price of this minute
+function DutchPrice({ item }) {
+  const now = useNow()
+  return <RollingPrice value={dutchPrice(item, now)} />
 }

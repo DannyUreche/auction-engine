@@ -25,6 +25,8 @@ import { PHONE, useMedia } from '../useMedia.js'
 import { COUNTIES } from '../counties.js'
 import SaveSearchButton from '../components/SaveSearchButton.jsx'
 import SearchHint from '../components/SearchHint.jsx'
+import { pageWatched, pollWhileVisible } from '../pollVisible.js'
+import { changeListings } from '../liveListings.js'
 
 const SORTS = {
   ending: { label: 'Se termina curand' },
@@ -240,24 +242,25 @@ export default function Home() {
     loadStats()
   }, [loadStats])
 
-  // Oferta noua sau licitatie inchisa: reincarcam imediat lista (preturi, licitatii active) si cifrele
   // Live bid on an item whose county we know: a pulse on the map
   const [pulses, setPulses] = useState([])
   const itemsRef = useRef([])
-  // Only events that change items count, and the refetch runs at most every 1.5 s however many bids arrive
-  const refreshRef = useRef(null)
-  refreshRef.current = () => {
-    refreshTop()
-    loadHero()
-    loadStats()
-  }
-  const refresh = useMemo(() => throttle(() => refreshRef.current(), 5000), [])
+  // The counters at the top follow bids and closings, at most every 5 s (/api/stats is also cached on the server)
+  const refreshStats = useMemo(() => throttle(() => loadStats(), 5000), [loadStats])
   useAuctionEvents((event) => {
     if (!isItemChange(event)) return
-    // Not on the Dutch price ticks ("update", one per Dutch listing per minute): with hundreds of them the page asked
-    // for its lists again all the time. The refresh every minute picks those prices up. A hidden tab waits until it
-    // is shown again.
-    if (event.type !== 'update' && !document.hidden) refresh()
+    // The lists change in place: a bid or a Dutch price drop sets the price (and the end time an anti-sniping bid
+    // moved), a closed or deleted auction leaves them. Asking for the first 50 listings again on every bid cost each
+    // open home page ~25 KB of the free database's monthly transfer per bid; new listings come with the minute refresh.
+    startTransition(() => {
+      setResult((current) => {
+        const items = changeListings(current?.items, event)
+        if (items === current?.items) return current
+        return { ...current, items, total: Math.max(0, current.total - (current.items.length - items.length)) }
+      })
+      setHeroItems((current) => changeListings(current, event))
+    })
+    if (event.type !== 'update' && pageWatched()) refreshStats()
     if (event.type !== 'bid') return
     const item = itemsRef.current.find((candidate) => candidate.id === event.itemId)
     if (!item?.county) return
@@ -266,21 +269,15 @@ export default function Home() {
     setTimeout(() => setPulses((current) => current.filter((p) => p.id !== pulse.id)), 3400)
   })
 
-  // First load + a refresh every minute for new listings, only while the tab is visible: a home page left open in
-  // a background tab used to ask for its lists all night. Coming back to the tab refreshes at once.
+  // First load + a refresh every minute for new listings, only while someone looks at the page (pollVisible.js): a
+  // home page left open in a background tab, or on a screen nobody touches, used to ask for its lists all night.
+  // Coming back refreshes at once.
   useEffect(() => {
     loadHero()
-    const tick = () => {
-      if (document.hidden) return
+    return pollWhileVisible(() => {
       refreshTop()
       loadHero()
-    }
-    const id = setInterval(tick, 60000)
-    document.addEventListener('visibilitychange', tick)
-    return () => {
-      clearInterval(id)
-      document.removeEventListener('visibilitychange', tick)
-    }
+    }, 60000)
   }, [refreshTop, loadHero])
 
   const items = result?.items ?? null
