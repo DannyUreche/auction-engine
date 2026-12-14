@@ -24,6 +24,7 @@ public class BidController {
     private final BidService bidService;
     private final BidRepository bidRepository;
     private final com.DannyU.auction_engine.service.BidChainService bidChainService;
+    private final com.DannyU.auction_engine.service.RecentBidsService recentBidsService;
 
     @io.swagger.v3.oas.annotations.Operation(summary = "Plaseaza o oferta")
     @PostMapping
@@ -49,9 +50,8 @@ public class BidController {
     // The latest bids on the whole site (public, like the bid history); limit 1-40, default 8
     @io.swagger.v3.oas.annotations.Operation(summary = "Ultimele oferte de pe site (implicit 8, maxim 40)")
     @GetMapping("/recent")
-    public List<Bid> getRecentBids(@RequestParam(defaultValue = "8") int limit) {
-        List<Bid> bids = limit <= 8 ? bidRepository.findTop8ByOrderByCreatedAtDesc() : bidRepository.findTop40ByOrderByCreatedAtDesc();
-        return bids.stream().limit(Math.max(1, Math.min(40, limit))).toList();
+    public List<com.DannyU.auction_engine.service.RecentBidsService.RecentBid> getRecentBids(@RequestParam(defaultValue = "8") int limit) {
+        return recentBidsService.latest(limit);
     }
 
     // Public: anyone can check that the bid history of an item was not changed

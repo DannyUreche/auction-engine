@@ -12,14 +12,24 @@ import java.math.BigDecimal;
  * @param amount   suma ofertei / pretul final
  * @param username cine a licitat / cine a castigat (null daca licitatia s-a inchis fara oferte)
  */
-public record AuctionEvent(String type, Integer itemId, BigDecimal amount, String username) {
+public record AuctionEvent(String type, Integer itemId, BigDecimal amount, String username,
+                           @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String name,
+                           @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) java.time.LocalDateTime endTime) {
 
-    public static AuctionEvent bid(Integer itemId, BigDecimal amount, String username) {
-        return new AuctionEvent("bid", itemId, amount, username);
+    // name = the item's name, on bids and closings only: the home page's live toasts show it without asking the
+    // server for the whole listing (one request per listing and open tab).
+    // endTime = when the auction ends after this bid (anti-sniping may have moved it): list pages update their cards
+    // from the event instead of asking for the whole list again.
+    public AuctionEvent(String type, Integer itemId, BigDecimal amount, String username) {
+        this(type, itemId, amount, username, null, null);
     }
 
-    public static AuctionEvent closed(Integer itemId, BigDecimal finalPrice, String winnerUsername) {
-        return new AuctionEvent("closed", itemId, finalPrice, winnerUsername);
+    public static AuctionEvent bid(Integer itemId, BigDecimal amount, String username, String name, java.time.LocalDateTime endTime) {
+        return new AuctionEvent("bid", itemId, amount, username, name, endTime);
+    }
+
+    public static AuctionEvent closed(Integer itemId, BigDecimal finalPrice, String winnerUsername, String name) {
+        return new AuctionEvent("closed", itemId, finalPrice, winnerUsername, name, null);
     }
 
     // Obiectul a fost sters de un administrator

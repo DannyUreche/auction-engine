@@ -63,7 +63,7 @@ class AuctionSchedulerTest {
         // (cele doua oferte de mai sus au publicat si ele evenimente "bid", de aceea filtram dupa tip)
         assertThat(events.stream(AuctionEvent.class)
                 .filter(e -> e.type().equals("closed") && e.itemId().equals(item.getId())))
-                .containsExactly(AuctionEvent.closed(item.getId(), item.getCurrentPrice(), cumparator2.getUsername()));
+                .containsExactly(AuctionEvent.closed(item.getId(), item.getCurrentPrice(), cumparator2.getUsername(), item.getName()));
     }
 
     @Test

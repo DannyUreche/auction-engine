@@ -25,11 +25,6 @@ public interface BidRepository extends JpaRepository<Bid, Integer> {
     // Pentru ruta GET /api/bids/my (ofertele utilizatorului logat, cele mai noi primele)
     List<Bid> findByBidderUsernameOrderByCreatedAtDesc(String username);
 
-    // Ultimele oferte de pe tot site-ul (fluxul "Activitate live" de pe pagina principala)
-    List<Bid> findTop8ByOrderByCreatedAtDesc();
-
-    List<Bid> findTop40ByOrderByCreatedAtDesc();
-
     // Pentru pagina de administrare
 
     // Numarul de oferte pe zi, incepand cu o data (graficul "Oferte pe zi")

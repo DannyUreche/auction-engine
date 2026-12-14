@@ -67,24 +67,44 @@ public class AdminService {
         return new AdminDtos.Charts(days, categories, sellers);
     }
 
-    public List<AdminDtos.UserRow> users() {
-        return userRepository.findAll(Sort.by("id")).stream()
-                .map(user -> new AdminDtos.UserRow(
-                        user.getId(),
-                        user.getUsername(),
-                        user.getEmail(),
-                        user.getCreatedAt(),
-                        itemRepository.countBySellerId(user.getId()),
-                        bidRepository.countByBidderId(user.getId()),
-                        adminAccess.isAdmin(user.getUsername()),
-                        user.isBlocked()))
-                .toList();
+    // The admin tables show the newest rows first, `limit` at a time, and search on the server: they used to load every
+    // listing (~800 KB with the demo catalog) and every user with two count queries each, on every refresh of the page
+    public static final int ADMIN_PAGE = 100;
+    public static final int ADMIN_MAX = 1000;
+
+    // q: part of the username or email, or an id
+    @SuppressWarnings("unchecked")
+    public List<AdminDtos.UserRow> users(String q, int limit) {
+        String term = q == null ? "" : q.trim();
+        List<Object[]> rows = entityManager.createNativeQuery("""
+                SELECT u.id, u.username, u.email, u.created_at,
+                       (SELECT COUNT(*) FROM items i WHERE i.seller_id = u.id),
+                       (SELECT COUNT(*) FROM bids b WHERE b.bidder_id = u.id),
+                       u.blocked
+                FROM users u
+                WHERE :q = '' OR u.username ILIKE :like OR u.email ILIKE :like OR CAST(u.id AS text) = :q
+                ORDER BY u.id DESC LIMIT :limit""")
+                .setParameter("q", term)
+                .setParameter("like", "%" + likeEscape(term) + "%")
+                .setParameter("limit", Math.clamp(limit, 1, ADMIN_MAX))
+                .getResultList();
+        return rows.stream().map(r -> new AdminDtos.UserRow(
+                ((Number) r[0]).intValue(),
+                (String) r[1],
+                (String) r[2],
+                r[3] instanceof java.sql.Timestamp t ? t.toLocalDateTime() : (java.time.LocalDateTime) r[3],
+                ((Number) r[4]).longValue(),
+                ((Number) r[5]).longValue(),
+                adminAccess.isAdmin((String) r[1]),
+                Boolean.TRUE.equals(r[6]))).toList();
     }
 
     // One query with just the table's columns: loading every listing as an entity (description, photos,
-    // characteristics) plus one count query per row moved megabytes out of the database on every refresh of the page
+    // characteristics) plus one count query per row moved megabytes out of the database on every refresh of the page.
+    // q: part of the name, the seller's or winner's username, or an id
     @SuppressWarnings("unchecked")
-    public List<AdminDtos.ItemRow> items() {
+    public List<AdminDtos.ItemRow> items(String q, int limit) {
+        String term = q == null ? "" : q.trim();
         List<Object[]> rows = entityManager.createNativeQuery("""
                 SELECT i.id, i.name,
                        (SELECT p.image_filename FROM item_photos p WHERE p.item_id = i.id ORDER BY p.position LIMIT 1),
@@ -93,7 +113,13 @@ public class AdminService {
                 FROM items i
                 JOIN users s ON s.id = i.seller_id
                 LEFT JOIN users w ON w.id = i.winner_id
-                ORDER BY i.id DESC""").getResultList();
+                WHERE :q = '' OR i.name ILIKE :like OR s.username ILIKE :like OR w.username ILIKE :like
+                      OR CAST(i.id AS text) = :q
+                ORDER BY i.id DESC LIMIT :limit""")
+                .setParameter("q", term)
+                .setParameter("like", "%" + likeEscape(term) + "%")
+                .setParameter("limit", Math.clamp(limit, 1, ADMIN_MAX))
+                .getResultList();
         return rows.stream().map(r -> new AdminDtos.ItemRow(
                 ((Number) r[0]).intValue(),
                 (String) r[1],
@@ -105,6 +131,11 @@ public class AdminService {
                 r[7] instanceof java.sql.Timestamp t ? t.toLocalDateTime() : (java.time.LocalDateTime) r[7],
                 ((Number) r[8]).longValue(),
                 (String) r[9])).toList();
+    }
+
+    // % and _ typed in the search box are plain characters
+    private static String likeEscape(String term) {
+        return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     // Inchide licitatia imediat (castigatorul este cel cu oferta cea mai mare in acest moment)

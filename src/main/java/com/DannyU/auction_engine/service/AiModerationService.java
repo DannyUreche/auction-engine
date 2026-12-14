@@ -8,7 +8,6 @@ import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.errors.RateLimitException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,7 +27,8 @@ public class AiModerationService {
     private final ItemRepository itemRepository;
     private final ReportRepository reportRepository;
 
-    @Scheduled(fixedDelay = 90_000, initialDelay = 60_000)
+    // Called by BackgroundJobs every 90 s while visitors keep the database awake (and only when the AI is on: opening the
+    // transaction alone takes a connection, which wakes the database)
     @Transactional
     public int checkNewListings() {
         if (!moderator.isEnabled()) {

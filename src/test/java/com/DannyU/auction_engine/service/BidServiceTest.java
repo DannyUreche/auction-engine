@@ -67,7 +67,7 @@ class BidServiceTest {
 
         // Oferta noua (pentru toti) + notificarea vanzatorului (doar pentru browserul lui)
         assertThat(events.stream(AuctionEvent.class))
-                .containsExactly(AuctionEvent.bid(item.getId(), new BigDecimal("150.00"), bidder.getUsername()),
+                .containsExactly(AuctionEvent.bid(item.getId(), new BigDecimal("150.00"), bidder.getUsername(), item.getName(), item.getEndTime()),
                         AuctionEvent.notification(seller.getUsername()));
     }
 

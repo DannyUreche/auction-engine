@@ -29,6 +29,7 @@ import java.util.stream.Collectors;
 public class GlobalExceptionHandler {
 
     private final ErrorMonitorService errorMonitorService;
+    private final com.DannyU.auction_engine.service.DatabaseHealth databaseHealth;
 
     // Anything unexpected: recorded by the error monitor and answered with a generic 500 in the usual format.
     // Spring exceptions that already carry a status (404, 405, missing parameter...) keep it and are not recorded;
@@ -42,6 +43,9 @@ public class GlobalExceptionHandler {
         }
         if (ex instanceof AsyncRequestNotUsableException || ex instanceof java.io.IOException) {
             throw ex;
+        }
+        if (com.DannyU.auction_engine.service.DatabaseHealth.isConnectionFailure(ex)) {
+            databaseHealth.failed(); // the health check and the status page say so without asking the database
         }
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         String username = authentication == null || authentication instanceof AnonymousAuthenticationToken ? null : authentication.getName();

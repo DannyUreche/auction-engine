@@ -1,8 +1,6 @@
 package com.DannyU.auction_engine.service;
 
 import com.DannyU.auction_engine.entity.Category;
-import com.DannyU.auction_engine.entity.Item;
-import com.DannyU.auction_engine.repository.ItemRepository;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,7 +27,6 @@ public class PriceEstimateService {
     static final int MAX_SALES = 20;
     private static final Set<String> STOP_WORDS = Set.of("pentru", "foarte", "stare", "buna", "noua", "nou", "vechi", "set", "din", "cu");
 
-    private final ItemRepository itemRepository;
     private final EntityManager entityManager;
 
     public record Sale(Integer id, String name, BigDecimal price, LocalDateTime soldAt, String imageUrl) {
@@ -41,26 +38,43 @@ public class PriceEstimateService {
     }
 
     @Transactional(readOnly = true)
+    @SuppressWarnings("unchecked")
     public Optional<Estimate> estimate(Integer itemId) {
-        Item item = itemRepository.findById(itemId).orElseThrow(() -> new IllegalArgumentException("Obiectul nu a fost gasit!"));
-        return estimate(item.getName(), item.getCategory(), itemId);
+        List<Object[]> rows = entityManager.createNativeQuery("SELECT name, category FROM items WHERE id = :id")
+                .setParameter("id", itemId).getResultList();
+        if (rows.isEmpty()) {
+            throw new IllegalArgumentException("Obiectul nu a fost gasit!");
+        }
+        return estimate((String) rows.getFirst()[0], Category.valueOf((String) rows.getFirst()[1]), itemId);
     }
 
-    // Also used before an item exists (seller advice in the sell form): excludeId may be null
+    // A sold item, as the estimate needs it
+    record Sold(Integer id, String name, BigDecimal price, LocalDateTime soldAt, String photo) {
+    }
+
+    // Also used before an item exists (seller advice in the sell form): excludeId may be null.
+    // Reads only the columns it needs (not whole listings with their photos and characteristics).
     @Transactional(readOnly = true)
+    @SuppressWarnings("unchecked")
     public Optional<Estimate> estimate(String name, Category category, Integer excludeId) {
-        List<Item> sold = entityManager.createQuery("""
-                        SELECT i FROM Item i WHERE i.category = :category AND i.active = false AND i.winner IS NOT NULL
-                        AND i.id <> :id ORDER BY i.endTime DESC""", Item.class)
-                .setParameter("category", category)
+        List<Object[]> rows = entityManager.createNativeQuery("""
+                        SELECT i.id, i.name, i.current_price, i.end_time,
+                               (SELECT p.image_filename FROM item_photos p WHERE p.item_id = i.id AND p.position = 0)
+                        FROM items i
+                        WHERE i.category = :category AND NOT i.active AND i.winner_id IS NOT NULL AND i.id <> :id
+                        ORDER BY i.end_time DESC LIMIT 200""")
+                .setParameter("category", category.name())
                 .setParameter("id", excludeId == null ? -1 : excludeId)
-                .setMaxResults(200)
                 .getResultList();
+        List<Sold> sold = rows.stream()
+                .map(r -> new Sold(((Number) r[0]).intValue(), (String) r[1], new BigDecimal(r[2].toString()),
+                        r[3] instanceof java.sql.Timestamp ts ? ts.toLocalDateTime() : (LocalDateTime) r[3], (String) r[4]))
+                .toList();
 
         Set<String> words = words(name);
-        List<Item> similar = sold.stream()
-                .filter(other -> overlap(words, words(other.getName())) > 0)
-                .sorted(Comparator.comparingInt((Item other) -> overlap(words, words(other.getName()))).reversed())
+        List<Sold> similar = sold.stream()
+                .filter(other -> overlap(words, words(other.name())) > 0)
+                .sorted(Comparator.comparingInt((Sold other) -> overlap(words, words(other.name()))).reversed())
                 .limit(MAX_SALES)
                 .toList();
         String basis = "SIMILAR";
@@ -72,11 +86,12 @@ public class PriceEstimateService {
             return Optional.empty();
         }
 
-        List<BigDecimal> prices = similar.stream().map(Item::getCurrentPrice).sorted().toList();
+        List<BigDecimal> prices = similar.stream().map(Sold::price).sorted().toList();
         List<Sale> recent = similar.stream()
-                .sorted(Comparator.comparing(Item::getEndTime).reversed())
+                .sorted(Comparator.comparing(Sold::soldAt).reversed())
                 .limit(5)
-                .map(other -> new Sale(other.getId(), other.getName(), other.getCurrentPrice(), other.getEndTime(), other.getImageUrl()))
+                .map(other -> new Sale(other.id(), other.name(), other.price(), other.soldAt(),
+                        other.photo() == null ? null : "/api/images/" + other.photo()))
                 .toList();
         return Optional.of(new Estimate(basis, prices.size(), percentile(prices, 0.25), percentile(prices, 0.5),
                 percentile(prices, 0.75), prices.getFirst(), prices.getLast(), recent));

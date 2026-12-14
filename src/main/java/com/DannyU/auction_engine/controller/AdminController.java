@@ -24,6 +24,7 @@ public class AdminController {
     private final com.DannyU.auction_engine.service.ModerationService moderationService;
     private final com.DannyU.auction_engine.service.ShillDetectionService shillDetectionService;
     private final DemoDataService demoDataService;
+    private final com.DannyU.auction_engine.service.RecentBidsService recentBidsService;
     private final com.DannyU.auction_engine.service.AuditService auditService;
     private final EmailService emailService;
     private final UserRepository userRepository;
@@ -87,6 +88,8 @@ public class AdminController {
     @PostMapping("/demo-data")
     public DemoStatus generateDemoData(Authentication authentication) {
         int items = demoDataService.generate(authentication.getName());
+        recentBidsService.forget();
+        com.DannyU.auction_engine.service.SearchCache.listingsChanged();
         auditService.record(authentication.getName(), AuditEntry.Action.DEMO_GENERATE, null, null, null, items + " obiecte");
         return new DemoStatus(true, items, 0);
     }
@@ -99,6 +102,8 @@ public class AdminController {
             throw new IllegalArgumentException("Alege intre 1 si " + DemoDataService.BULK_BATCH + " de produse pe cerere.");
         }
         int items = demoDataService.generateBulk(count, true);
+        recentBidsService.forget();
+        com.DannyU.auction_engine.service.SearchCache.listingsChanged();
         auditService.record(authentication.getName(), AuditEntry.Action.DEMO_GENERATE, null, null, null, items + " produse (catalog mare)");
         return new DemoStatus(true, items, 0);
     }
@@ -107,6 +112,8 @@ public class AdminController {
     @DeleteMapping("/demo-data")
     public DemoStatus deleteDemoData(@RequestParam(defaultValue = "300") int batch, Authentication authentication) {
         DemoDataService.DeleteStep step = demoDataService.deleteBatch(Math.max(1, Math.min(batch, 1000)));
+        recentBidsService.forget();
+        com.DannyU.auction_engine.service.SearchCache.listingsChanged();
         if (step.remaining() == 0) {
             auditService.record(authentication.getName(), AuditEntry.Action.DEMO_DELETE, null, null, null, "datele demo sterse");
         }
@@ -217,16 +224,18 @@ public class AdminController {
         return ResponseEntity.noContent().build();
     }
 
-    @io.swagger.v3.oas.annotations.Operation(summary = "Toti utilizatorii")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Utilizatorii, cei mai noi primii (q = nume, email sau id; limit implicit 100, maxim 1000)")
     @GetMapping("/users")
-    public List<AdminDtos.UserRow> users() {
-        return adminService.users();
+    public List<AdminDtos.UserRow> users(@RequestParam(required = false) String q,
+                                         @RequestParam(defaultValue = "" + AdminService.ADMIN_PAGE) int limit) {
+        return adminService.users(q, limit);
     }
 
-    @io.swagger.v3.oas.annotations.Operation(summary = "Toate obiectele")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Obiectele, cele mai noi primele (q = nume, vanzator, castigator sau id; limit implicit 100, maxim 1000)")
     @GetMapping("/items")
-    public List<AdminDtos.ItemRow> items() {
-        return adminService.items();
+    public List<AdminDtos.ItemRow> items(@RequestParam(required = false) String q,
+                                         @RequestParam(defaultValue = "" + AdminService.ADMIN_PAGE) int limit) {
+        return adminService.items(q, limit);
     }
 
     @io.swagger.v3.oas.annotations.Operation(summary = "Inchide acum o licitatie")

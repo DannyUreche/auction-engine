@@ -46,6 +46,9 @@ public class LiveStreamService {
     private static final class Stream {
         final Set<String> viewers = ConcurrentHashMap.newKeySet();
         volatile long hostSeen = System.currentTimeMillis();
+        // the organizer, checked once when the stream starts: the host's browser polls every 3 s and a database
+        // read each time kept the free database busy for the whole show
+        volatile String seller;
     }
 
     public static String hostPeer(Integer showId) {
@@ -59,7 +62,9 @@ public class LiveStreamService {
 
     public Status start(Integer showId, String username) {
         requireSeller(showId, username);
-        streams.computeIfAbsent(showId, id -> new Stream()).hostSeen = System.currentTimeMillis();
+        Stream started = streams.computeIfAbsent(showId, id -> new Stream());
+        started.seller = username;
+        started.hostSeen = System.currentTimeMillis();
         eventPublisher.publishEvent(AuctionEvent.stream(showId, true));
         return status(showId);
     }
@@ -100,7 +105,7 @@ public class LiveStreamService {
         }
         String host = hostPeer(showId);
         if (host.equals(from)) {
-            requireSeller(showId, username);
+            requireHost(stream, showId, username);
             if (!stream.viewers.contains(to)) {
                 throw new IllegalArgumentException("Privitorul nu mai este conectat.");
             }
@@ -113,8 +118,8 @@ public class LiveStreamService {
     // Takes the waiting messages of a peer (the host's inbox only for the seller)
     public List<Signal> inbox(Integer showId, String peer, String username) {
         if (hostPeer(showId).equals(peer)) {
-            requireSeller(showId, username);
             Stream stream = streams.get(showId);
+            requireHost(stream, showId, username);
             if (stream != null) {
                 stream.hostSeen = System.currentTimeMillis();
             }
@@ -179,6 +184,17 @@ public class LiveStreamService {
         if (peer == null || !peer.matches("[a-f0-9-]{32,40}")) {
             throw new IllegalArgumentException("Identificator de privitor invalid.");
         }
+    }
+
+    // The organizer of a running stream is known from its start; otherwise the show is read
+    private void requireHost(Stream stream, Integer showId, String username) {
+        if (stream != null && stream.seller != null) {
+            if (username == null || !username.equals(stream.seller)) {
+                throw new IllegalArgumentException("Doar organizatorul poate transmite video.");
+            }
+            return;
+        }
+        requireSeller(showId, username);
     }
 
     private void requireSeller(Integer showId, String username) {

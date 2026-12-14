@@ -254,7 +254,7 @@ public class BidService {
         Bid saved = bidRepository.save(bid);
 
         // Anuntam browserele conectate (se trimite abia dupa salvarea tranzactiei)
-        eventPublisher.publishEvent(AuctionEvent.bid(item.getId(), amount, bidder.getUsername()));
+        eventPublisher.publishEvent(AuctionEvent.bid(item.getId(), amount, bidder.getUsername(), item.getName(), item.getEndTime()));
 
         if (previousLeader != null && !previousLeader.getId().equals(bidder.getId())) {
             notificationService.notify(previousLeader, Notification.Type.OUTBID, item,

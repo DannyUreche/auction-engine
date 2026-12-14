@@ -1,7 +1,6 @@
 package com.DannyU.auction_engine.controller;
 
 import com.DannyU.auction_engine.entity.LiveComment;
-import com.DannyU.auction_engine.repository.WatchedItemRepository;
 import com.DannyU.auction_engine.service.LiveRoomService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -22,7 +21,6 @@ import java.util.List;
 public class LiveRoomController {
 
     private final LiveRoomService liveRoomService;
-    private final WatchedItemRepository watchedItemRepository;
 
     public record PresenceRequest(String session) {
     }
@@ -41,7 +39,7 @@ public class LiveRoomController {
         String username = authentication == null || authentication instanceof AnonymousAuthenticationToken
                 ? null : authentication.getName();
         int viewers = liveRoomService.heartbeat(id, request.session(), username);
-        return new Presence(viewers, watchedItemRepository.countByItemId(id));
+        return new Presence(viewers, liveRoomService.watchers(id));
     }
 
     // Sent with navigator.sendBeacon when the page closes, so the counter drops right away

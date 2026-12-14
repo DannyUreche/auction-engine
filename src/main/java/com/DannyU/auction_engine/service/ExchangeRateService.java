@@ -5,7 +5,6 @@ import com.DannyU.auction_engine.repository.AppSettingRepository;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.w3c.dom.Document;
@@ -64,6 +63,7 @@ public class ExchangeRateService {
     private final RestClient bnrHttp = bnrClient();
     private final JsonMapper json = JsonMapper.builder().findAndAddModules().build();
     private final Map<String, Source> sources = new ConcurrentHashMap<>();
+    private final java.util.Set<String> unsaved = ConcurrentHashMap.newKeySet();
     private final boolean enabled;
     private final String banksKey;
 
@@ -94,6 +94,11 @@ public class ExchangeRateService {
         return !banksKey.isEmpty();
     }
 
+    // Whether any rates are known (from the banks or from the copy kept in the database)
+    public boolean hasRates() {
+        return sources.values().stream().anyMatch(s -> !s.rates().isEmpty());
+    }
+
     // Central banks first (by name), then the commercial banks
     public List<Source> all() {
         return sources.values().stream()
@@ -101,7 +106,8 @@ public class ExchangeRateService {
                 .toList();
     }
 
-    @Scheduled(initialDelay = 20_000, fixedDelay = 30 * 60_000)
+    // Called by BackgroundJobs every 30 minutes; each source is fetched again only when its copy is older than its TTL.
+    // Talks only to the banks (no database)
     public void refresh() {
         if (!enabled) {
             return;
@@ -163,12 +169,37 @@ public class ExchangeRateService {
         }
     }
 
+    // Fetching needs no database: the new rates are kept in memory and written later by saveFetched()
     private void store(Source source) {
         sources.put(source.id(), source);
-        AppSetting setting = new AppSetting();
-        setting.setKey("fx:" + source.id());
-        setting.setValue(json.writeValueAsString(source));
-        settingRepository.save(setting);
+        unsaved.add(source.id());
+    }
+
+    public boolean hasUnsaved() {
+        return !unsaved.isEmpty();
+    }
+
+    // Writes the rates fetched since the last call (BackgroundJobs calls it while visitors keep the database awake):
+    // a write every few hours on its own woke the sleeping free database just for that. The copy is only a fallback
+    // for a restart while the banks can't be reached, so a few hours' delay doesn't matter.
+    public void saveFetched() {
+        for (String id : List.copyOf(unsaved)) {
+            unsaved.remove(id);
+            Source source = sources.get(id);
+            if (source == null) {
+                continue;
+            }
+            AppSetting setting = new AppSetting();
+            setting.setKey("fx:" + id);
+            setting.setValue(json.writeValueAsString(source));
+            try {
+                settingRepository.save(setting);
+            } catch (RuntimeException e) {
+                unsaved.add(id);
+                log.debug("Exchange rates {} not saved yet: {}", id, e.getMessage());
+                return;
+            }
+        }
     }
 
     private String get(String url) {

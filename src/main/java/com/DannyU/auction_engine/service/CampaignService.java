@@ -9,7 +9,6 @@ import com.DannyU.auction_engine.repository.WatchedItemRepository;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -71,7 +70,7 @@ public class CampaignService {
 
     // ---------- Schedule ----------
 
-    @Scheduled(fixedRate = 60_000, initialDelay = 30_000)
+    // Called every minute by BackgroundJobs, but only while the database is awake or a campaign starts/ends (QuietGate)
     @Transactional
     public void tick() {
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
@@ -80,6 +79,16 @@ public class CampaignService {
             calendarCheckedOn = today;
         }
         startAndFinish(now());
+    }
+
+    // The next start or end of a campaign (UTC, null = none)
+    @Transactional(readOnly = true)
+    public LocalDateTime nextDue() {
+        Object value = entityManager.createNativeQuery("""
+                        SELECT LEAST(MIN(starts_at) FILTER (WHERE NOT started), MIN(ends_at) FILTER (WHERE NOT finished))
+                        FROM campaigns""")
+                .getSingleResult();
+        return value instanceof java.sql.Timestamp ts ? ts.toLocalDateTime() : (LocalDateTime) value;
     }
 
     // Creates the calendar campaigns of this year and the next that don't exist yet (never changes existing ones)
@@ -169,6 +178,7 @@ public class CampaignService {
         itemRepository.save(item);
         entityManager.createNativeQuery("UPDATE campaign_items SET original_buy_now = :original, applied = TRUE WHERE campaign_id = :c AND item_id = :i")
                 .setParameter("original", original).setParameter("c", campaignId).setParameter("i", itemId).executeUpdate();
+        dealsChanged();
         eventPublisher.publishEvent(AuctionEvent.update(itemId, item.getCurrentPrice()));
         return item;
     }
@@ -188,6 +198,7 @@ public class CampaignService {
         if (item != null && Boolean.TRUE.equals(item.getActive())) {
             entityManager.createNativeQuery("UPDATE campaign_items SET applied = FALSE WHERE campaign_id = :c AND item_id = :i")
                     .setParameter("c", campaignId).setParameter("i", itemId).executeUpdate();
+            dealsChanged();
         }
     }
 
@@ -369,6 +380,7 @@ public class CampaignService {
             restore(campaignId, itemId);
         }
         entityManager.createNativeQuery("DELETE FROM campaigns WHERE id = :id").setParameter("id", campaignId).executeUpdate();
+        dealsChanged();
         return campaign.name();
     }
 
@@ -412,18 +424,65 @@ public class CampaignService {
         return new CampaignPage(campaign, list);
     }
 
-    // Discounts running right now, by item (item cards and the item page show the badge and the old price)
+    // Discounts running right now, by item (item cards and the item page show the badge and the old price). Every
+    // visit asks for them once, so they are kept in memory until a discount is applied or restored (5 minutes at
+    // most: a listing that closes leaves the list then). The query sends each campaign once with its items as arrays
+    // instead of repeating the campaign's name, slug and theme on every row.
+    private volatile List<Deal> dealsCache;
+    private volatile long dealsAt;
+
     @Transactional(readOnly = true)
     @SuppressWarnings("unchecked")
     public List<Deal> deals() {
-        return ((List<Object[]>) entityManager.createNativeQuery("""
-                        SELECT ci.item_id, ci.discount_percent, ci.original_buy_now, c.name, c.slug, c.theme, c.ends_at
+        List<Deal> cached = dealsCache;
+        if (cached != null && System.currentTimeMillis() - dealsAt < 5 * 60_000) {
+            return cached;
+        }
+        List<Deal> deals = new ArrayList<>();
+        for (Object[] r : (List<Object[]>) entityManager.createNativeQuery("""
+                        SELECT c.name, c.slug, c.theme, c.ends_at,
+                               array_agg(ci.item_id ORDER BY ci.item_id), array_agg(ci.discount_percent ORDER BY ci.item_id),
+                               array_agg(ci.original_buy_now ORDER BY ci.item_id)
                         FROM campaign_items ci JOIN campaigns c ON c.id = ci.campaign_id JOIN items i ON i.id = ci.item_id
-                        WHERE ci.applied AND NOT c.finished AND i.active""")
-                .getResultList()).stream()
-                .map(r -> new Deal(((Number) r[0]).intValue(), ((Number) r[1]).intValue(), (BigDecimal) r[2], (String) r[3], (String) r[4],
-                        (String) r[5], toTime(r[6])))
-                .toList();
+                        WHERE ci.applied AND NOT c.finished AND i.active
+                        GROUP BY c.id, c.name, c.slug, c.theme, c.ends_at""")
+                .getResultList()) {
+            Object[] items = asArray(r[4]);
+            Object[] percents = asArray(r[5]);
+            Object[] originals = asArray(r[6]);
+            for (int k = 0; k < items.length; k++) {
+                deals.add(new Deal(((Number) items[k]).intValue(), ((Number) percents[k]).intValue(),
+                        originals[k] == null ? null : new BigDecimal(originals[k].toString()), (String) r[0], (String) r[1], (String) r[2], toTime(r[3])));
+            }
+        }
+        deals.sort(java.util.Comparator.comparing(Deal::itemId));
+        List<Deal> list = List.copyOf(deals);
+        dealsCache = list;
+        dealsAt = System.currentTimeMillis();
+        return list;
+    }
+
+    private static Object[] asArray(Object value) {
+        try {
+            return value instanceof java.sql.Array array ? (Object[]) array.getArray() : (Object[]) value;
+        } catch (java.sql.SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    // A discount was applied or restored: read the deals again (now, and once more after the commit, so a request
+    // between the two can't keep the old list)
+    private void dealsChanged() {
+        dealsCache = null;
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void afterCompletion(int status) {
+                            dealsCache = null;
+                        }
+                    });
+        }
     }
 
     private Campaign campaign(Integer id) {

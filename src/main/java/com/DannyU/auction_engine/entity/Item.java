@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 
@@ -16,6 +17,8 @@ import java.util.List;
 @Data
 @Entity
 @Table(name = "items")
+// changes empty the cached search answers (SearchCache)
+@EntityListeners(ItemChangeListener.class)
 public class Item {
 
     @Id
@@ -60,14 +63,17 @@ public class Item {
     private User winner;
 
     // Pozele obiectului (tabelul item_photos), in ordinea afisarii; prima este poza principala.
-    // In raspunsuri apar ca imageUrls / imageUrl (vezi mai jos). SUBSELECT: la o lista de obiecte,
-    // pozele tuturor se incarca dintr-o singura interogare (nu cate una pentru fiecare obiect)
+    // In raspunsuri apar ca imageUrls / imageUrl (vezi mai jos).
+    // For a list of items the photos of up to 50 of them come in one query (item_id = ANY(ids)). Not SUBSELECT: that
+    // repeats the list query's conditions without its LIMIT, so a page of 10 listings loaded the photos and
+    // characteristics of every active listing (~400 KB out of the database per page with the demo catalog).
     @JsonIgnore
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "item_photos", joinColumns = @JoinColumn(name = "item_id"))
     @OrderColumn(name = "position")
     @Column(name = "image_filename", nullable = false)
-    @Fetch(FetchMode.SUBSELECT)
+    @Fetch(FetchMode.SELECT)
+    @BatchSize(size = 50)
     private List<String> imageFilenames = new ArrayList<>();
 
     // Categoria obiectului (pentru filtrele de pe pagina principala)
@@ -84,7 +90,8 @@ public class Item {
     @JsonIgnore
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "item_attributes", joinColumns = @JoinColumn(name = "item_id"))
-    @Fetch(FetchMode.SUBSELECT)
+    @Fetch(FetchMode.SELECT)
+    @BatchSize(size = 50)
     private List<ItemAttribute> attributeValues = new ArrayList<>();
 
     // Pret optional "Cumpara acum" (null = obiectul se vinde doar prin licitatie)

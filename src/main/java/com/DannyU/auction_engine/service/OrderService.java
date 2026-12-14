@@ -7,7 +7,6 @@ import com.DannyU.auction_engine.entity.PurchaseOrder;
 import com.DannyU.auction_engine.entity.PurchaseOrder.Status;
 import com.DannyU.auction_engine.repository.PurchaseOrderRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,6 +34,7 @@ public class OrderService {
     private final AuditService auditService;
     private final AdminAccess adminAccess;
     private final org.springframework.context.ApplicationEventPublisher eventPublisher;
+    private final jakarta.persistence.EntityManager entityManager;
 
     // What the browser sees (no emails)
     public record OrderView(Integer id, Integer itemId, String itemName, String itemImageUrl, String buyer, String seller,
@@ -174,8 +174,8 @@ public class OrderService {
                 .ifPresent(order -> refund(order, "anuntul a fost sters de un administrator"));
     }
 
-    // Deadlines, every 10 minutes
-    @Scheduled(fixedRate = 600_000, initialDelay = 60_000)
+    // Deadlines: called by BackgroundJobs every 10 minutes while the database is awake, when a deadline is due, and at
+    // least every 6 hours
     @Transactional
     public void applyDeadlines() {
         LocalDateTime now = LocalDateTime.now();
@@ -196,6 +196,18 @@ public class OrderService {
             }
             complete(order, "Confirmata automat la " + CONFIRM_DAYS + " zile de la expediere.");
         }
+    }
+
+    // When the next deadline passes (an unshipped order is refunded, a shipped one completed); null = no open order
+    @Transactional(readOnly = true)
+    public LocalDateTime nextDeadline() {
+        Object value = entityManager.createNativeQuery("""
+                        SELECT LEAST(MIN(created_at) FILTER (WHERE status = 'PAID') + make_interval(days => :ship),
+                                     MIN(shipped_at) FILTER (WHERE status = 'SHIPPED') + make_interval(days => :confirm))
+                        FROM orders""")
+                .setParameter("ship", SHIP_DAYS).setParameter("confirm", CONFIRM_DAYS)
+                .getSingleResult();
+        return value instanceof java.sql.Timestamp ts ? ts.toLocalDateTime() : (LocalDateTime) value;
     }
 
     private void complete(PurchaseOrder order, String resolution) {

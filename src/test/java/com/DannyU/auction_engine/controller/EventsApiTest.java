@@ -36,14 +36,18 @@ class EventsApiTest {
         assertThat(result.getResponse().getContentType()).startsWith("text/event-stream");
         assertThat(result.getResponse().getContentAsString()).contains("event:connected");
 
-        auctionEventService.onAuctionEvent(AuctionEvent.bid(12345, new BigDecimal("150.00"), "ion"));
-        auctionEventService.onAuctionEvent(AuctionEvent.closed(12345, new BigDecimal("150.00"), "ion"));
+        auctionEventService.onAuctionEvent(AuctionEvent.bid(12345, new BigDecimal("150.00"), "ion", "Ceas vechi", java.time.LocalDateTime.of(2026, 12, 20, 18, 30)));
+        auctionEventService.onAuctionEvent(AuctionEvent.closed(12345, new BigDecimal("150.00"), "ion", "Ceas vechi"));
 
         String body = result.getResponse().getContentAsString();
         assertThat(body)
                 .contains("event:bid")
                 .contains("event:closed")
                 .contains("\"itemId\":12345")
-                .contains("\"username\":\"ion\"");
+                .contains("\"username\":\"ion\"")
+                // the item's name travels with bids and closings (the home page's live toasts show it)
+                .contains("\"name\":\"Ceas vechi\"")
+                // and the bid's end time (anti-sniping may move it), so the cards change without a new request
+                .contains("\"endTime\":\"2026-12-20T18:30:00\"");
     }
 }

@@ -31,33 +31,83 @@ public class LiveRoomService {
     private final LiveCommentRepository liveCommentRepository;
     private final ApplicationEventPublisher events;
     private final EntityManager entityManager;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+    private final com.DannyU.auction_engine.repository.WatchedItemRepository watchedItemRepository;
 
     // itemId -> (tab id -> last heartbeat)
     private final InterestService interestService;
     private final Map<Integer, Map<String, Long>> viewers = new ConcurrentHashMap<>();
     private final Map<String, Long> lastComment = new ConcurrentHashMap<>();
+    // item -> its seller's username (a listing's seller never changes) and item -> [watchers, when counted]: every
+    // open item page sends a heartbeat every 15 s, which loaded the whole listing and counted its watchers each time
+    private final Map<Integer, String> sellers = new ConcurrentHashMap<>();
+    private final Map<Integer, long[]> watcherCounts = new ConcurrentHashMap<>();
+    static final long WATCHERS_TTL_MS = 60_000;
+    static final int MAX_CACHED = 5000;
 
     // Registers a heartbeat and returns how many tabs are watching. The first heartbeat of a tab counts as a
-    // view (except the seller's own visits).
-    @Transactional
+    // view (except the seller's own visits). Not one transaction: opening one takes a database connection, and an
+    // anonymous visitor's later heartbeats need no database at all (the free database can sleep meanwhile).
     public int heartbeat(Integer itemId, String session, String username) {
         if (session == null || session.isBlank() || session.length() > 64) {
             throw new IllegalArgumentException("Sesiune invalida!");
         }
-        Item item = itemRepository.findById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException("Obiectul nu a fost gasit!"));
+        String seller = sellerOf(itemId);
         long now = System.currentTimeMillis();
         Map<String, Long> tabs = viewers.computeIfAbsent(itemId, key -> new ConcurrentHashMap<>());
         tabs.values().removeIf(seen -> now - seen > PRESENCE_TTL_MS);
         boolean newVisit = tabs.put(session, now) == null;
-        if (newVisit && !item.getSeller().getUsername().equals(username)) {
-            entityManager.createQuery("UPDATE Item i SET i.viewCount = i.viewCount + 1 WHERE i.id = :id")
-                    .setParameter("id", itemId).executeUpdate();
+        if (newVisit && !seller.equals(username)) {
+            jdbc.update("UPDATE items SET view_count = view_count + 1 WHERE id = ?", itemId);
         }
-        if (username != null && !item.getSeller().getUsername().equals(username)) {
+        if (username != null && !seller.equals(username)) {
             interestService.recordView(username, itemId, newVisit);
         }
         return tabs.size();
+    }
+
+    private String sellerOf(Integer itemId) {
+        String seller = sellers.get(itemId);
+        if (seller == null) {
+            seller = jdbc.query("SELECT u.username FROM items i JOIN users u ON u.id = i.seller_id WHERE i.id = ?",
+                    (rs, i) -> rs.getString(1), itemId).stream().findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("Obiectul nu a fost gasit!"));
+            if (sellers.size() >= MAX_CACHED) {
+                sellers.clear();
+            }
+            sellers.put(itemId, seller);
+        }
+        return seller;
+    }
+
+    // How many people watch the item ("N urmaresc" on the item page), counted again at most once a minute
+    public long watchers(Integer itemId) {
+        long now = System.currentTimeMillis();
+        long[] cached = watcherCounts.get(itemId);
+        if (cached != null && now - cached[1] < WATCHERS_TTL_MS) {
+            return cached[0];
+        }
+        long count = watchedItemRepository.countByItemId(itemId);
+        if (watcherCounts.size() >= MAX_CACHED) {
+            watcherCounts.clear();
+        }
+        watcherCounts.put(itemId, new long[]{count, now});
+        return count;
+    }
+
+    // A deleted listing: forget what was kept about it
+    @org.springframework.context.event.EventListener
+    public void onAuctionEvent(AuctionEvent event) {
+        if ("deleted".equals(event.type()) && event.itemId() != null) {
+            sellers.remove(event.itemId());
+            watcherCounts.remove(event.itemId());
+            viewers.remove(event.itemId());
+        }
+    }
+
+    // Someone started or stopped watching: the count on the page follows at once
+    public void watchersChanged(Integer itemId) {
+        watcherCounts.remove(itemId);
     }
 
     public void leave(Integer itemId, String session) {

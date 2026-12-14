@@ -7,7 +7,6 @@ import com.DannyU.auction_engine.repository.BidRepository;
 import com.DannyU.auction_engine.repository.ItemRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,11 +28,36 @@ public class AuctionScheduler {
     private final jakarta.persistence.EntityManager entityManager;
     private final com.DannyU.auction_engine.repository.OfferRepository offerRepository;
 
-    // Se executa automat o data la 60.000 milisecunde (1 minut)
-    // Every 15 s: open the scheduled auctions whose time has come and lower the Dutch prices
-    @Scheduled(fixedRate = 15000)
-    @org.springframework.transaction.annotation.Transactional
+    // Opens the scheduled auctions whose time has come and lowers the Dutch prices. BackgroundJobs calls the two parts
+    // every 15 s, but only while the database is awake or an auction is due (QuietGate)
+    @Transactional
     public void updateRunningAuctions() {
+        openScheduledAuctions();
+        lowerDutchPrices();
+    }
+
+    @Transactional
+    public void lowerDutchPrices() {
+        updateDutchPrices(LocalDateTime.now());
+    }
+
+    // The next moment an auction starts or ends (null = none): until then an idle site leaves the database alone
+    @Transactional(readOnly = true)
+    public LocalDateTime nextDue() {
+        Object[] row = (Object[]) entityManager.createNativeQuery(
+                        "SELECT MIN(end_time), MIN(start_time) FILTER (WHERE NOT start_notified) FROM items WHERE active")
+                .getSingleResult();
+        LocalDateTime end = asTime(row[0]);
+        LocalDateTime start = asTime(row[1]);
+        return end == null ? start : start == null ? end : (start.isBefore(end) ? start : end);
+    }
+
+    private static LocalDateTime asTime(Object value) {
+        return value instanceof java.sql.Timestamp ts ? ts.toLocalDateTime() : (LocalDateTime) value;
+    }
+
+    @Transactional
+    public void openScheduledAuctions() {
         LocalDateTime now = LocalDateTime.now();
         for (Item item : itemRepository.findByActiveTrueAndStartNotifiedFalseAndStartTimeBefore(now)) {
             // Re-read with a row lock: a bid placed since the query must not be overwritten by this save
@@ -50,7 +74,6 @@ public class AuctionScheduler {
             eventPublisher.publishEvent(AuctionEvent.update(item.getId(), item.getCurrentPrice()));
             alertService.auctionOpened(item);
         }
-        updateDutchPrices(now);
     }
 
     // Same formula as Item.dutchPriceAt, worked out by the database: start price minus one drop per full minute since
@@ -80,8 +103,8 @@ public class AuctionScheduler {
         entityManager.refresh(item, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
     }
 
-    // Every 15 s, so live show slots close almost on time
-    @Scheduled(fixedRate = 15000)
+    // Called every 15 s by BackgroundJobs (when the database is awake or an auction is due), so live show slots close
+    // almost on time
     @Transactional
     public void closeExpiredAuctions() {
         // 1. Cautam toate licitatiile care inca apar ca active, dar au trecut de endTime
@@ -118,7 +141,7 @@ public class AuctionScheduler {
 
         // 4. Anuntam browserele conectate (se trimite abia dupa salvarea tranzactiei)
         eventPublisher.publishEvent(AuctionEvent.closed(item.getId(), item.getCurrentPrice(),
-                item.getWinner() == null ? null : item.getWinner().getUsername()));
+                item.getWinner() == null ? null : item.getWinner().getUsername(), item.getName()));
 
         // 5. The winner pays into escrow (OrderService); notifications for both
         if (winningBid.isPresent()) {

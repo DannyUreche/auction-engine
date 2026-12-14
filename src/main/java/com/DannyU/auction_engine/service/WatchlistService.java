@@ -21,6 +21,7 @@ public class WatchlistService {
     private final WatchedItemRepository watchedItemRepository;
     private final ItemRepository itemRepository;
     private final UserRepository userRepository;
+    private final LiveRoomService liveRoomService;
 
     public List<Item> watchedItems(String username) {
         return watchedItemRepository.findItemsWatchedBy(username);
@@ -44,6 +45,7 @@ public class WatchlistService {
         watched.setUser(user);
         watched.setItem(item);
         watchedItemRepository.save(watched);
+        liveRoomService.watchersChanged(itemId);
     }
 
     // Opreste urmarirea; daca obiectul nu era urmarit nu se intampla nimic
@@ -51,5 +53,6 @@ public class WatchlistService {
     public void unwatch(Integer itemId, String username) {
         watchedItemRepository.findByUserUsernameAndItemId(username, itemId)
                 .ifPresent(watchedItemRepository::delete);
+        liveRoomService.watchersChanged(itemId);
     }
 }

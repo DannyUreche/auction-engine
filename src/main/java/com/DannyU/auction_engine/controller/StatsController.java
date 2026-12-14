@@ -23,8 +23,8 @@ public class StatsController {
     }
 
     // Every visit asks for these counters and every open tab asks again after a live bid, so the six COUNT/SUM
-    // queries are shared for 10 s; "online" is always live
-    private static final long CACHE_MILLIS = 10_000;
+    // queries are shared for 30 s, and the tabs asking at the same moment wait for one read; "online" is always live
+    private static final long CACHE_MILLIS = 30_000;
     private volatile AdminDtos.Stats cached;
     private volatile long cachedAt;
 
@@ -33,9 +33,14 @@ public class StatsController {
     public PublicStats stats() {
         AdminDtos.Stats stats = cached;
         if (stats == null || System.currentTimeMillis() - cachedAt > CACHE_MILLIS) {
-            stats = adminService.stats();
-            cached = stats;
-            cachedAt = System.currentTimeMillis();
+            synchronized (this) {
+                stats = cached;
+                if (stats == null || System.currentTimeMillis() - cachedAt > CACHE_MILLIS) {
+                    stats = adminService.stats();
+                    cached = stats;
+                    cachedAt = System.currentTimeMillis();
+                }
+            }
         }
         return new PublicStats(stats.users(), stats.activeItems(), stats.bids(), stats.soldItems(), stats.soldValue(),
                 auctionEventService.connectedClients());

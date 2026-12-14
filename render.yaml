@@ -7,8 +7,10 @@ services:
     runtime: docker
     plan: free
     region: frankfurt
-    # Render verifica la aceasta adresa daca aplicatia a pornit
-    healthCheckPath: /api/items/active
+    # Render checks this path every few seconds. It must not query the database: /api/items/active (100 full
+    # listings) used to be here and moved ~280 KB out of the free database per check, gigabytes a day, and kept it
+    # awake all the time. /api/health answers from what the app already knows (DatabaseHealth).
+    healthCheckPath: /api/health
     envVars:
       # Baza de date este pe Neon (https://neon.tech, gratuita si nu expira).
       # Valorile se completeaza in Render -> auction-engine -> Environment, nu se tin in cod:
@@ -57,4 +59,10 @@ services:
         sync: false
       # Optional: free key from allratestoday.com for the commercial banks in the currency converter
       - key: ALLRATESTODAY_API_KEY
+        sync: false
+      # Optional: Neon's own usage numbers on the admin tab "Baza de date" (Neon -> Account settings -> API keys;
+      # the project id is in Neon -> Settings). Without them the app shows only what it measured itself.
+      - key: NEON_API_KEY
+        sync: false
+      - key: NEON_PROJECT_ID
         sync: false

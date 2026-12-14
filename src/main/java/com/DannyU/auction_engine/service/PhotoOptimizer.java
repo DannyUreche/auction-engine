@@ -6,7 +6,6 @@ import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -190,11 +189,9 @@ public class PhotoOptimizer {
 
     // Photos stored before 2026-12-05: up to 30 (or ~10 s of work) per minute, each in its own transaction (never the
     // whole table in memory); small demo pictures go fast, a camera photo takes a second or two
-    @Scheduled(initialDelay = 60_000, fixedDelay = 60_000)
-    public void optimizeStoredPhotos() {
-        if (optimizeStored) {
-            optimizeBatch(BATCH);
-        }
+    // Called by BackgroundJobs every minute while visitors keep the database awake; false once nothing is left
+    public boolean optimizeStoredPhotos() {
+        return optimizeStored && optimizeBatch(BATCH) > 0;
     }
 
     // Processes up to `limit` photos not yet optimized, stopping after BATCH_MILLIS; returns how many it handled

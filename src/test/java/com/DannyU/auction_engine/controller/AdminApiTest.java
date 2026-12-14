@@ -115,6 +115,37 @@ class AdminApiTest {
                 .andExpect(jsonPath("$[0].bidsCount").value(1));
     }
 
+    // The tables show the newest rows, `limit` at a time, and search on the server (name, seller, winner, id)
+    @Test
+    void adminListsSearchOnTheServerWithALimit() throws Exception {
+        Item first = createItem(seller);
+        Item second = createItem(seller);
+        second.setName("Ceas_unic_" + UUID.randomUUID().toString().substring(0, 6));
+        itemRepository.save(second);
+
+        mockMvc.perform(get("/api/admin/items").param("limit", "1").header("Authorization", bearer(admin)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].id").value(second.getId()));
+        mockMvc.perform(get("/api/admin/items").param("q", second.getName().toLowerCase()).header("Authorization", bearer(admin)))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].id").value(second.getId()));
+        mockMvc.perform(get("/api/admin/items").param("q", String.valueOf(first.getId())).header("Authorization", bearer(admin)))
+                .andExpect(jsonPath("$[0].id").value(first.getId()));
+        mockMvc.perform(get("/api/admin/items").param("q", seller.getUsername()).header("Authorization", bearer(admin)))
+                .andExpect(jsonPath("$", hasSize(2)));
+        // % and _ are plain characters, not wildcards ("Ceas%unic" would find "Ceas_unic_..." otherwise)
+        mockMvc.perform(get("/api/admin/items").param("q", "Ceas%unic").header("Authorization", bearer(admin)))
+                .andExpect(jsonPath("$", hasSize(0)));
+
+        mockMvc.perform(get("/api/admin/users").param("q", bidder.getEmail()).header("Authorization", bearer(admin)))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].username").value(bidder.getUsername()))
+                .andExpect(jsonPath("$[0].admin").value(false));
+        mockMvc.perform(get("/api/admin/users").param("q", ADMIN).header("Authorization", bearer(admin)))
+                .andExpect(jsonPath("$[0].admin").value(true));
+    }
+
     @Test
     void adminulInchideLicitatiaImediat() throws Exception {
         Item item = createItem(seller);

@@ -17,6 +17,7 @@ import com.DannyU.auction_engine.service.PriceEstimateService;
 import com.DannyU.auction_engine.service.BidService;
 import com.DannyU.auction_engine.service.ImageStorageService;
 import com.DannyU.auction_engine.service.ItemSearchService;
+import com.DannyU.auction_engine.service.SearchCache;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -46,6 +47,7 @@ public class ItemController {
     private final BidService bidService;
     private final BidRepository bidRepository;
     private final ItemSearchService itemSearchService;
+    private final SearchCache searchCache;
     private final AlertService alertService;
     private final FeaturedService featuredService;
     private final PriceEstimateService priceEstimateService;
@@ -79,7 +81,10 @@ public class ItemController {
             item.setAiChecked(false);
         }
         item.getImageFilenames().add(imageStorageService.store(image));
-        return itemRepository.save(item);
+        Item saved = itemRepository.save(item);
+        // a photo list change alone isn't an update of the item row
+        SearchCache.listingsChanged();
+        return saved;
     }
 
     // Sterge o poza (filename = ultima parte din imageUrl, ex: 3f2a...c1.jpg)
@@ -91,6 +96,7 @@ public class ItemController {
             throw new IllegalArgumentException("Poza nu a fost gasita!");
         }
         Item saved = itemRepository.saveAndFlush(item);
+        SearchCache.listingsChanged();
         // Imaginea se sterge abia dupa ce obiectul nu o mai foloseste (cheie straina)
         imageStorageService.delete(filename);
         return saved;
@@ -105,7 +111,9 @@ public class ItemController {
             throw new IllegalArgumentException("Poza nu a fost gasita!");
         }
         item.getImageFilenames().addFirst(filename);
-        return itemRepository.save(item);
+        Item saved = itemRepository.save(item);
+        SearchCache.listingsChanged();
+        return saved;
     }
 
     private Item findOwnItem(Integer id, Authentication authentication) {
@@ -169,8 +177,11 @@ public class ItemController {
                                          @RequestParam(defaultValue = "12") int size,
                                          @io.swagger.v3.oas.annotations.Parameter(hidden = true)
                                          @RequestParam java.util.Map<String, String> params) {
-        ItemSearchService.Request request = itemSearchService.parse(params);
-        return itemSearchService.search(request.filters(), page, size, request.countKeys());
+        // the same list for every visitor: kept a short while and emptied by any change to a listing (SearchCache)
+        return searchCache.get(params, () -> {
+            ItemSearchService.Request request = itemSearchService.parse(params);
+            return itemSearchService.search(request.filters(), page, size, request.countKeys());
+        });
     }
 
     // What similar items sold for (public); 204 when there are not enough sales to compare
@@ -222,9 +233,25 @@ public class ItemController {
     @io.swagger.v3.oas.annotations.Operation(summary = "Licitatiile active, pe pagini (cele care se termina primele, maxim 200)")
     // Paged, ending soonest first (the home page uses /search; this stays for API clients)
     @GetMapping("/active")
-    public List<Item> getActiveItems(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "100") int size) {
+    public List<Item> getActiveItems(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "100") int size,
+                                     @RequestHeader(value = "User-Agent", required = false) String userAgent) {
+        // Render's health checker ("Render/1.0", every few seconds) used to be pointed here; if a dashboard still is,
+        // it gets an empty answer instead of 100 listings out of the database each time
+        if (userAgent != null && userAgent.startsWith("Render/")) {
+            return List.of();
+        }
         return itemRepository.findByActiveTrue(org.springframework.data.domain.PageRequest.of(Math.max(0, page), Math.max(1, Math.min(200, size)),
                 org.springframework.data.domain.Sort.by("endTime"))).getContent();
+    }
+
+    // The item page shows 6 of the seller's other listings: it asked for the seller's whole public profile (every
+    // listing they ever had, ~100 KB out of the database for a big seller) on every visit
+    @io.swagger.v3.oas.annotations.Operation(summary = "Licitatiile active ale unui vanzator, cele mai noi primele (maxim 24)")
+    // (a query parameter, not a path segment: /by-seller/order would collide with /{id}/order)
+    @GetMapping("/by-seller")
+    public List<Item> getSellerItems(@RequestParam String username, @RequestParam(defaultValue = "7") int size) {
+        return itemRepository.findBySellerUsernameAndActiveTrueOrderByIdDesc(username,
+                org.springframework.data.domain.PageRequest.of(0, Math.max(1, Math.min(24, size))));
     }
 
     // Obiectele puse la licitatie de utilizatorul logat
