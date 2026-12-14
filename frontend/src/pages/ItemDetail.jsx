@@ -36,7 +36,7 @@ import { Icon } from '../components/icons.jsx'
 import { launchConfetti } from '../confetti.js'
 import { disintegrate } from '../disintegrate.js'
 import { Alert, Badge, Button, Card, Input, Loading } from '../components/ui.jsx'
-import { isItemChange, LiveBadge, useAuctionEvents } from '../events.jsx'
+import { isItemChange, LiveBadge, useLiveConnection } from '../events.jsx'
 import { WatchButton } from '../watchlist.jsx'
 import ActionButtons from '../components/ActionButtons.jsx'
 import { BidList, BottomSheet, Fold, MoreItems, MoreMenu, PriceBlock, SellerRow, TitleTags, titleFacts, usePresence } from '../components/ListingParts.jsx'
@@ -116,7 +116,7 @@ export default function ItemDetail() {
   }, [item])
 
   // Actualizari instant: serverul ne anunta cand se schimba ceva la acest obiect
-  const live = useAuctionEvents((event) => {
+  const live = useLiveConnection((event) => {
     // comments, typing and read receipts don't change the item (and rtc/stream carry a show id)
     if (event.itemId !== Number(id) || !isItemChange(event)) return
     if (event.type === 'deleted') {

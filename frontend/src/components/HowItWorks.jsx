@@ -48,10 +48,25 @@ export default function HowItWorks() {
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update)
     }
-    update()
-    const stopScroll = onPageScroll(onScroll)
+    // The section sits at the bottom of the home page: follow the scroll only while it is near the screen. Measuring
+    // it as soon as it mounted forced a layout of the whole page while the page was still loading.
+    let stopScroll = null
+    const watcher = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !stopScroll) {
+          stopScroll = onPageScroll(onScroll)
+          onScroll()
+        } else if (!entry.isIntersecting && stopScroll) {
+          stopScroll()
+          stopScroll = null
+        }
+      },
+      { rootMargin: '200px 0px' },
+    )
+    if (section.current) watcher.observe(section.current)
     return () => {
-      stopScroll()
+      watcher.disconnect()
+      stopScroll?.()
       cancelAnimationFrame(frame)
     }
   }, [])

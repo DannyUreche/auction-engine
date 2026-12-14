@@ -15,7 +15,7 @@ function setConnected(value) {
 
 function subscribe(listener, onStatus) {
   listeners.add(listener)
-  statusListeners.add(onStatus)
+  if (onStatus) statusListeners.add(onStatus)
 
   if (!source) {
     source = new EventSource('/api/events')
@@ -27,11 +27,11 @@ function subscribe(listener, onStatus) {
     for (const type of ['bid', 'closed', 'deleted', 'notification', 'message', 'update', 'comment', 'typing', 'read', 'rtc', 'stream']) source.addEventListener(type, forward(type))
     source.onerror = () => setConnected(false)
   }
-  onStatus(connected)
+  onStatus?.(connected)
 
   return () => {
     listeners.delete(listener)
-    statusListeners.delete(onStatus)
+    if (onStatus) statusListeners.delete(onStatus)
     // Nimeni nu mai asculta: inchidem conexiunea
     if (listeners.size === 0) {
       source.close()
@@ -43,21 +43,35 @@ function subscribe(listener, onStatus) {
 
 // Asculta evenimentele in timp real de la server si apeleaza onEvent pentru fiecare.
 // Evenimente: { type: 'bid' | 'closed' | 'deleted' | 'notification' | 'message', itemId, amount, username }
-// Intoarce true cat timp conexiunea este activa. EventSource se reconecteaza singur daca pica.
+// EventSource se reconecteaza singur daca pica.
 // The event types that change an item (price, state). The others (comment, typing, read, message, notification,
 // rtc, stream) don't, and rtc/stream carry a live show's id in itemId - never refetch an item for those.
 export const isItemChange = (event) => event.type === 'bid' || event.type === 'closed' || event.type === 'update' || event.type === 'deleted'
 
+// It doesn't re-render its component by itself: with the connection state in every listener, the whole page (the
+// home page, the header, the watchlist provider around the app...) re-rendered when the connection opened or dropped.
 export function useAuctionEvents(onEvent) {
   const handlerRef = useRef(onEvent)
-  const [isConnected, setIsConnected] = useState(false)
 
   // Pastram mereu ultima versiune a functiei, fara sa redeschidem conexiunea
   useEffect(() => {
     handlerRef.current = onEvent
   })
 
-  useEffect(() => subscribe((event) => handlerRef.current(event), setIsConnected), [])
+  useEffect(() => subscribe((event) => handlerRef.current(event)), [])
+}
+
+// The same subscription, and true while the connection is up: only for the components that show it (they re-render
+// whenever it opens or drops)
+export function useLiveConnection(onEvent) {
+  const handlerRef = useRef(onEvent)
+  const [isConnected, setIsConnected] = useState(false)
+
+  useEffect(() => {
+    handlerRef.current = onEvent
+  })
+
+  useEffect(() => subscribe((event) => handlerRef.current?.(event), setIsConnected), [])
 
   return isConnected
 }

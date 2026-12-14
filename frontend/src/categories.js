@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { startTransition, useEffect, useState } from 'react'
 import { api } from './api.js'
 
 // Lista categoriilor vine de la server (GET /api/categories) si se incarca o singura data
@@ -20,7 +20,7 @@ export function useCategories() {
   useEffect(() => {
     let active = true
     loadCategories()
-      .then((list) => active && setCategories(list))
+      .then((list) => active && startTransition(() => setCategories(list)))
       .catch(() => {})
     return () => {
       active = false
@@ -53,7 +53,7 @@ export function useCategoryTree() {
   useEffect(() => {
     let active = true
     loadTree()
-      .then((list) => active && setTree(list))
+      .then((list) => active && startTransition(() => setTree(list)))
       .catch(() => {})
     return () => {
       active = false
@@ -102,7 +102,7 @@ export function useAttributes(slug) {
     }
     attributeCache
       .get(slug)
-      .then((list) => active && setState({ slug, list }))
+      .then((list) => active && startTransition(() => setState({ slug, list })))
       .catch(() => {})
     return () => {
       active = false

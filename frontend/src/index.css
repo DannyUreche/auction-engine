@@ -6,6 +6,9 @@
 
   /* Animatiile folosite in interfata (clase: animate-fade-up, animate-float etc.) */
   --animate-fade-up: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* fade-up without the fade: for the text that is the page's largest paint (LCP), which must be visible from the
+     first frame - an element at opacity 0 only counts once it shows, after whatever work comes next */
+  --animate-rise-in: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-fade-in: fade-in 0.4s ease-out both;
   --animate-slide-in: slide-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-float: float 18s ease-in-out infinite;
@@ -26,6 +29,10 @@
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(14px); }
     to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes rise-in {
+    from { transform: translateY(14px); }
+    to { transform: translateY(0); }
   }
   @keyframes fade-in {
     from { opacity: 0; }
@@ -522,7 +529,7 @@ html.lite *:not(.animate-spin, .animate-pulse), html.lite *::before, html.lite *
 }
 /* Entrance animations whose resting state is the visible element: none at all, since a 0.01 ms run could still
    leave an element at its first keyframe (opacity 0) when the browser skipped the frame that would finish it */
-html.lite .animate-fade-up, html.lite .animate-fade-in, html.lite .animate-slide-in { animation: none !important; }
+html.lite .animate-fade-up, html.lite .animate-rise-in, html.lite .animate-fade-in, html.lite .animate-slide-in { animation: none !important; }
 html.lite * { backdrop-filter: none !important; }
 html.lite .backdrop-aurora, html.lite .room-aurora { display: none; }
 html.lite .market-track { animation: none; }

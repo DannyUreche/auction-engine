@@ -1,8 +1,9 @@
+import { useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { transitionClick } from '../viewTransition.js'
 import { ScrollProgress, useRevealObserver } from '../reveal.jsx'
 import { useAuth } from '../auth.jsx'
-import { useAuctionEvents } from '../events.jsx'
+import { useLiveConnection } from '../events.jsx'
 import { formatPrice } from '../api.js'
 import { useWallet } from '../wallet.js'
 import { Icon } from './icons.jsx'
@@ -20,6 +21,7 @@ import HistoryButtons from './HistoryButtons.jsx'
 import BottomNav from './BottomNav.jsx'
 import PhoneShortcuts from './PhoneShortcuts.jsx'
 import { LanguageToggle, useT } from '../i18n.jsx'
+import { PHONE, useMedia } from '../useMedia.js'
 
 // Header links switch pages with a short cross-fade (the header itself stays put: view-transition-name site-header)
 function NavItem({ to, children }) {
@@ -62,9 +64,17 @@ export default function Layout() {
   const { user, loading, logout } = useAuth()
   const location = useLocation()
   const home = location.pathname === '/'
-  // Conexiunea live e una singura pe pagina (vezi events.jsx); aici doar ii afisam starea
-  const live = useAuctionEvents(() => {})
+  // The page content fades in when you go to another page, not on the first load: the page's largest paint (LCP) is
+  // inside <main>, and an element at opacity 0 only counts once it shows, which on a phone came after all the work
+  // that followed the first paint. Sticky, so a re-render of the first page never starts the fade on it.
+  const firstPath = useRef(location.pathname)
+  const navigated = useRef(false)
+  if (location.pathname !== firstPath.current) navigated.current = true
   const t = useT()
+  // Parts that only one kind of screen shows are only built there (CSS used to hide them after React had built them
+  // all: on a phone the desktop menu, the tablet link row and a second bell, install button and theme switch)
+  const phone = useMedia(PHONE)
+  const wide = useMedia('(min-width: 1280px)')
 
   function handleLogout() {
     logout()
@@ -87,9 +97,9 @@ export default function Layout() {
       <Backdrop />
       <MarginPanels />
       <CompareTray />
-      <FeedbackButton />
+      {!phone && <FeedbackButton />}
       <CurrencyButton />
-      <BottomNav />
+      {phone && <BottomNav />}
 
       <header style={{ viewTransitionName: 'site-header' }} className="sticky top-0 z-20 border-b border-white/60 bg-white/60 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-1.5 px-3 max-[359px]:gap-1 max-[359px]:px-2.5 sm:gap-5 sm:px-6">
@@ -99,52 +109,54 @@ export default function Layout() {
           {/* phones: the arrows come first, then the logo (owner, 2026-12-11) */}
           <HistoryButtons className="flex shrink-0 max-sm:order-first max-sm:gap-0.5 max-sm:[&_button]:h-7 max-sm:[&_button]:w-7" />
 
-          <nav className="hidden items-center gap-1 xl:flex">
-            <NavItem to="/cauta">{t('Cauta')}</NavItem>
-            <NavItem to="/sell">{t('Vinde un obiect')}</NavItem>
-            <NavItem to="/live">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" /> Live
-              </span>
-            </NavItem>
-            <NavItem to="/clasament">{t('Clasament')}</NavItem>
-            <NavItem to="/ofertele-mele">{t('Ofertele mele')}</NavItem>
-            {user?.admin && <NavItem to="/admin">Admin</NavItem>}
-          </nav>
+          {wide && (
+            <nav className="hidden items-center gap-1 xl:flex">
+              <NavItem to="/cauta">{t('Cauta')}</NavItem>
+              <NavItem to="/sell">{t('Vinde un obiect')}</NavItem>
+              <NavItem to="/live">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" /> Live
+                </span>
+              </NavItem>
+              <NavItem to="/clasament">{t('Clasament')}</NavItem>
+              <NavItem to="/ofertele-mele">{t('Ofertele mele')}</NavItem>
+              {user?.admin && <NavItem to="/admin">Admin</NavItem>}
+            </nav>
+          )}
 
           <div className="ml-auto flex min-w-0 items-center gap-1 max-sm:flex-1 max-sm:justify-end sm:gap-3">
-            <PhoneShortcuts />
-            {/* on phones the heart is among the round PhoneShortcuts */}
-            <div className="hidden sm:contents">
-              <FavoritesButton user={user} />
-            </div>
-            {/* on phones all of these are in PhoneShortcuts */}
-            <div className="hidden items-center gap-3 sm:flex">
-              <LanguageToggle />
-              <InstallButton />
-              <ThemeToggle />
-            </div>
-            {/* phones: the bell is in PhoneShortcuts (it can move to the Profil menu there) */}
-            <div className="hidden sm:block">
-              <NotificationBell />
-            </div>
-            <span
-              title={t(live ? 'Conectat: preturile se actualizeaza instant' : 'Se reconecteaza...')}
-              className="hidden items-center gap-1.5 text-xs font-medium text-slate-500 2xl:flex"
-            >
-              <span className={`h-2 w-2 rounded-full ${live ? 'animate-pulse bg-emerald-500' : 'bg-slate-300'}`} />
-              {live ? 'Live' : t('Offline')}
-            </span>
+            {phone && <PhoneShortcuts />}
+            {/* on phones the heart, RO/EN, install, day/night and the bell are among the round PhoneShortcuts (the
+                bell can move to the Profil menu there) */}
+            {!phone && (
+              <>
+                <div className="hidden sm:contents">
+                  <FavoritesButton user={user} />
+                </div>
+                <div className="hidden items-center gap-3 sm:flex">
+                  <LanguageToggle />
+                  <InstallButton />
+                  <ThemeToggle />
+                </div>
+                <div className="hidden sm:block">
+                  <NotificationBell />
+                </div>
+              </>
+            )}
+            <LiveStatus />
 
             {user ? (
               <>
-                <WalletChip user={user} />
-                <div className="hidden sm:block">
-                  <UserMenu user={user} onLogout={handleLogout} />
-                </div>
+                {wide && <WalletChip user={user} />}
+                {!phone && (
+                  <div className="hidden sm:block">
+                    <UserMenu user={user} onLogout={handleLogout} />
+                  </div>
+                )}
               </>
             ) : (
-              !loading && (
+              !loading &&
+              !phone && (
                 <div className="hidden items-center gap-3 sm:flex">
                   {/* Dupa login, vizitatorul revine pe pagina pe care era */}
                   <Link
@@ -168,7 +180,8 @@ export default function Layout() {
           </div>
         </div>
 
-        {/* Navigare pe telefon: inapoi/inainte fixe in stanga, meniul se deruleaza langa ele */}
+        {/* Tablets: the links in a row that scrolls sideways (phones have the bottom bar, computers the menu above) */}
+        {!phone && !wide && (
         <div className="hidden items-center border-t border-white/60 sm:flex xl:hidden">
           <nav className="nav-scroll flex min-w-0 flex-1 gap-1 overflow-x-auto px-3 py-2 sm:px-4">
             <NavItem to="/cauta">{t('Cauta')}</NavItem>
@@ -182,10 +195,11 @@ export default function Layout() {
             {user?.admin && <NavItem to="/admin">Admin</NavItem>}
           </nav>
         </div>
+        )}
       </header>
 
       {/* key: la schimbarea paginii, continutul apare cu o animatie scurta */}
-      <main id="continut" tabIndex={-1} key={location.pathname} className={`mx-auto min-h-svh w-full max-w-6xl flex-1 animate-fade-in px-4 py-8 outline-none sm:px-6 ${home ? '' : 'pb-40 sm:pb-24'}`}>
+      <main id="continut" tabIndex={-1} key={location.pathname} className={`mx-auto min-h-svh w-full max-w-6xl flex-1 px-4 py-8 outline-none sm:px-6 ${navigated.current ? 'animate-fade-in' : ''} ${home ? '' : 'pb-40 sm:pb-24'}`}>
         <Outlet />
       </main>
 
@@ -263,6 +277,22 @@ const COPYRIGHT_YEARS =
   new Date().getFullYear() > COPYRIGHT_SINCE ? `${COPYRIGHT_SINCE}-${new Date().getFullYear()}` : `${COPYRIGHT_SINCE}`
 
 // Money available for bids, in the header (opens the wallet tab of the account page)
+// Conexiunea live e una singura pe pagina (vezi events.jsx); aici doar ii afisam starea. Its own component: only it
+// re-renders when the connection opens or drops, not the whole layout around every page.
+function LiveStatus() {
+  const live = useLiveConnection()
+  const t = useT()
+  return (
+    <span
+      title={t(live ? 'Conectat: preturile se actualizeaza instant' : 'Se reconecteaza...')}
+      className="hidden items-center gap-1.5 text-xs font-medium text-slate-500 2xl:flex"
+    >
+      <span className={`h-2 w-2 rounded-full ${live ? 'animate-pulse bg-emerald-500' : 'bg-slate-300'}`} />
+      {live ? 'Live' : t('Offline')}
+    </span>
+  )
+}
+
 function WalletChip({ user }) {
   const { wallet } = useWallet(user)
   const t = useT()

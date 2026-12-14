@@ -343,7 +343,9 @@ export function LanguageProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    document.documentElement.lang = lang
+    // Only when it really changes: setting <html lang> again, even to the same value, makes the browser re-check
+    // :lang() on every element (a full style recalculation, ~0.6 s on a slow phone right after the first paint)
+    if (document.documentElement.lang !== lang) document.documentElement.lang = lang
     localStorage.setItem('lang', lang)
   }, [lang])
 

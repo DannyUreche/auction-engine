@@ -15,6 +15,10 @@ export async function api(path, { method = 'GET', body, auth = true } = {}) {
   const token = getToken()
   if (auth && token) headers.Authorization = `Bearer ${token}`
 
+  // While the page loads, each request starts in a task of its own: a call to fetch() costs about a millisecond of
+  // main thread, and the dozen requests of the first effects added up to one long task blocking the page
+  if (typeof document !== 'undefined' && document.readyState !== 'complete') await new Promise((resolve) => setTimeout(resolve))
+
   const response = await fetch(`/api${path}`, {
     method,
     headers,

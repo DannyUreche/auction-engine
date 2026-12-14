@@ -48,7 +48,9 @@ export default function DotGridBackground() {
       small: window.innerWidth < 640,
       reduceMotion,
       dark: darkRef.current,
-      scrollY: scrollTop(),
+      // a page starts at the top; reading the scroll position here forced a layout of the whole page while it
+      // was still loading. A restored position arrives as a scroll event.
+      scrollY: 0,
     }
     const makeCanvas = () => {
       const canvas = document.createElement('canvas')

@@ -50,6 +50,27 @@ export function useLite() {
 // never rests even though the compositor runs them. Nothing in the app uses React's onAnimation* props, so these
 // containers simply don't register animation listeners (use a ref + addEventListener on the element itself if one is
 // ever needed).
+// Runs fn once the page has loaded and the browser has an idle moment (work the first frames don't need);
+// returns a function that cancels it
+export function afterLoadIdle(fn, timeout = 2000) {
+  let cancel = () => {}
+  const idle = () => {
+    if (window.requestIdleCallback) {
+      const id = window.requestIdleCallback(fn, { timeout })
+      cancel = () => window.cancelIdleCallback(id)
+    } else {
+      const id = setTimeout(fn, 300)
+      cancel = () => clearTimeout(id)
+    }
+  }
+  if (document.readyState === 'complete') idle()
+  else {
+    window.addEventListener('load', idle, { once: true })
+    cancel = () => window.removeEventListener('load', idle)
+  }
+  return () => cancel()
+}
+
 export function ignoreAnimationEvents(element) {
   if (!element) return
   const add = element.addEventListener

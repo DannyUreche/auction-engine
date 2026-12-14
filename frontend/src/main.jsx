@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { startTransition, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import { AuthProvider } from './auth.jsx'
@@ -22,7 +22,10 @@ watchFrameRate()
 ignoreAnimationEvents(document.getElementById('root'))
 ignoreAnimationEvents(document.body)
 
-createRoot(document.getElementById('root')).render(
+// The first render is a transition: React builds the page in slices of a few ms instead of one long
+// task, so taps and the first frames are never blocked for long while it loads
+const root = createRoot(document.getElementById('root'))
+startTransition(() => root.render(
   <StrictMode>
     <ErrorBoundary>
     <LanguageProvider>
@@ -36,4 +39,4 @@ createRoot(document.getElementById('root')).render(
     </LanguageProvider>
     </ErrorBoundary>
   </StrictMode>,
-)
+))

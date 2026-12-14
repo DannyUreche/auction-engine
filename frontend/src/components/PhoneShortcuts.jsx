@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink, useLocation } from 'react-router'
 import { DealCalendar } from './MarginPanels.jsx'
@@ -9,6 +9,7 @@ import { useAuth } from '../auth.jsx'
 import { useWatchlist } from '../watchlist.jsx'
 import NotificationBell from './NotificationBell.jsx'
 import InstallButton from './InstallButton.jsx'
+import { PHONE, useMedia } from '../useMedia.js'
 
 // The phone header's round shortcut buttons next to the logo (the bottom bar has Acasa / Cauta / Vinde / Chat /
 // Profil), in the owner's order: favorites, Live, Reduceri (discount calendar), a small gap, RO/EN, day/night,
@@ -53,12 +54,17 @@ export default function PhoneShortcuts() {
   const { pathname } = useLocation()
   useEffect(() => setDeals(false), [pathname])
 
-  // Which buttons wrapped onto the hidden second line (offsetTop > 0); re-measured whenever the box changes size
+  // Which buttons wrapped onto the hidden second line (offsetTop > 0); re-measured whenever the box changes size.
+  // Only on phones (640 px and up the whole row is hidden and the header shows everything), and only from the
+  // ResizeObserver: it reports every observed element once right after the browser's own layout, so reading the
+  // positions there is free. Measuring synchronously while React was mounting forced the first style and layout
+  // pass of the whole page inside React's work (over 2 s on a slow phone).
   const box = useRef(null)
-  useLayoutEffect(() => {
+  const phone = useMedia(PHONE)
+  useEffect(() => {
+    if (!phone) return
     const element = box.current
     const measure = () => {
-      if (!element.offsetParent) return publish([]) // 640 px and up: the whole row is hidden, the header shows all
       // offsetTop counts from the box (it is `relative`; without it, from the header, and everything looked wrapped):
       // the first row starts at 4 (the padding), the hidden second one at 35
       // hidden = on the clipped second line, or switched off for small phones (display: none has no offsetParent)
@@ -68,7 +74,6 @@ export default function PhoneShortcuts() {
           .map((item) => item.dataset.key),
       )
     }
-    measure()
     // the box and every button: one that appears later (install, bell) moves the others without resizing the box
     const observer = new ResizeObserver(measure)
     observer.observe(element)
@@ -77,7 +82,7 @@ export default function PhoneShortcuts() {
       observer.disconnect()
       publish([])
     }
-  }, [user])
+  }, [user, phone])
 
   return (
     <>

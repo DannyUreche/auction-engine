@@ -3,12 +3,15 @@
 // toolbar in and out and the fixed bottom bar moves with them. Everywhere else the document scrolls as usual.
 // These helpers work for both, so scroll effects never need to know which one is active.
 
+import { mediaMatches, PHONE } from './useMedia.js'
+
 const BOX = '.page-scroll'
 
-// The box when it is the scroller right now (phones), otherwise null (the window scrolls)
+// The box when it is the scroller right now (phones), otherwise null (the window scrolls). Decided by the same
+// media query as the CSS, never by reading the box's computed style: that made the browser recompute the whole
+// page's styles first, hundreds of milliseconds on a phone while the page was loading.
 export function pageScroller() {
-  const box = document.querySelector(BOX)
-  return box && getComputedStyle(box).overflowY !== 'visible' ? box : null
+  return mediaMatches(PHONE) ? document.querySelector(BOX) : null
 }
 
 export const scrollTop = () => pageScroller()?.scrollTop ?? window.scrollY

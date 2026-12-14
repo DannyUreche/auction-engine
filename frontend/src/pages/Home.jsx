@@ -1,25 +1,27 @@
 import AiSearch from '../components/AiSearch.jsx'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, fetchStats } from '../api.js'
 import { attributeText, locateSubcategory, useAttributes, useCategories, useCategoryTree } from '../categories.js'
 import { CategoryMenuButton, MultiChoiceButton, RangeButton } from '../components/CategoryMenu.jsx'
 import ItemCard from '../components/ItemCard.jsx'
 import CountUp from '../components/CountUp.jsx'
-import FeaturedAuction from '../components/FeaturedAuction.jsx'
-import LiveNowBanner from '../components/LiveNowBanner.jsx'
-import CampaignBanner from '../components/CampaignBanner.jsx'
-import MarketPulse from '../components/MarketPulse.jsx'
-import HowItWorks from '../components/HowItWorks.jsx'
+import FeaturedAuctionSection from '../components/FeaturedAuction.jsx'
+import LiveNowBannerSection from '../components/LiveNowBanner.jsx'
+import CampaignBannerSection from '../components/CampaignBanner.jsx'
+import MarketPulseSection from '../components/MarketPulse.jsx'
+import HowItWorksSection from '../components/HowItWorks.jsx'
 import { magnetic } from '../motion.js'
-import { ActivityToasts, RoomBackdrop } from '../components/AuctionRoom.jsx'
-import Recommendations from '../components/Recommendations.jsx'
+import { ActivityToasts as ActivityToastsLayer, RoomBackdrop as RoomBackdropLayer } from '../components/AuctionRoom.jsx'
+import RecommendationsSection from '../components/Recommendations.jsx'
 import { Icon } from '../components/icons.jsx'
 import { Alert, Button, CardSkeleton, EmptyState, Input, Select } from '../components/ui.jsx'
 import { isItemChange, useAuctionEvents } from '../events.jsx'
 import { throttle } from '../throttle.js'
-import Hero3D from '../hero/Hero3D.jsx'
+import Hero3DScene from '../hero/Hero3D.jsx'
 import { useT } from '../i18n.jsx'
+import { useNear, WhenNear } from '../reveal.jsx'
+import { PHONE, useMedia } from '../useMedia.js'
 import { COUNTIES } from '../counties.js'
 import SaveSearchButton from '../components/SaveSearchButton.jsx'
 import SearchHint from '../components/SearchHint.jsx'
@@ -39,8 +41,20 @@ const TYPES = [
   ['soon', 'Incep curand', 'timer'],
 ]
 
-// The map carries ~130 KB of county outlines: loaded separately, after the rest of the page
+// The map carries ~130 KB of county outlines: its own chunk, fetched when its section comes near (CountySection)
 const CountyMap = lazy(() => import('../map/CountyMap.jsx'))
+// The sections that don't depend on the page's own data are memoized: the home page re-renders whenever one of its
+// requests answers (results, carousel, counties, numbers, categories), and re-rendering everything each time made
+// long tasks right after the first paint on phones (Lighthouse TBT)
+const FeaturedAuction = memo(FeaturedAuctionSection)
+const LiveNowBanner = memo(LiveNowBannerSection)
+const CampaignBanner = memo(CampaignBannerSection)
+const MarketPulse = memo(MarketPulseSection)
+const HowItWorks = memo(HowItWorksSection)
+const ActivityToasts = memo(ActivityToastsLayer)
+const RoomBackdrop = memo(RoomBackdropLayer)
+const Recommendations = memo(RecommendationsSection)
+const Hero3D = memo(Hero3DScene)
 
 const PAGE_SIZE = 50 // owner, 2026-12-12: 50 on the first page; rows of 5 and 2 stay full
 
@@ -85,13 +99,14 @@ export default function Home() {
   const [counties, setCounties] = useState(() => COUNTIES.map((name) => ({ county: name, items: 0 })))
   useEffect(() => {
     api('/items/counties', { auth: false })
-      .then(setCounties)
+      .then((list) => startTransition(() => setCounties(list)))
       .catch(() => {})
   }, [])
   const [error, setError] = useState('')
   const categories = useCategories()
   const tree = useCategoryTree()
   const t = useT()
+  const phone = useMedia(PHONE)
 
   // Filtrele stau in adresa paginii (ex: /?cat=TELEFOANE_GADGETURI&max=500), ca sa poata fi trimise ca link
   // Filtrele sunt tinute local (sursa de adevar) si copiate in adresa paginii (ex: /?cat=TELEFOANE_GADGETURI&max=500),
@@ -119,11 +134,17 @@ export default function Home() {
     for (const [key, value] of Object.entries(filters)) {
       if (value && !(key === 'sort' && value === 'ending')) next.set(key, value)
     }
-    // replace: tastarea in cautare nu umple istoricul browserului
-    setParams(next, { replace: true })
+    // replace: tastarea in cautare nu umple istoricul browserului. Only when it differs: replacing the address with
+    // the same one still made a new location, which re-rendered the whole app right after the page first showed.
+    if (next.toString() !== window.location.search.replace(/^\?/, '')) setParams(next, { replace: true })
   }, [filters, setParams])
 
   const setFilter = (name, value) => setFilters((current) => ({ ...current, [name]: value }))
+  // stable, so the memoized map doesn't re-render with every change of the page
+  const pickCounty = useCallback((name) => {
+    setFilters((current) => ({ ...current, county: name }))
+    if (name) document.getElementById('licitatii')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [])
   const clearFilters = () => setFilters((current) => ({ cat: '', sub: '', q: '', min: '', max: '', county: '', type: '', sort: current.sort }))
   // Category or subcategory changed: the characteristic filters of the old one no longer apply
   const pickPlace = (cat, slug) => setFilters((current) => ({ ...withoutAttributes(current), cat, sub: slug }))
@@ -145,8 +166,11 @@ export default function Home() {
       try {
         const responses = await Promise.all(Array.from({ length: count }, (_, page) => api(searchUrl(query, page))))
         if (id !== requestId.current) return // a newer request already answered
-        setResult({ ...responses[0], items: responses.flatMap((response) => response.items) })
-        setError('')
+        // a transition: React renders the new list in small slices instead of one long task
+        startTransition(() => {
+          setResult({ ...responses[0], items: responses.flatMap((response) => response.items) })
+          setError('')
+        })
       } catch (err) {
         if (id === requestId.current) setError(err.message)
       }
@@ -156,7 +180,7 @@ export default function Home() {
   const loadHero = useCallback(
     () =>
       api('/items/search?size=10&sort=ending')
-        .then((data) => setHeroItems(data.items))
+        .then((data) => startTransition(() => setHeroItems(data.items)))
         .catch(() => {}),
     [],
   )
@@ -209,7 +233,7 @@ export default function Home() {
   const [stats, setStats] = useState(null)
   const loadStats = useCallback(
     () =>
-      fetchStats().then((value) => value && setStats(value)),
+      fetchStats().then((value) => value && startTransition(() => setStats(value))),
     [],
   )
   useEffect(() => {
@@ -277,7 +301,8 @@ export default function Home() {
         <div
           className="relative grid gap-10 lg:grid-cols-[1.05fr_1fr] lg:items-center"
         >
-          <div className="min-w-0 animate-fade-up">
+          {/* rises without fading in: the headline is the page's largest paint (LCP) and must show at once */}
+          <div className="min-w-0 animate-rise-in">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-indigo-100 ring-1 ring-white/15 backdrop-blur">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
@@ -331,28 +356,7 @@ export default function Home() {
 
       <Recommendations />
 
-      {/* Map of Romania: auctions per county; a click filters the list below */}
-      <section className="mt-10 defer-render overflow-hidden rounded-3xl bg-white/85 p-5 shadow-xl ring-1 shadow-indigo-500/5 ring-slate-200/80 backdrop-blur sm:p-7">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900 sm:text-xl">
-              <Icon name="pin" size={24} /> {t('Licitatii in toata tara')}
-            </h2>
-            <p className="mt-0.5 text-sm text-slate-500">{t('Culoarea arata cate licitatii sunt in fiecare judet. Punctele verzi sunt oferte live.')}</p>
-          </div>
-        </div>
-        <Suspense fallback={<div className="skeleton h-72 rounded-2xl" />}>
-          <CountyMap
-            counties={counties}
-            selected={county}
-            pulses={pulses}
-            onSelect={(name) => {
-              setFilter('county', name)
-              if (name) document.getElementById('licitatii')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-            }}
-          />
-        </Suspense>
-      </section>
+      <CountySection counties={counties} selected={county} pulses={pulses} onSelect={pickCounty} />
 
       {/* Filters: one highlighted panel (search, categories, auction type, price, sorting) */}
       <section
@@ -512,7 +516,8 @@ export default function Home() {
         <SearchHint result={result} onPick={(q) => setFilter('q', q)} />
         {items === null && !error && (
           <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
+            {/* on a phone the list starts screens below the top: two placeholders are enough there */}
+            {Array.from({ length: phone ? 2 : 10 }, (_, i) => (
               <CardSkeleton key={i} />
             ))}
           </div>
@@ -550,11 +555,48 @@ export default function Home() {
         )}
       </div>
 
-      <HowItWorks />
+      {/* At the very bottom: built only when you get near it (about its height meanwhile) */}
+      <WhenNear className="mt-16 h-[58rem] sm:h-[48rem] lg:h-[41rem]">
+        <HowItWorks />
+      </WhenNear>
       <ActivityToasts />
     </div>
   )
 }
+
+// Map of Romania: auctions per county; a click filters the list below. The map's chunk (~50 kB of county outlines)
+// is fetched only once the section comes near the screen: on a phone it sits a few screens down, and loading it with
+// the page took bandwidth and main-thread time from what is on screen. The placeholder has about the map's size and
+// no shimmer (an endless background animation would make the browser draw a frame on every refresh).
+const CountySection = memo(function CountySection({ counties, selected, pulses, onSelect }) {
+  const t = useT()
+  const [ref, near] = useNear()
+  const placeholder = (
+    <div className="grid gap-6 lg:grid-cols-[1fr_17rem] lg:items-center">
+      <div className="aspect-[613/433] rounded-2xl bg-slate-100" />
+      <div className="h-48 rounded-2xl bg-slate-100" />
+    </div>
+  )
+  return (
+    <section ref={ref} className="mt-10 defer-render overflow-hidden rounded-3xl bg-white/85 p-5 shadow-xl ring-1 shadow-indigo-500/5 ring-slate-200/80 backdrop-blur sm:p-7">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900 sm:text-xl">
+            <Icon name="pin" size={24} /> {t('Licitatii in toata tara')}
+          </h2>
+          <p className="mt-0.5 text-sm text-slate-500">{t('Culoarea arata cate licitatii sunt in fiecare judet. Punctele verzi sunt oferte live.')}</p>
+        </div>
+      </div>
+      {near ? (
+        <Suspense fallback={placeholder}>
+          <CountyMap counties={counties} selected={selected} pulses={pulses} onSelect={onSelect} />
+        </Suspense>
+      ) : (
+        placeholder
+      )}
+    </section>
+  )
+})
 
 // Whole lei, and a short form for big sums, so the value always fits its tile
 const compactMoney = new Intl.NumberFormat('ro-RO', { notation: 'compact', maximumFractionDigits: 1 })

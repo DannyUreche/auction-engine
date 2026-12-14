@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { reducedMotion } from './perf.js'
-import { onPageScroll, scrollMax, scrollTop } from './pageScroll.js'
+import { onPageScroll, pageScroller, scrollMax, scrollTop } from './pageScroll.js'
 
 // Scroll storytelling. Any element with the attribute data-reveal fades and slides in the first time it scrolls into
 // view (class "revealed"); an optional style --reveal-delay staggers groups. One IntersectionObserver for the whole
@@ -84,6 +84,34 @@ export function useSeen(threshold = 0.3) {
   return [setElement, seen]
 }
 
+// Has this element come near the screen yet (within `margin` above or below it)? For heavy parts far down a page,
+// so their code isn't downloaded, run and drawn while the page is still loading. Put the ref on an element that is
+// always there (and not inside a `.defer-render` box: its skipped contents never count as intersecting). On phones
+// the app shell's box is the root: with the window as root, the box clips everything below its fold, so no margin
+// would ever look ahead.
+export function useNear(margin = '300px') {
+  const ref = useRef(null)
+  const [near, setNear] = useState(false)
+  useEffect(() => {
+    if (near) return
+    if (!ref.current || !('IntersectionObserver' in window)) {
+      setNear(true)
+      return
+    }
+    const io = new IntersectionObserver(([entry]) => entry.isIntersecting && setNear(true), { root: pageScroller(), rootMargin: `${margin} 0px` })
+    io.observe(ref.current)
+    return () => io.disconnect()
+  }, [near, margin])
+  return [ref, near]
+}
+
+// Renders its children once their place comes near the screen (useNear), an empty box until then: give it about
+// their height in `className`, so nothing below jumps when they appear
+export function WhenNear({ children, className = '' }) {
+  const [ref, near] = useNear()
+  return near ? children : <div ref={ref} className={className} aria-hidden="true" />
+}
+
 // A heading whose letters rise one after another when its data-reveal parent (or itself) is revealed
 export function SplitText({ text, as: Tag = 'span', className = '', step = 28 }) {
   let index = 0
@@ -119,8 +147,8 @@ export function ScrollProgress() {
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update)
     }
-    // first measure in the next frame, not while React is still mounting (reading scrollHeight forces a layout)
-    onScroll()
+    // Nothing to measure at the top of a fresh page (the bar is empty): the first scroll or resize measures. Reading
+    // scrollHeight while the page is still being built forced an extra style and layout pass of the whole page.
     const stopScroll = onPageScroll(onScroll)
     window.addEventListener('resize', onScroll)
     return () => {

@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { formatPrice } from '../api.js'
 import { findCategory, useCategories } from '../categories.js'
 import { CategoryIcon, Icon } from '../components/icons.jsx'
 import ItemImage from '../components/ItemImage.jsx'
 import { useT } from '../i18n.jsx'
-import { reducedMotion, useLite } from '../perf.js'
+import { afterLoadIdle, reducedMotion, useLite } from '../perf.js'
 
 // "Showcase" hero: the real active auctions as cards on a 3D carousel (CSS 3D transforms, no WebGL).
 // It spins slowly, follows the cursor, can be dragged, and every 10-15 s (or when an item gets a live bid)
@@ -16,7 +16,7 @@ const PLACEHOLDER_CODES = ['TELEFOANE_GADGETURI', 'CALCULATOARE_BIROTICA', 'IMBR
 const CRUISE_STEP = 0.09
 const CRUISE_MS = (360 / CRUISE_STEP / 60) * 1000
 
-export default function ShowcaseScene({ items, onLiveBid }) {
+function ShowcaseScene({ items, onLiveBid }) {
   const t = useT()
   const navigate = useNavigate()
   const categories = useCategories()
@@ -192,9 +192,14 @@ export default function ShowcaseScene({ items, onLiveBid }) {
       }
       // else: the featured card stays in front until featureRef releases it (and kicks the loop)
     }
-    kick()
+    // The ring stands at its angle at once; building the cruise animations (a keyframe list per card) waits until
+    // the page has loaded, so it doesn't lengthen the busiest moment of the start
+    paint()
+    const cancelStart = afterLoadIdle(kick)
     // Off screen (scrolled past the hero): no frames at all
     const observer = new IntersectionObserver(([entry]) => {
+      // the first report usually just confirms that it is on screen: restarting then built the animations twice
+      if (entry.isIntersecting === visible) return
       visible = entry.isIntersecting
       if (visible) kick()
       else {
@@ -218,6 +223,7 @@ export default function ShowcaseScene({ items, onLiveBid }) {
     window.addEventListener('pointermove', onMove)
     window.addEventListener('resize', onResize)
     return () => {
+      cancelStart()
       cancelAnimationFrame(frame)
       motion?.animations.forEach((animation) => animation.cancel())
       turnRef.current = () => {}
@@ -346,3 +352,7 @@ export default function ShowcaseScene({ items, onLiveBid }) {
     </div>
   )
 }
+
+// Memoized: the hero re-renders on every refresh of the latest bids (the ticker under the ring), the ring's cards
+// only when its items change
+export default memo(ShowcaseScene)

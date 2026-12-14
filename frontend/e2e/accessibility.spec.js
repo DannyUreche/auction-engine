@@ -31,8 +31,10 @@ for (const theme of ['light', 'dark']) {
 
 test('linkul "Sari la continut" e primul la tastatura', async ({ page }) => {
   await page.goto('/')
-  await page.keyboard.press('Tab')
   const skip = page.getByRole('link', { name: 'Sari la continut' })
+  // the first render is a transition (main.jsx) that can end a moment after the load event
+  await expect(skip).toBeAttached()
+  await page.keyboard.press('Tab')
   await expect(skip).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.locator('#continut')).toBeFocused()

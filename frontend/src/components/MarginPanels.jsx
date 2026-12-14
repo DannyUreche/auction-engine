@@ -7,6 +7,7 @@ import { themeOf, useCampaigns } from '../campaigns.js'
 import { useNow } from './Countdown.jsx'
 import { Icon } from './icons.jsx'
 import { useAuctionEvents } from '../events.jsx'
+import { useMedia } from '../useMedia.js'
 
 // The empty margins of wide screens, from real activity (layout chosen by the owner on 2026-12-03):
 //   left   BidTape       - the latest bids sliding in like a stock-exchange tape, over the whole margin
@@ -26,8 +27,10 @@ export default function MarginPanels() {
   })
 
   const live = bids.length > 0
-  // The side panels belong to the home page only (owner's choice, 2026-12-03); other pages keep clean margins
-  const quiet = pathname !== '/'
+  // The side panels belong to the home page only (owner's choice, 2026-12-03); other pages keep clean margins.
+  // Below 1500 px they are not built at all (hidden with CSS they still cost a phone their whole render).
+  const wide = useMedia('(min-width: 1500px)')
+  const quiet = pathname !== '/' || !wide
   // Both panels run the full height and stop above the Feedback button (left), the right one at the same height
   return (
     <>
