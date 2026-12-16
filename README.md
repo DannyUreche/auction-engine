@@ -297,7 +297,9 @@ site shows a bar, and it migrates and opens the API by itself within 30 s of the
 
 [`backup.yml`](.github/workflows/backup.yml) runs every Sunday night (and on demand from the Actions tab). Each dump
 counts against Neon's 5 GB monthly transfer, so the data the app can rebuild is left out: photo thumbnails and medium
-copies (made again on first request), the status checks and the database usage counters. It dumps the Neon
+copies (made again on first request), the status checks and the database usage counters. The photos themselves are
+most of the database and rarely change, so only the first Sunday of the month (and a manual run, unless "Copiaza si
+pozele" is unticked) copies them: that `complet` copy is kept 40 days, the weekly `fara-poze` copies 30 days. It dumps the Neon
 database with the server's own PostgreSQL version, restores the dump into a throwaway PostgreSQL and compares the
 Flyway version and row counts with production, then encrypts it with AES-256 and keeps it as a workflow artifact for
 30 days. The repository is public, so only the encrypted file leaves the runner. Secrets needed:
@@ -308,6 +310,17 @@ To restore, download the artifact from the run, then:
 ```bash
 gpg --decrypt --output db.dump auction-db-YYYY-MM-DD.dump.gpg       # asks for BACKUP_PASSPHRASE
 pg_restore --clean --if-exists --no-owner --no-privileges -d "<target postgres:// URL>" db.dump
+```
+
+A weekly `fara-poze` copy has every row except the photos' bytes. Restore it into an empty database in sections and
+take the photos from the latest `complet` copy (photos uploaded after it are lost and drop out of their listings):
+
+```bash
+pg_restore --no-owner --no-privileges -d "$TARGET" --section=pre-data  weekly.dump
+pg_restore --no-owner --no-privileges -d "$TARGET" --section=data      weekly.dump
+pg_restore --no-owner --no-privileges -d "$TARGET" --data-only --table=item_images complete.dump
+psql "$TARGET" -c "DELETE FROM item_photos p WHERE NOT EXISTS (SELECT 1 FROM item_images i WHERE i.filename = p.image_filename)"
+pg_restore --no-owner --no-privileges -d "$TARGET" --section=post-data weekly.dump
 ```
 
 Restore into a new Neon branch or database first and point `DATABASE_URL` at it only after checking it; Neon's own

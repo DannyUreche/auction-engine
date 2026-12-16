@@ -1,7 +1,10 @@
-# Backup of the production database (Neon), once a week: each dump moves the whole database out of Neon, whose
-# free plan allows 5 GB of transfer a month (and pg_dump sends photos as hex text, twice their size). Left out (only
-# their rows; the tables stay): the small and medium photo copies, which the app makes again from the originals on
-# the first request, and the monitoring history (status checks, database meter).
+# Backup of the production database (Neon), once a week: each dump moves what it copies out of Neon, whose free plan
+# allows 5 GB of transfer a month (and pg_dump sends photos as hex text, twice their size). The photos are most of the
+# database and rarely change, so only the first Sunday of the month (and a manual run, unless unticked) copies them;
+# the other Sundays copy everything else, which is a few MB. Always left out (only their rows; the tables stay): the
+# small and medium photo copies, which the app makes again from the originals on the first request, and the
+# monitoring history (status checks, database meter). Restoring a weekly copy takes the photos from the last monthly
+# one (README "Backups").
 #   1. pg_dump with the same PostgreSQL major version as the server (custom format, compressed)
 #   2. restore into a throwaway PostgreSQL and compare the Flyway version and row counts with production,
 #      so a backup that can't be restored fails the run instead of being discovered on the bad day
@@ -15,6 +18,11 @@ on:
   schedule:
     - cron: '17 2 * * 0' # Sunday night, 04:17/05:17 Romanian time
   workflow_dispatch:
+    inputs:
+      photos:
+        description: 'Copiaza si pozele (backup complet; costa transfer cat de doua ori pozele)'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -52,12 +60,29 @@ jobs:
           echo "PG_IMAGE=postgres:${major}-alpine" >> "$GITHUB_ENV"
           echo "Server PostgreSQL ${major}"
 
+      - name: Cu sau fara poze
+        if: steps.secrets.outputs.enabled == 'true'
+        run: |
+          # complete on the first Sunday of the month (day 1-7) and on manual runs that keep the box ticked
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            full="${{ inputs.photos }}"
+          elif [ "$(date -u +%-d)" -le 7 ]; then
+            full=true
+          else
+            full=false
+          fi
+          echo "FULL=$full" >> "$GITHUB_ENV"
+          if [ "$full" = "true" ]; then echo "KIND=complet" >> "$GITHUB_ENV"; echo "KEEP_DAYS=40" >> "$GITHUB_ENV"
+          else echo "KIND=fara-poze" >> "$GITHUB_ENV"; echo "KEEP_DAYS=30" >> "$GITHUB_ENV"; fi
+
       - name: pg_dump
         if: steps.secrets.outputs.enabled == 'true'
         run: |
           mkdir -p work
+          photos=""
+          [ "$FULL" = "true" ] || photos="--exclude-table-data=item_images"
           docker run --rm -e DB_URL -v "$PWD/work:/work" "$PG_IMAGE" \
-            pg_dump --format=custom --compress=9 --no-owner --no-privileges \
+            pg_dump --format=custom --compress=9 --no-owner --no-privileges $photos \
               --exclude-table-data=image_thumbnails --exclude-table-data=image_mediums \
               --exclude-table-data=status_checks --exclude-table-data=db_traffic --exclude-table-data=db_awake \
               --file=/work/db.dump "$DB_URL"
@@ -69,18 +94,24 @@ jobs:
           docker run -d --name restore -e POSTGRES_PASSWORD=restore -e POSTGRES_DB=restore -v "$PWD/work:/work" "$PG_IMAGE" >/dev/null
           for i in $(seq 1 30); do docker exec restore pg_isready -h 127.0.0.1 -U postgres -d restore >/dev/null 2>&1 && break; sleep 1; done
           # Neon-only objects (roles, extensions owned by the platform) may log harmless errors; the checks below decide
-          docker exec restore pg_restore --no-owner --no-privileges -U postgres -d restore /work/db.dump 2> work/restore.log || true
+          # in sections, like a real restore: without the photos, the photo list can't keep its foreign key, so the copy
+          # drops that list before the constraints (README "Backups" puts the photos back from the monthly copy)
+          restore() { docker exec restore pg_restore --no-owner --no-privileges -U postgres -d restore "$@" /work/db.dump 2>> work/restore.log || true; }
+          restore --section=pre-data
+          restore --section=data
+          [ "$FULL" = "true" ] || docker exec restore psql -U postgres -d restore -qc "DELETE FROM item_photos" >> work/restore.log 2>&1
+          restore --section=post-data
           if [ -s work/restore.log ]; then echo "::warning::pg_restore a raportat erori (vezi log-ul de mai jos)"; cat work/restore.log; fi
 
           query='select (select max(version::int) from flyway_schema_history where success),
                         (select count(*) from users), (select count(*) from items),
-                        (select count(*) from bids), (select count(*) from orders)'
+                        (select count(*) from bids), (select count(*) from orders), (select count(*) from item_images)'
           prod=$(docker run --rm -e DB_URL "$PG_IMAGE" psql "$DB_URL" -AtF' ' -c "$query")
           copy=$(docker exec restore psql -U postgres -d restore -AtF' ' -c "$query")
-          read -r pv pu pi pb po <<< "$prod"
-          read -r cv cu ci cb co <<< "$copy"
+          read -r pv pu pi pb po pp <<< "$prod"
+          read -r cv cu ci cb co cp <<< "$copy"
           {
-            echo "### Backup $(date -u +%Y-%m-%d)"
+            echo "### Backup $(date -u +%Y-%m-%d) ($KIND)"
             echo ""
             echo "| | Productie | Copie restaurata |"
             echo "|---|---|---|"
@@ -89,6 +120,7 @@ jobs:
             echo "| Obiecte | $pi | $ci |"
             echo "| Oferte | $pb | $cb |"
             echo "| Comenzi | $po | $co |"
+            if [ "$FULL" = "true" ]; then echo "| Poze | $pp | $cp |"; else echo "| Poze | $pp | in backup-ul lunar complet |"; fi
             echo ""
             echo "Marime arhiva: $(du -h work/db.dump | cut -f1)"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -96,7 +128,9 @@ jobs:
 
           # the dump is a snapshot taken a moment before the counts: the copy may be a little behind, never ahead
           [ -n "$cv" ] && [ "$cv" = "$pv" ] || { echo "::error::Versiunea Flyway difera ($cv vs $pv)"; exit 1; }
-          for pair in "$cu:$pu" "$ci:$pi" "$cb:$pb" "$co:$po"; do
+          pairs="$cu:$pu $ci:$pi $cb:$pb $co:$po"
+          [ "$FULL" = "true" ] && pairs="$pairs $cp:$pp"
+          for pair in $pairs; do
             c=${pair%%:*}; p=${pair##*:}
             [ -n "$c" ] && [ "$c" -le "$p" ] && [ $((p - c)) -le $((p / 20 + 5)) ] || { echo "::error::Numar de randuri suspect ($c vs $p)"; exit 1; }
           done
@@ -104,18 +138,19 @@ jobs:
       - name: Criptare
         if: steps.secrets.outputs.enabled == 'true'
         run: |
-          name="auction-db-$(date -u +%Y-%m-%d).dump.gpg"
+          name="auction-db-$(date -u +%Y-%m-%d)-$KIND.dump.gpg"
           gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
             --symmetric --cipher-algo AES256 --output "$name" work/db.dump <<< "$BACKUP_PASSPHRASE"
           rm -rf work
           echo "BACKUP_FILE=$name" >> "$GITHUB_ENV"
 
-      - name: Pastreaza 30 de zile
+      # the complete copy is kept 40 days, so one is always there until the next month's (up to 35 days later)
+      - name: Pastreaza copia
         if: steps.secrets.outputs.enabled == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: backup-${{ github.run_id }}
+          name: backup-${{ env.KIND }}-${{ github.run_id }}
           path: ${{ env.BACKUP_FILE }}
-          retention-days: 30
+          retention-days: ${{ env.KEEP_DAYS }}
           compression-level: 0
           if-no-files-found: error
