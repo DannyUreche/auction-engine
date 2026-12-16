@@ -6,7 +6,6 @@ import com.DannyU.auction_engine.repository.SubcategoryRepository;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -144,7 +143,8 @@ public class TaxonomyService {
         return updates.size();
     }
 
-    @EventListener(ApplicationReadyEvent.class)
+    // Once the database can be used: at startup, or when it answers again after the app started without it
+    @EventListener(DatabaseStartup.Ready.class)
     @org.springframework.core.annotation.Order(1) // before AttributeService places the characteristics
     public void backfillAtStartup() {
         try {

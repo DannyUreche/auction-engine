@@ -262,7 +262,7 @@ frontend appends `Z`); deleting a user anonymizes instead of deleting, so auctio
 | **Outbound calls** | Only to allow-listed hosts (push services, Stripe, Google): no SSRF through user-supplied URLs. |
 | **Uploads** | Type from magic bytes, 5 MB, decompression-bomb guard on dimensions before decoding; EXIF/GPS, XMP and IPTC removed from every JPEG (in the browser and again on the server), so a photo never reveals where it was taken. |
 | **Observability** | Actuator + Prometheus (admin only), per-minute self-checks for the public `/status` page, grouped server and browser errors in the admin, an external ping that opens a GitHub issue on downtime, a meter of the database's monthly transfer, awake hours and size with warnings to the admins (ADR-014). |
-| **Testing** | 247 backend tests, 206 of them on a real PostgreSQL (no H2, no mocks of the database), Vitest for pure frontend logic, 9 Playwright journeys incl. axe-core accessibility and WebRTC, a load test, Lighthouse and ZAP in CI. |
+| **Testing** | 249 backend tests, 208 of them on a real PostgreSQL (no H2, no mocks of the database), Vitest for pure frontend logic, 9 Playwright journeys incl. axe-core accessibility and WebRTC, a load test, Lighthouse and ZAP in CI. |
 | **Delivery** | Push to `main` -> CI -> Render deploys the Docker image. Encrypted weekly backup with a real restore check. |
 
 ## 7. Architecture decisions
@@ -443,6 +443,27 @@ Each record: the situation, the decision, what else was considered, and the cons
   `SearchCache.listingsChanged()`), and a cache hit must not open a transaction, since taking a connection wakes the
   database. While nobody is on the site, an auction can close up to a minute late when the month's compute runs low
   (never its result: bids after the end are refused).
+
+### ADR-015: Starting without the database
+
+- **Context:** with Neon stopped for the month (ADR-014), every deploy failed at startup: Flyway migrates and
+  Hibernate reads the database's metadata and validates the schema while the application is built, so the process
+  exited and Render kept the previous version - which still had the waste that used up the month. The site timed out
+  instead of saying what was wrong.
+- **Decision:** before the application is built, an `EnvironmentPostProcessor` (`DatabaseStartupCheck`) tries one
+  plain connection. When it fails, Hibernate starts without JDBC metadata (dialect and PostgreSQL version given, no
+  validation) and a `FlywayMigrationStrategy` (`DatabaseStartup`) holds the migrations back. The pages and
+  `/api/health` (`"database": false`) work, a filter answers 503 with the reason for the rest of the API and for any
+  request with a token, jobs and writers leave the database alone, and a connection is tried every 30 s; when one
+  works, the migrations run, a `Ready` event lets the services load what they keep in memory and the API opens. Later
+  connection failures also become 503 (never a 401 that would log the browser out), and the frontend shows a bar that
+  offers a reload once `/api/health` says the database is back.
+- **Alternatives:** exiting and letting Render restart the instance (it never goes live while the database is down);
+  restarting the Spring context in-process once the database returns (fragile with the embedded server).
+- **Consequences:** an application that started this way keeps running with Hibernate's dialect defaults and without
+  schema validation until the next deploy (a test writes and reads listings, bids and photos in that mode). Code that
+  reads the database at startup must listen to `DatabaseStartup.Ready`, not `@PostConstruct` or
+  `ApplicationReadyEvent`.
 
 ## 8. Known limits and how it would scale
 

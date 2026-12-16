@@ -1,6 +1,7 @@
 package com.DannyU.auction_engine.config;
 
 import com.DannyU.auction_engine.service.CustomUserDetailsService;
+import com.DannyU.auction_engine.service.DatabaseHealth;
 import com.DannyU.auction_engine.service.JwtService;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -25,6 +26,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
+    private final DatabaseHealth databaseHealth;
 
     @Override
     protected void doFilterInternal(
@@ -67,6 +69,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
             // Token expirat, falsificat sau pentru un utilizator sters:
             // cererea merge mai departe neautentificata, iar Spring Security raspunde cu 401
+        } catch (RuntimeException e) {
+            // The user couldn't be read because the database doesn't answer: 503 like the rest of the API then
+            // (an error page or 401 would log the user out in the browser)
+            if (!DatabaseHealth.isConnectionFailure(e)) {
+                throw e;
+            }
+            databaseHealth.failed();
+            DatabaseGateFilter.refuse(response);
+            return;
         }
 
         // 5. Trimitem request-ul mai departe catre controller

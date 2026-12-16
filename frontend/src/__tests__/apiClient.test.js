@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, checkImage, deleteItemImage, MAX_IMAGE_BYTES, MAX_PHOTO_BYTES, setMainItemImage } from '../api.js'
+import { api, apiUnavailable, checkImage, deleteItemImage, MAX_IMAGE_BYTES, MAX_PHOTO_BYTES, setMainItemImage } from '../api.js'
 
 // A fake fetch answering with the given status and body
 function respond(status, body) {
@@ -30,6 +30,18 @@ describe('api', () => {
     expect(fetch.mock.calls[0][1].headers).toEqual({})
     vi.stubGlobal('fetch', respond(200, 'Cont creat'))
     await expect(api('/auth/register', { method: 'POST', body: {}, auth: false })).resolves.toBe('Cont creat')
+  })
+
+  it('announces a database outage only for the server\'s own 503', async () => {
+    vi.stubGlobal('fetch', respond(503, '<html>Service unavailable</html>'))
+    await expect(api('/items')).rejects.toMatchObject({ status: 503 })
+    expect(window.dispatchEvent).not.toHaveBeenCalled()
+    expect(apiUnavailable()).toBe(false)
+
+    vi.stubGlobal('fetch', respond(503, '{"eroare": "Baza de date nu raspunde momentan. Incearca din nou mai tarziu."}'))
+    await expect(api('/items/search')).rejects.toThrow('Baza de date nu raspunde momentan')
+    expect(window.dispatchEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'api:unavailable' }))
+    expect(apiUnavailable()).toBe(true)
   })
 
   it('turns {"eroare"} answers into errors', async () => {

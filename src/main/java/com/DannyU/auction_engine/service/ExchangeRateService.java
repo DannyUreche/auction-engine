@@ -2,9 +2,10 @@ package com.DannyU.auction_engine.service;
 
 import com.DannyU.auction_engine.entity.AppSetting;
 import com.DannyU.auction_engine.repository.AppSettingRepository;
-import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.w3c.dom.Document;
@@ -75,14 +76,24 @@ public class ExchangeRateService {
         this.banksKey = banksKey == null ? "" : banksKey.trim();
     }
 
-    // The last good copies survive restarts (Render restarts on every deploy)
-    @PostConstruct
-    void loadStored() {
-        for (AppSetting setting : settingRepository.findAll()) {
+    // The last good copies survive restarts (Render restarts on every deploy). Read once the database can be used
+    // (DatabaseStartup): at startup, or when it answers again after starting without it, when the rates fetched
+    // meanwhile are newer and stay.
+    @EventListener(DatabaseStartup.Ready.class)
+    @Order(0)
+    public void loadStored() {
+        List<AppSetting> settings;
+        try {
+            settings = settingRepository.findAll();
+        } catch (RuntimeException e) {
+            log.warn("Stored exchange rates not loaded: {}", e.getMessage());
+            return;
+        }
+        for (AppSetting setting : settings) {
             if (setting.getKey().startsWith("fx:")) {
                 try {
                     Source source = json.readValue(setting.getValue(), Source.class);
-                    sources.put(source.id(), source);
+                    sources.putIfAbsent(source.id(), source);
                 } catch (RuntimeException e) {
                     log.warn("Stored exchange rates {} unreadable: {}", setting.getKey(), e.getMessage());
                 }

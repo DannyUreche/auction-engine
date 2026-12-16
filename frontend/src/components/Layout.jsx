@@ -21,6 +21,7 @@ import HistoryButtons from './HistoryButtons.jsx'
 import BottomNav from './BottomNav.jsx'
 import PhoneShortcuts from './PhoneShortcuts.jsx'
 import DbWarningBar from './DbWarningBar.jsx'
+import OutageBanner from './OutageBanner.jsx'
 import { LanguageToggle, useT } from '../i18n.jsx'
 import { PHONE, useMedia } from '../useMedia.js'
 
@@ -200,6 +201,7 @@ export default function Layout() {
       </header>
 
       {/* key: la schimbarea paginii, continutul apare cu o animatie scurta */}
+      <OutageBanner />
       {user?.admin && <DbWarningBar />}
       <main id="continut" tabIndex={-1} key={location.pathname} className={`mx-auto min-h-svh w-full max-w-6xl flex-1 px-4 py-8 outline-none sm:px-6 ${navigated.current ? 'animate-fade-in' : ''} ${home ? '' : 'pb-40 sm:pb-24'}`}>
         <Outlet />

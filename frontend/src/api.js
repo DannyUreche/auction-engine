@@ -6,6 +6,12 @@ export const getToken = () => localStorage.getItem(TOKEN_KEY)
 export const setToken = (token) => localStorage.setItem(TOKEN_KEY, token)
 export const clearToken = () => localStorage.removeItem(TOKEN_KEY)
 
+// The server answers 503 while its database doesn't answer (the free database is stopped until next month once its
+// allowance is used up; the site keeps running without it): remembered here and announced with 'api:unavailable' for
+// OutageBanner, which explains why nothing loads
+let unavailable = false
+export const apiUnavailable = () => unavailable
+
 export async function api(path, { method = 'GET', body, auth = true } = {}) {
   const headers = {}
   // FormData (fisiere) se trimite asa cum e: browserul seteaza singur Content-Type cu "boundary"
@@ -39,7 +45,14 @@ export async function api(path, { method = 'GET', body, auth = true } = {}) {
     if (response.status === 401 && auth) {
       window.dispatchEvent(new Event('auth:expired'))
     }
-    throw new Error(data?.eroare || `A aparut o eroare (${response.status})`)
+    // our server's 503 carries the reason; a proxy's error page (Render while it restarts) doesn't
+    if (response.status === 503 && data?.eroare) {
+      unavailable = true
+      window.dispatchEvent(new Event('api:unavailable'))
+    }
+    const error = new Error(data?.eroare || `A aparut o eroare (${response.status})`)
+    error.status = response.status
+    throw error
   }
 
   return data

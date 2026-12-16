@@ -5,7 +5,6 @@ import com.DannyU.auction_engine.entity.Subcategory;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
@@ -210,7 +209,7 @@ public class AttributeService {
         return placed;
     }
 
-    @EventListener(ApplicationReadyEvent.class)
+    @EventListener(DatabaseStartup.Ready.class)
     @Order(2) // after TaxonomyService placed the listings in subcategories
     public void backfillAtStartup() {
         try {

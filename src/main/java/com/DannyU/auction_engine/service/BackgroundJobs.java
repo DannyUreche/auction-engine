@@ -22,6 +22,8 @@ import java.util.function.Supplier;
 // and that alone wakes the database.
 // When the month's compute budget runs low, quiet wake-ups are spaced out (DbUsageService.Level): auctions that end
 // while nobody is on the site are then closed a little later (never their result: bids are refused after the end).
+// None of them runs while the database is unavailable since startup (DatabaseStartup); the first runs after it answers
+// close what ended meanwhile.
 @Slf4j
 @Component
 public class BackgroundJobs {
@@ -35,6 +37,7 @@ public class BackgroundJobs {
     private final ExchangeRateService rates;
     private final DbUsageService usage;
     private final DbCleanupService cleanup;
+    private final DatabaseStartup startup;
     private final boolean enabled;
 
     private final QuietGate auctionGate = new QuietGate(Duration.ofHours(6));
@@ -48,7 +51,7 @@ public class BackgroundJobs {
 
     public BackgroundJobs(AuctionScheduler auctions, CampaignService campaigns, OrderService orders, PhotoOptimizer photos,
                           AiModerationService moderation, ListingModerator moderator, ExchangeRateService rates,
-                          DbUsageService usage, DbCleanupService cleanup,
+                          DbUsageService usage, DbCleanupService cleanup, DatabaseStartup startup,
                           @Value("${app.jobs.enabled:true}") boolean enabled) {
         this.auctions = auctions;
         this.campaigns = campaigns;
@@ -59,6 +62,7 @@ public class BackgroundJobs {
         this.rates = rates;
         this.usage = usage;
         this.cleanup = cleanup;
+        this.startup = startup;
         this.enabled = enabled;
     }
 
@@ -76,7 +80,7 @@ public class BackgroundJobs {
 
     @Scheduled(fixedDelay = 15_000, initialDelay = 15_000)
     public void auctions() {
-        if (!enabled) {
+        if (!enabled || !startup.ready()) {
             return;
         }
         LocalDateTime now = LocalDateTime.now();
@@ -101,7 +105,7 @@ public class BackgroundJobs {
 
     @Scheduled(fixedDelay = 15_000, initialDelay = 30_000)
     public void campaigns() {
-        if (!enabled) {
+        if (!enabled || !startup.ready()) {
             return;
         }
         LocalDateTime now = CampaignService.now();
@@ -121,7 +125,7 @@ public class BackgroundJobs {
 
     @Scheduled(fixedDelay = 60_000, initialDelay = 45_000)
     public void orders() {
-        if (!enabled) {
+        if (!enabled || !startup.ready()) {
             return;
         }
         LocalDateTime now = LocalDateTime.now();
@@ -143,7 +147,7 @@ public class BackgroundJobs {
     // exchange rates fetched since the last save, the daily cleanup
     @Scheduled(fixedDelay = 60_000, initialDelay = 60_000)
     public void whileAwake() {
-        if (!enabled || !usage.visitorsActive()) {
+        if (!enabled || !startup.ready() || !usage.visitorsActive()) {
             return;
         }
         if (!photosDone) {

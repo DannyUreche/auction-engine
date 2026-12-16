@@ -9,6 +9,8 @@ import com.DannyU.auction_engine.repository.PushSubscriptionRepository;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
+import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,8 +39,8 @@ public class PushNotificationService {
 
     private final PushSubscriptionRepository subscriptionRepository;
     private final AppSettingRepository settingRepository;
-    private nl.martijndwars.webpush.PushService pushService;
-    private String publicKey;
+    private volatile nl.martijndwars.webpush.PushService pushService;
+    private volatile String publicKey;
 
     public PushNotificationService(PushSubscriptionRepository subscriptionRepository, AppSettingRepository settingRepository) {
         this.subscriptionRepository = subscriptionRepository;
@@ -46,11 +48,26 @@ public class PushNotificationService {
     }
 
     @PostConstruct
-    void init() throws Exception {
+    void init() {
         if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
             Security.addProvider(new BouncyCastleProvider());
         }
-        publicKey = settingRepository.findById(PUBLIC_KEY).map(AppSetting::getValue).orElse(null);
+    }
+
+    // The keys live in the database: read (or made) once it can be used (DatabaseStartup), at startup or when it
+    // answers again after the app started without it. Until then nothing can be sent (no notifications are made either).
+    @EventListener(DatabaseStartup.Ready.class)
+    @Order(0)
+    public void loadKeys() {
+        try {
+            loadOrCreateKeys();
+        } catch (Exception e) {
+            log.warn("Push keys not loaded: {}", e.getMessage());
+        }
+    }
+
+    private void loadOrCreateKeys() throws Exception {
+        String publicKey = settingRepository.findById(PUBLIC_KEY).map(AppSetting::getValue).orElse(null);
         String privateKey = settingRepository.findById(PRIVATE_KEY).map(AppSetting::getValue).orElse(null);
         if (publicKey == null || privateKey == null) {
             KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
@@ -67,6 +84,7 @@ public class PushNotificationService {
             save(PRIVATE_KEY, privateKey);
         }
         pushService = new nl.martijndwars.webpush.PushService(publicKey, privateKey, "mailto:no-reply@licitatii.live");
+        this.publicKey = publicKey;
     }
 
     public String publicKey() {
@@ -114,6 +132,9 @@ public class PushNotificationService {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onNotification(Notification notification) {
+        if (pushService == null) {
+            return; // the keys aren't loaded (database unavailable since startup)
+        }
         String url = notification.getItemId() == null ? "/account" : "/items/" + notification.getItemId();
         String payload = "{\"title\":\"Licitatii.live\",\"body\":" + json(notification.getMessage()) + ",\"url\":" + json(url) + "}";
         for (PushSubscription subscription : subscriptionRepository.findByUserId(notification.getUser().getId())) {

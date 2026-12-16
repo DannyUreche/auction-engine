@@ -45,7 +45,12 @@ public class GlobalExceptionHandler {
             throw ex;
         }
         if (com.DannyU.auction_engine.service.DatabaseHealth.isConnectionFailure(ex)) {
-            databaseHealth.failed(); // the health check and the status page say so without asking the database
+            // The database doesn't answer: the health check and the status page say so without asking it, the browser
+            // gets 503 with the reason (and shows the outage bar), and nothing is recorded (that needs the database too)
+            databaseHealth.failed();
+            log.warn("Database unreachable on {} {}: {}", request.getMethod(), request.getRequestURI(), ex.getMessage());
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header("Retry-After", "60")
+                    .body(Map.of("eroare", com.DannyU.auction_engine.config.DatabaseGateFilter.MESSAGE));
         }
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         String username = authentication == null || authentication instanceof AnonymousAuthenticationToken ? null : authentication.getName();

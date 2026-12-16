@@ -13,14 +13,16 @@ import org.springframework.stereotype.Component;
 public class DatabaseHealth {
 
     private final DatabaseProbe probe;
+    private final DatabaseStartup startup;
     private final long probeEveryMillis;
 
     private volatile long lastFailureAt;
     private volatile long lastProbeAt;
     private volatile Integer lastProbeMs;
 
-    public DatabaseHealth(DatabaseProbe probe, @Value("${app.health.db-probe-minutes:360}") long probeMinutes) {
+    public DatabaseHealth(DatabaseProbe probe, DatabaseStartup startup, @Value("${app.health.db-probe-minutes:360}") long probeMinutes) {
         this.probe = probe;
+        this.startup = startup;
         this.probeEveryMillis = Math.max(1, probeMinutes) * 60_000;
     }
 
@@ -29,9 +31,9 @@ public class DatabaseHealth {
         lastFailureAt = System.currentTimeMillis();
     }
 
-    // The database answered after the last failure (or never failed)
+    // The database can be used (DatabaseStartup) and answered after the last failure (or never failed)
     public boolean ok() {
-        return lastFailureAt == 0 || DbTraffic.lastReceivedAt() > lastFailureAt;
+        return startup.ready() && (lastFailureAt == 0 || DbTraffic.lastReceivedAt() > lastFailureAt);
     }
 
     public long lastFailureAt() {
@@ -43,8 +45,11 @@ public class DatabaseHealth {
     }
 
     // For /api/health: ok when the database answered within probe-minutes and nothing failed since, otherwise one
-    // SELECT 1 (which wakes it up if it sleeps)
+    // SELECT 1 (which wakes it up if it sleeps). Not while it is unavailable since startup: DatabaseStartup tries then.
     public boolean check() {
+        if (!startup.ready()) {
+            return false;
+        }
         long now = System.currentTimeMillis();
         long lastAnswer = DbTraffic.lastReceivedAt();
         if (lastAnswer > 0 && now - lastAnswer < probeEveryMillis && ok()) {

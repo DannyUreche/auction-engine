@@ -2,6 +2,8 @@ package com.DannyU.auction_engine.controller;
 
 import com.DannyU.auction_engine.entity.Item;
 import com.DannyU.auction_engine.repository.ItemRepository;
+import com.DannyU.auction_engine.service.DatabaseHealth;
+import com.DannyU.auction_engine.service.DatabaseStartup;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
@@ -24,11 +26,13 @@ import java.util.Locale;
 public class SpaController {
 
     private final ItemRepository itemRepository;
+    private final DatabaseStartup startup;
     private final String baseUrl;
     private String indexHtml;
 
-    public SpaController(ItemRepository itemRepository, @Value("${app.base-url}") String baseUrl) {
+    public SpaController(ItemRepository itemRepository, DatabaseStartup startup, @Value("${app.base-url}") String baseUrl) {
         this.itemRepository = itemRepository;
+        this.startup = startup;
         this.baseUrl = baseUrl;
     }
 
@@ -46,7 +50,17 @@ public class SpaController {
         if (html == null) {
             return ResponseEntity.notFound().build(); // local development: Vite serves the pages
         }
-        Item item = id.matches("\\d{1,9}") ? itemRepository.findById(Integer.valueOf(id)).orElse(null) : null;
+        Item item = null;
+        // without the database the page is served without the preview tags (the app shows why nothing loads)
+        if (id.matches("\\d{1,9}") && startup.ready()) {
+            try {
+                item = itemRepository.findById(Integer.valueOf(id)).orElse(null);
+            } catch (RuntimeException e) {
+                if (!DatabaseHealth.isConnectionFailure(e)) {
+                    throw e;
+                }
+            }
+        }
         String page = item == null ? html : html.replace("</head>", previewTags(item) + "</head>");
         return ResponseEntity.ok().contentType(MediaType.parseMediaType("text/html;charset=UTF-8")).body(page);
     }

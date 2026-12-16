@@ -36,7 +36,10 @@ export function AuthProvider({ children }) {
     if (!getToken()) return
     api('/users/me')
       .then(setUser)
-      .catch(() => clearToken())
+      // a database outage (503) or no network says nothing about the token: kept for when the server answers again
+      .catch((error) => {
+        if (error.status && error.status !== 503) clearToken()
+      })
       .finally(() => setLoading(false))
   }, [])
 

@@ -119,9 +119,12 @@ public class DbUsageService {
     private String alertsMonth;
     private Map<String, Integer> alertsSent = Map.of();
     private volatile long neonFetchedAt;
+    private final DatabaseStartup startup;
 
-    public DbUsageService(JdbcTemplate jdbc, AdminAccess adminAccess, UserRepository userRepository, EmailService emailService) {
+    public DbUsageService(JdbcTemplate jdbc, AdminAccess adminAccess, UserRepository userRepository, EmailService emailService,
+                          DatabaseStartup startup) {
         this.jdbc = jdbc;
+        this.startup = startup;
         this.adminAccess = adminAccess;
         this.userRepository = userRepository;
         this.emailService = emailService;
@@ -190,7 +193,7 @@ public class DbUsageService {
     // Checked every 15 s (memory only) so a write can follow a visitor's query closely
     @Scheduled(fixedDelay = 15_000, initialDelay = 60_000)
     public void maybeStore() {
-        if (!storeEnabled) {
+        if (!storeEnabled || !startup.ready()) {
             return;
         }
         long now = System.currentTimeMillis();
@@ -204,7 +207,7 @@ public class DbUsageService {
     // Before the app stops (a deploy): keep what was counted since the last store
     @PreDestroy
     public void storeOnShutdown() {
-        if (storeEnabled) {
+        if (storeEnabled && startup.ready()) {
             trackAwake();
             store();
         }

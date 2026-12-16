@@ -5,7 +5,6 @@ import io.micrometer.core.instrument.Timer;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -45,6 +44,7 @@ public class StatusService {
     private final MeterRegistry meterRegistry;
     private final DatabaseHealth databaseHealth;
     private final DbUsageService dbUsage;
+    private final DatabaseStartup startup;
     private final LocalDateTime startedAt = now();
 
     // Off in the tests (they share the local database with the running app; they call record() themselves)
@@ -59,11 +59,13 @@ public class StatusService {
     private long lastStoredAt = System.currentTimeMillis();
     private volatile Before before;
 
-    public StatusService(JdbcTemplate jdbc, MeterRegistry meterRegistry, DatabaseHealth databaseHealth, DbUsageService dbUsage) {
+    public StatusService(JdbcTemplate jdbc, MeterRegistry meterRegistry, DatabaseHealth databaseHealth, DbUsageService dbUsage,
+                         DatabaseStartup startup) {
         this.jdbc = jdbc;
         this.meterRegistry = meterRegistry;
         this.databaseHealth = databaseHealth;
         this.dbUsage = dbUsage;
+        this.startup = startup;
     }
 
     public record Component(String name, boolean ok, String detail) {
@@ -105,8 +107,9 @@ public class StatusService {
             return;
         }
         sample();
+        // while the database is unavailable since startup the checks (failed ones) wait in memory, at most 7 days
         long sinceStore = System.currentTimeMillis() - lastStoredAt;
-        if ((sinceStore >= STORE_EVERY_MILLIS && dbUsage.recentlyUsed()) || sinceStore >= STORE_AT_LEAST_MILLIS) {
+        if (startup.ready() && ((sinceStore >= STORE_EVERY_MILLIS && dbUsage.recentlyUsed()) || sinceStore >= STORE_AT_LEAST_MILLIS)) {
             store();
         }
     }
@@ -119,7 +122,7 @@ public class StatusService {
 
     @PreDestroy
     public void storeOnShutdown() {
-        if (enabled) {
+        if (enabled && startup.ready()) {
             store();
         }
     }
@@ -180,9 +183,10 @@ public class StatusService {
 
     // ---------- The history from before the start (read once) ----------
 
-    @EventListener(ApplicationReadyEvent.class)
+    // Once the database can be used (DatabaseStartup): at startup, or when it answers again after the app started without it
+    @EventListener(DatabaseStartup.Ready.class)
     public void loadBefore() {
-        if (before != null) {
+        if (before != null || !startup.ready()) {
             return;
         }
         LocalDateTime since = startedAt.minusDays(7);

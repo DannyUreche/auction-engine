@@ -29,7 +29,7 @@ the winner and open the order; buyers and sellers hear about everything in the a
 | | |
 |---|---|
 | **192** REST endpoints, all documented in Swagger | **61** Flyway database migrations |
-| **247** backend tests, 206 of them on a real PostgreSQL | **118** frontend unit tests + **9** browser tests (Playwright) |
+| **249** backend tests, 208 of them on a real PostgreSQL | **119** frontend unit tests + **9** browser tests (Playwright) |
 | **0** chart, animation or 3D libraries: plain SVG, CSS and canvas | Security scan (OWASP ZAP), CodeQL and Lighthouse on every push |
 
 ## Screenshots
@@ -289,7 +289,9 @@ send a test email.
 jar and runs that; Spring serves the UI and forwards app routes to `index.html`. Render deploys every push to
 `main`, the database runs on Neon, and a GitHub Actions job pings the site every 10 minutes (keeping the free instance
 awake and opening an issue if it stops answering). Render's health check must point at `/api/health`, which answers
-without waking the database.
+without waking the database. The app also starts when the database can't be reached (Neon stops it for the rest of the
+month once the free allowance is used up): pages and `/api/health` work, the API answers 503 with the reason and the
+site shows a bar, and it migrates and opens the API by itself within 30 s of the database answering again.
 
 ### Backups
 
