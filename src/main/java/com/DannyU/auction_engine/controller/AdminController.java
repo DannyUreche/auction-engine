@@ -108,6 +108,16 @@ public class AdminController {
         return new DemoStatus(true, items, 0);
     }
 
+    @io.swagger.v3.oas.annotations.Operation(summary = "Adauga un lot din catalogul pe o luna: produse in subcategoriile, zilele de final (urmatoarele 30) si judetele cu cele mai putine licitatii (max 100 pe cerere)")
+    @PostMapping("/demo-data/month")
+    public DemoStatus generateMonth(@RequestParam(defaultValue = "50") int count, Authentication authentication) {
+        int items = demoDataService.generateMonth(count);
+        recentBidsService.forget();
+        com.DannyU.auction_engine.service.SearchCache.listingsChanged();
+        auditService.record(authentication.getName(), AuditEntry.Action.DEMO_GENERATE, null, null, null, items + " produse (catalog pe o luna)");
+        return new DemoStatus(true, items, 0);
+    }
+
     @io.swagger.v3.oas.annotations.Operation(summary = "Sterge datele demo, cate un lot (repeta cat timp remaining > 0)")
     @DeleteMapping("/demo-data")
     public DemoStatus deleteDemoData(@RequestParam(defaultValue = "300") int batch, Authentication authentication) {

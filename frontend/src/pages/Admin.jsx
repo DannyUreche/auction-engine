@@ -547,7 +547,7 @@ function EmailPanel() {
   )
 }
 
-const BULK_TOTAL = 2000
+const BULK_TOTAL = 1000
 const BULK_BATCH = 50
 
 // Date demo pentru prezentari: umple site-ul cu obiecte, poze si oferte realiste (si le sterge la loc)
@@ -564,7 +564,7 @@ function DemoDataPanel({ onChange }) {
   }, [])
 
   async function run(method, bulk = false) {
-    if (method === 'DELETE' && !window.confirm('Stergi toate obiectele si utilizatorii demo (inclusiv catalogul mare)?')) return
+    if (method === 'DELETE' && !window.confirm('Stergi toate obiectele si utilizatorii demo (inclusiv catalogul pe o luna)?')) return
     setBusy(true)
     setFailure('')
     setResult('')
@@ -584,11 +584,12 @@ function DemoDataPanel({ onChange }) {
         return
       }
       if (bulk) {
-        // 2000 listings, 50 at a time so they appear gradually (one big transaction ran the free hosting out of
-        // memory, owner 2026-12-12: "a few at a time until 2000"); a batch that
-        // fails (a restart, a slow moment) is tried once more before giving up, so a long run isn't lost to one blip
+        // The monthly catalog: 1000 listings, 50 at a time (one big transaction ran the free hosting out of memory);
+        // the server puts each one where the site has the fewest (subcategory, end day of the next 30, county), so the
+        // batches - and next month's press - fill the gaps evenly. A batch that fails (a restart, a slow moment) is
+        // tried once more before giving up, so a long run isn't lost to one blip
         let added = 0
-        const batch = () => api(`/admin/demo-data/bulk?count=${BULK_BATCH}`, { method })
+        const batch = () => api(`/admin/demo-data/month?count=${BULK_BATCH}`, { method })
         while (added < BULK_TOTAL) {
           const step = await batch().catch(() => new Promise((resolve) => setTimeout(resolve, 3000)).then(batch))
           if (!step.items) break
@@ -596,7 +597,7 @@ function DemoDataPanel({ onChange }) {
           setExists(true)
           setResult(`Se adauga produsele... ${added} din ${BULK_TOTAL}.`)
         }
-        setResult(`Gata: ${added} produse adaugate in catalogul mare.`)
+        setResult(`Gata: ${added} produse adaugate, cu final in urmatoarele 30 de zile.`)
         onChange()
         return
       }
@@ -625,15 +626,17 @@ function DemoDataPanel({ onChange }) {
           olandeze si programate, cateva vanzari, reduceri de sezon, licitatii live, intrebari si comentarii. Si contul tau
           primeste activitate: obiecte puse la vanzare, licitatii conduse si pierdute, comenzi in fiecare etapa, chat,
           urmariri, o colectie si notificari (la stergere dispar si ele, iar banii iti revin). Utilizatorii au numele
-          „demo_...” si nu se poate intra in contul lor. „Catalog mare” adauga 2000 de produse din toate categoriile, cate 50 pe rand (pentru cautare si recomandari; dureaza cateva minute), cu
-          poze comune ca sa nu umple baza de date.
+          „demo_...” si nu se poate intra in contul lor. „Catalog pe o luna” adauga 1000 de produse in toate categoriile,
+          subcategoriile si judetele, cu finalul impartit egal pe urmatoarele 30 de zile (cam 33 pe zi, seara intre 20 si 21),
+          cate 50 pe rand (dureaza cateva minute). Apasa-l o data pe luna: completeaza zilele si subcategoriile cu cele mai
+          putine licitatii. Pozele sunt comune, ca sa nu umple baza de date.
         </p>
         {result && <p className="mt-1 text-sm font-medium text-emerald-700">{result}</p>}
         {failure && <p className="mt-1 text-sm font-medium text-red-600">{failure}</p>}
       </div>
       <div className="flex shrink-0 flex-wrap gap-2">
         <Button variant="secondary" loading={busy} onClick={() => run('POST', true)}>
-          Catalog mare: +2000 produse
+          Catalog pe o luna: +1000 produse
         </Button>
         {exists ? (
           <Button variant="secondary" loading={busy} onClick={() => run('DELETE')}>

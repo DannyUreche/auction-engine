@@ -1,0 +1,300 @@
+# Demo catalog spread over every subcategory (DemoMonthCatalog): slug|min price|max price (RON)|picture shape|titles;...
+autoturisme-sedan|25000|120000|CAR|Volkswagen Passat 2.0 TDI 2017;Skoda Superb 2019 automat;Toyota Camry hibrid 2020
+autoturisme-hatchback|18000|80000|CAR|Volkswagen Golf 7 1.6 TDI;Ford Focus 2018 benzina;Opel Astra K 2019
+autoturisme-break|22000|90000|CAR|Skoda Octavia Combi 2019;Audi A4 Avant 2017;Dacia Logan MCV 2020
+autoturisme-suv-si-crossover|35000|180000|CAR|Dacia Duster 4x4 2021;Nissan Qashqai 2019;BMW X3 xDrive 2018
+autoturisme-coupe-si-cabrio|40000|200000|CAR|BMW Seria 4 Cabrio 2016;Mazda MX-5 roadster;Audi A5 Coupe 2015
+autoturisme-monovolum|20000|70000|CAR|Volkswagen Touran 7 locuri;Ford S-Max 2016;Renault Scenic 2018
+autoturisme-autoturisme-clasice|15000|90000|CAR|Dacia 1300 din 1978 restaurata;Mercedes W123 oldtimer;Volkswagen Beetle 1972
+moto-motociclete|9000|60000|MOTO|Yamaha MT-07 2019;Honda CBR 600 RR;Kawasaki Z650 2020
+moto-scutere|2500|15000|SCOOTER|Vespa Primavera 125;Honda PCX 125 2021;Piaggio Liberty 50
+moto-atv-si-utv|8000|45000|MOTO|ATV Can-Am Outlander 570;ATV Polaris Sportsman 450;UTV CFMoto ZForce
+transport-comercial-camioane|60000|350000|CAR|Camion Mercedes Actros 2016;Camion MAN TGL 12 tone;Basculanta Iveco Trakker
+transport-comercial-microbuze-si-dube|25000|120000|CAR|Duba Ford Transit 2018;Microbuz Mercedes Sprinter 9 locuri;Renault Master frigorific
+transport-comercial-remorci|2000|25000|BOX|Remorca auto 750 kg;Platforma transport auto;Remorca basculabila 2 axe
+tehnica-speciala-tractoare|25000|250000|CAR|Tractor John Deere 6110;Tractor U650 cu acte;Tractor New Holland T5
+tehnica-speciala-utilaje-de-constructii|40000|400000|CAR|Buldoexcavator JCB 3CX;Miniexcavator Kubota 1.7 tone;Incarcator frontal Caterpillar
+piese-si-accesorii-anvelope-si-jante|300|4000|BOX|Set 4 anvelope de iarna Michelin 205/55 R16;Jante aliaj 17 inch VW;Anvelope de vara Continental 225/45 R17
+piese-si-accesorii-piese-auto|80|3000|BOX|Far stanga Volkswagen Golf 7;Kit ambreiaj Luk pentru Logan;Turbosuflanta Garrett reconditionata
+piese-si-accesorii-audio-si-navigatie-auto|150|2500|SPEAKER|Navigatie GPS Garmin DriveSmart;Unitate multimedia Android 9 inch;Boxe auto JBL Stage
+piese-si-accesorii-acumulatoare|250|1200|BOX|Baterie auto Varta 74Ah;Acumulator Bosch S5 60Ah;Baterie Rombat 100Ah
+piese-si-accesorii-uleiuri-si-lichide|60|500|BOX|Ulei motor Castrol 5W30 5 litri;Antigel Prestone concentrat;Ulei Mobil 1 0W40
+ambarcatiuni-barci-si-caiace|800|40000|BOX|Barca pneumatica Zodiac 3.6 m;Caiac de mare dublu;Barca de pescuit din fibra
+ambarcatiuni-motoare-de-barca|1500|25000|BOX|Motor de barca Yamaha 9.9 CP;Motor Mercury 15 CP 4 timpi;Motor electric Minn Kota
+apartamente-garsoniere|150000|350000|BOX|Garsoniera renovata, etaj 2;Garsoniera noua langa metrou;Garsoniera confort 1, centrala proprie
+apartamente-apartamente-2-camere|220000|500000|BOX|Apartament 2 camere decomandat;Apartament 2 camere in bloc nou;Apartament 2 camere cu balcon mare
+apartamente-apartamente-3-camere|300000|750000|BOX|Apartament 3 camere decomandat, 2 bai;Apartament 3 camere ultracentral;Apartament 3 camere cu parcare
+apartamente-apartamente-4-camere|400000|1100000|BOX|Apartament 4 camere la casa;Penthouse 4 camere cu terasa;Apartament 4 camere renovat complet
+case-si-vile-case|300000|1200000|BOX|Casa P+1 cu 4 camere si curte;Casa noua la cheie, 500 mp teren;Casa batraneasca renovata
+case-si-vile-vile|900000|3500000|BOX|Vila cu piscina si 6 camere;Vila moderna in cartier rezidential;Vila cu gradina mare
+case-si-vile-case-de-vacanta|150000|800000|BOX|Cabana la munte cu semineu;Casa de vacanta langa lac;Casa traditionala in Bucovina
+terenuri-teren-intravilan|40000|600000|PLANT|Teren intravilan 600 mp cu utilitati;Teren pentru casa, deschidere 20 m;Teren intravilan 1000 mp
+terenuri-teren-extravilan|15000|300000|PLANT|Teren extravilan 5000 mp;Teren extravilan langa drumul judetean;Teren extravilan 1 ha
+terenuri-teren-agricol|20000|500000|PLANT|Teren agricol 2 ha arabil;Teren agricol cu livada;Teren agricol 5 ha, acces bun
+spatii-comerciale-birouri|200000|1500000|BOX|Spatiu de birouri 120 mp;Birou in cladire clasa A;Birouri open space 300 mp
+spatii-comerciale-toate|150000|1200000|BOX|Spatiu comercial la parter, 80 mp;Magazin cu vitrina la strada;Spatiu comercial in centru
+spatii-comerciale-depozite-si-hale|300000|2500000|BOX|Hala industriala 800 mp;Depozit logistic cu rampa;Hala metalica cu birouri
+garaje-si-parcari-garaje|15000|90000|BOX|Garaj din zidarie 18 mp;Garaj subteran in bloc nou;Garaj metalic demontabil
+garaje-si-parcari-locuri-de-parcare|10000|60000|BOX|Loc de parcare subteran;Loc de parcare in curte inchisa;Loc de parcare acoperit
+telefoane-mobile-smartphone-uri|500|6000|PHONE|iPhone 14 128GB;Samsung Galaxy S23 256GB;Google Pixel 8 Pro
+telefoane-mobile-telefoane-cu-butoane|50|600|PHONE|Nokia 3310 nou;Nokia 6300 4G;Telefon pentru seniori Doro 1380
+smartwatch-si-bratari-fitness-smartwatch|300|3500|WATCH|Apple Watch Series 8 45mm;Samsung Galaxy Watch 6;Garmin Fenix 7
+smartwatch-si-bratari-fitness-bratari-fitness|80|700|WATCH|Bratara fitness Xiaomi Smart Band 8;Fitbit Charge 6;Huawei Band 9
+accesorii-telefoane-huse-si-folii|20|200|BOX|Husa piele iPhone 15;Folie sticla Samsung S24 set 2;Husa Spigen pentru Pixel 8
+accesorii-telefoane-incarcatoare-si-cabluri|30|300|BOX|Incarcator rapid Samsung 45W;Cablu USB-C Anker 2 m;Incarcator wireless Belkin
+accesorii-telefoane-powerbank-uri|60|500|BOX|Powerbank Anker 20000 mAh;Powerbank Xiaomi 10000 mAh;Powerbank solar 30000 mAh
+accesorii-telefoane-casti-pentru-telefon|100|1500|HEADPHONES|Casti AirPods Pro 2;Samsung Galaxy Buds2 Pro;Casti wireless Sony WF-1000XM5
+piese-telefoane-ecrane|100|1500|PHONE|Ecran iPhone 13 original;Display Samsung A54 cu rama;Ecran Xiaomi Redmi Note 12
+piese-telefoane-baterii-telefoane|60|400|BOX|Baterie iPhone 11 noua;Acumulator Samsung S21;Baterie Huawei P30
+piese-telefoane-alte-piese|40|500|BOX|Camera spate iPhone 12;Mufa incarcare Samsung;Carcasa spate Pixel 7
+gadgeturi-statii-radio|100|1500|BOX|Statie radio CB President;Set statii walkie-talkie Motorola;Statie radioamator Baofeng
+gadgeturi-trackere-gps|80|800|BOX|Tracker GPS pentru masina;Apple AirTag set 4;Localizator GPS pentru caini
+gadgeturi-alte-gadgeturi|50|1500|DRONE|Ochelari VR Meta Quest 3;Rama foto digitala 10 inch;Mini proiector de buzunar
+laptopuri-toate|1200|7000|LAPTOP|Laptop Lenovo IdeaPad 5;Laptop HP Pavilion 15;Laptop Dell Inspiron 16
+laptopuri-laptopuri-gaming|3000|12000|LAPTOP|Laptop gaming ASUS ROG Strix;Laptop gaming Lenovo Legion 5;Laptop gaming MSI Katana RTX 4060
+laptopuri-ultrabook-uri|2500|10000|LAPTOP|MacBook Air M2 13 inch;Dell XPS 13 Plus;Lenovo ThinkPad X1 Carbon
+calculatoare-pc-desktop|1000|9000|MONITOR|PC gaming Ryzen 7 cu RTX 4070;Calculator de birou Intel i5;PC compact Dell OptiPlex
+calculatoare-all-in-one|1500|8000|MONITOR|iMac 24 M1;All-in-One HP 27 inch;Lenovo IdeaCentre AIO
+calculatoare-servere|1500|15000|BOX|Server Dell PowerEdge R730;Server HP ProLiant DL380;NAS Synology DS920+
+tablete-si-e-readere-tablete|400|5000|PHONE|iPad Air 5 64GB;Samsung Galaxy Tab S9;Lenovo Tab P11
+tablete-si-e-readere-e-readere|250|1500|BOOK|Kindle Paperwhite 2023;Kobo Clara 2E;PocketBook Touch HD 3
+componente-pc-placi-video|600|8000|BOX|Placa video NVIDIA RTX 4070;Placa video AMD Radeon RX 7800 XT;Placa video RTX 3060 12GB
+componente-pc-procesoare|300|3500|BOX|Procesor AMD Ryzen 7 7800X3D;Procesor Intel Core i5-13600K;Procesor Ryzen 5 5600
+componente-pc-placi-de-baza|300|2500|BOX|Placa de baza ASUS TUF B650;Placa de baza MSI B550 Tomahawk;Placa de baza Gigabyte Z790
+componente-pc-memorii-ram|100|900|BOX|Memorie RAM Kingston Fury 32GB DDR5;Memorie Corsair Vengeance 16GB DDR4;Kit RAM G.Skill 64GB DDR5
+componente-pc-ssd-si-hdd|120|1500|BOX|SSD Samsung 990 Pro 1TB;SSD Crucial MX500 2TB;HDD WD Red 8TB
+componente-pc-surse-si-carcase|150|1500|BOX|Sursa Corsair RM850x;Carcasa NZXT H5 Flow;Sursa Seasonic Focus 750W
+monitoare-toate|400|5000|MONITOR|Monitor Dell 27 inch 4K;Monitor gaming LG 27GP850 165Hz;Monitor Samsung Odyssey G5
+periferice-tastaturi|80|1000|BOX|Tastatura mecanica Logitech G915;Tastatura Keychron K8;Tastatura wireless Logitech MX Keys
+periferice-mouse-uri|50|600|BOX|Mouse Logitech MX Master 3S;Mouse gaming Razer DeathAdder;Mouse wireless Logitech G Pro
+periferice-camere-web|80|900|CAMERA|Camera web Logitech C920;Camera web Razer Kiyo Pro;Camera web Logitech Brio 4K
+periferice-casti-pentru-pc|100|1200|HEADPHONES|Casti gaming HyperX Cloud II;Casti SteelSeries Arctis 7;Casti cu microfon Jabra
+imprimante-si-consumabile-imprimante-si-scannere|250|3000|BOX|Imprimanta laser HP LaserJet;Multifunctionala Epson EcoTank;Scanner Canon CanoScan
+imprimante-si-consumabile-cartuse-si-tonere|50|600|BOX|Cartus toner HP 85A;Set cartuse Canon PG-545;Cerneala Epson EcoTank 4 culori
+retelistica-routere|100|1500|BOX|Router Wi-Fi 6 TP-Link Archer AX55;Router ASUS RT-AX86U;Sistem mesh Deco X20
+retelistica-switch-uri-si-access-point|80|1500|BOX|Switch TP-Link 16 porturi gigabit;Access point Ubiquiti UniFi U6;Switch Cisco administrabil
+materiale-de-constructii-ciment-si-mortare|100|2000|BOX|Palet ciment Holcim 40 kg;Adeziv gresie Ceresit 25 kg;Mortar Baumit pentru tencuiala
+materiale-de-constructii-caramida-si-bca|500|8000|BOX|Palet BCA Celco 25 cm;Caramida Porotherm 25;Blocuri ceramice Wienerberger
+materiale-de-constructii-izolatii|200|5000|BOX|Polistiren expandat 10 cm 50 mp;Vata minerala Knauf 15 cm;Polistiren extrudat 5 cm
+materiale-de-constructii-acoperisuri|500|12000|BOX|Tigla metalica Lindab 100 mp;Tigla ceramica Tondach;Sindrila bituminoasa 30 mp
+materiale-de-constructii-lemn-de-constructii|300|8000|BOX|Cherestea rasinoase 5 mc;Grinzi lemn uscat 15x15;Scandura geluita 2.5 cm
+finisaje-gresie-si-faianta|200|6000|BOX|Gresie portelanata 60x60 40 mp;Faianta baie Cesarom 25 mp;Gresie exterior antiderapanta
+finisaje-parchet-si-laminat|300|9000|BOX|Parchet stejar masiv 30 mp;Parchet laminat Egger 8 mm;Parchet triplustratificat
+finisaje-vopsele|60|1500|BOX|Vopsea lavabila Savana 15 l;Vopsea Dulux pentru interior;Email Tikkurila pentru lemn
+finisaje-tapet|50|800|BOX|Tapet vinil decorativ 10 role;Tapet lavabil pentru living;Fototapet peisaj 3x2.5 m
+usi-si-ferestre-usi-interioare|300|2500|BOX|Usa interioara din lemn masiv;Set 5 usi interioare albe;Usa glisanta cu sticla
+usi-si-ferestre-usi-de-intrare|800|6000|BOX|Usa metalica de intrare;Usa de exterior din aluminiu;Usa de intrare blindata
+usi-si-ferestre-ferestre|400|8000|BOX|Fereastra PVC Salamander tripan;Set ferestre termopan casa;Geam fix PVC 1.5x1.5 m
+sanitare-si-incalzire-obiecte-sanitare|150|5000|BOX|Cada baie acrilica 170 cm;Vas WC suspendat Geberit;Cabina de dus cu hidromasaj
+sanitare-si-incalzire-centrale-termice|2000|9000|BOX|Centrala termica Viessmann Vitodens;Centrala in condensare Ariston;Centrala pe lemne cu gazeificare
+sanitare-si-incalzire-calorifere|150|2500|BOX|Calorifer otel Purmo 22K;Set 6 calorifere aluminiu;Radiator port-prosop
+scule-si-unelte-scule-electrice|150|3000|BOX|Rotopercutor Bosch GBH 2-26;Set Makita masina de gaurit + flex;Fierastrau circular DeWalt
+scule-si-unelte-scule-manuale|50|1200|BOX|Trusa scule Stanley 150 piese;Set chei tubulare Yato;Set surubelnite Wera
+scule-si-unelte-generatoare|800|9000|BOX|Generator Honda 3 kW;Generator Hyundai inverter;Generator diesel 6 kW
+scule-si-unelte-aparate-de-sudura|300|5000|BOX|Aparat de sudura invertor Stayer;Aparat sudura MIG-MAG 200A;Aparat sudura TIG
+scule-si-unelte-aparate-de-masura|80|3000|BOX|Nivela laser Bosch GLL;Multimetru Fluke 117;Telemetru laser Leica Disto
+haine-femei-rochii|60|800|SHIRT|Rochie de vara din in, marimea M;Rochie midi Zara, marimea S;Rochie tricotata Mango, marimea L
+haine-femei-geci-si-paltoane-dama|150|1500|SHIRT|Palton dama din lana, marimea M;Geaca de puf dama The North Face;Trench Massimo Dutti, marimea S
+haine-femei-blugi-si-pantaloni-dama|60|500|SHIRT|Blugi Levis 501 dama;Pantaloni office dama, marimea 38;Blugi Mom fit Zara
+haine-femei-bluze-si-tricouri-dama|30|300|SHIRT|Bluza din matase, marimea M;Tricou dama Tommy Hilfiger;Camasa dama din bumbac
+haine-femei-costume-si-sacouri-dama|150|1500|SHIRT|Costum dama office, marimea 38;Sacou dama Massimo Dutti;Costum dama cu pantaloni Hugo Boss
+haine-barbati-geci-si-paltoane-barbati|200|2000|SHIRT|Geaca de iarna barbati Columbia, marimea L;Palton barbati din lana;Geaca de piele barbati
+haine-barbati-blugi-si-pantaloni-barbati|80|600|SHIRT|Blugi Levis 511 barbati;Pantaloni chino barbati, marimea 32;Blugi Diesel barbati
+haine-barbati-camasi-si-tricouri|40|400|SHIRT|Camasa barbati Tommy Hilfiger, marimea L;Tricou polo Lacoste, marimea M;Camasa in carouri din flanel
+haine-barbati-costume-si-sacouri|300|3000|SHIRT|Costum barbatesc Hugo Boss, marimea 50;Sacou barbati din lana;Costum de ginere slim fit
+haine-barbati-hanorace-si-pulovere|60|600|SHIRT|Hanorac Nike cu gluga, marimea L;Pulover din lana merinos;Hanorac Adidas Originals
+incaltaminte-adidasi|120|900|SHOE|Adidasi Nike Air Max 90, marimea 42;Adidasi New Balance 574, marimea 40;Adidasi Adidas Samba, marimea 43
+incaltaminte-ghete-si-cizme|150|1200|SHOE|Ghete Timberland, marimea 43;Cizme dama din piele, marimea 38;Ghete Dr. Martens 1460
+incaltaminte-pantofi|120|1200|SHOE|Pantofi eleganti din piele, marimea 42;Pantofi dama cu toc, marimea 37;Pantofi Oxford barbati
+incaltaminte-sandale-si-papuci|40|400|SHOE|Sandale Birkenstock Arizona;Papuci Crocs, marimea 41;Sandale dama din piele
+genti-si-rucsacuri-genti|100|5000|BAG|Geanta din piele Michael Kors;Geanta de umar Guess;Geanta de laptop Samsonite
+genti-si-rucsacuri-rucsacuri|60|800|BAG|Rucsac urban Herschel;Rucsac Fjallraven Kanken;Rucsac de laptop Thule
+genti-si-rucsacuri-portofele|50|800|BAG|Portofel din piele Fossil;Portofel dama Guess;Portofel barbati Tommy Hilfiger
+ceasuri-si-bijuterii-ceasuri|200|9000|WATCH|Ceas automatic Seiko 5;Ceas Tissot PRX Quartz;Ceas Casio G-Shock
+ceasuri-si-bijuterii-inele|150|5000|RING|Inel de logodna din aur 14K;Inel din argint cu zirconiu;Verigheta din aur alb 18K
+ceasuri-si-bijuterii-coliere-si-lantisoare|100|4000|NECKLACE|Colier Pandora din argint;Lantisor din aur 14K;Colier cu perle naturale
+ceasuri-si-bijuterii-cercei|80|3000|RING|Cercei din aur cu diamante;Cercei Swarovski;Cercei din argint lucrati manual
+ceasuri-si-bijuterii-bratari|80|4000|NECKLACE|Bratara Pandora cu talismane;Bratara din aur 18K;Bratara din argint masiv
+accesorii-ochelari-de-soare|120|1200|GLASSES|Ochelari de soare Ray-Ban Wayfarer;Ochelari Oakley Holbrook;Ochelari polarizati Carrera
+accesorii-curele|50|800|BAG|Curea din piele Hugo Boss;Curea Gucci originala;Curea barbati Tommy Hilfiger
+accesorii-palarii-si-sepci|30|300|SHIRT|Sapca New Era 59Fifty;Palarie de fetru;Caciula din lana Carhartt
+accesorii-esarfe-si-fulare|40|600|SHIRT|Esarfa din matase;Fular din casmir;Esarfa Burberry in carouri
+rochii-de-mireasa-si-seara-rochii-de-mireasa|800|8000|SHIRT|Rochie de mireasa printesa, marimea 36;Rochie de mireasa sirena cu dantela;Rochie de mireasa boho
+rochii-de-mireasa-si-seara-rochii-de-seara|200|2500|SHIRT|Rochie de seara lunga cu paiete;Rochie de ocazie din satin;Rochie de seara neagra, marimea M
+mobila-pentru-casa-canapele-si-fotolii|500|6000|CHAIR|Canapea extensibila 3 locuri;Fotoliu relaxare din piele;Coltar modular gri
+mobila-pentru-casa-paturi-si-saltele|400|5000|BOX|Pat dublu din lemn masiv 160x200;Saltea ortopedica 160x200;Pat tapitat cu lada
+mobila-pentru-casa-dulapuri-si-comode|300|4000|BOX|Dulap cu 3 usi si oglinda;Comoda cu 5 sertare;Sifonier din pal alb
+mobila-pentru-casa-mobila-de-bucatarie|1000|12000|BOX|Mobila de bucatarie 3 m;Corpuri bucatarie albe lucioase;Bucatarie completa cu electrocasnice
+mobila-pentru-casa-mese-si-scaune|200|4000|CHAIR|Masa extensibila din lemn cu 6 scaune;Set 4 scaune tapitate;Masa rotunda de bucatarie
+mobila-pentru-casa-biblioteci-si-rafturi|150|2500|BOOK|Biblioteca din lemn masiv;Raft modular IKEA Kallax;Etajera metalica pentru carti
+mobila-de-birou-birouri|200|3000|BOX|Birou reglabil electric;Birou din lemn masiv cu sertare;Birou de colt pentru calculator
+mobila-de-birou-scaune-de-birou|150|4000|CHAIR|Scaun ergonomic Herman Miller Aeron;Scaun de birou Steelcase;Scaun gaming DXRacer
+mobila-de-gradina-seturi-de-gradina|400|5000|CHAIR|Set mobilier gradina din ratan;Masa de gradina cu 6 scaune;Set lounge de terasa
+mobila-de-gradina-sezlonguri-si-hamace|100|1500|CHAIR|Sezlong din lemn de salcam;Hamac cu suport metalic;Balansoar de gradina
+iluminat-candelabre|200|4000|LAMP|Candelabru din cristal;Candelabru modern cu LED;Lustra vintage din alama
+iluminat-lampi-si-veioze|60|1200|LAMP|Lampa de birou Philips Hue;Veioza retro din alama;Lampa de podea cu arc
+iluminat-iluminat-led|40|800|LAMP|Banda LED RGB 10 m;Set spoturi LED incastrate;Proiector LED exterior 100W
+textile-si-decor-covoare|100|5000|BOX|Covor persan lucrat manual;Covor modern 200x300;Covor shaggy gri
+textile-si-decor-perdele-si-draperii|60|900|BOX|Set draperii blackout;Perdea voal 300 cm;Draperii din catifea
+textile-si-decor-lenjerii-si-paturi|60|800|BOX|Lenjerie de pat din bumbac satinat;Patura din lana;Set lenjerie 2 persoane
+textile-si-decor-oglinzi|80|2000|BOX|Oglinda rotunda cu rama aurie;Oglinda de perete 180 cm;Oglinda venetiana
+textile-si-decor-vaze-si-decoratiuni|40|1500|VASE|Vaza din cristal Bohemia;Vaza ceramica pictata manual;Set decoratiuni nordice
+televizoare-smart-tv|800|6000|MONITOR|Smart TV Samsung 55 inch 4K;Smart TV LG 50 inch;Smart TV Philips Ambilight 65 inch
+televizoare-oled|3000|15000|MONITOR|Televizor LG OLED C3 55 inch;Sony Bravia OLED 65 inch;Televizor OLED Philips 48 inch
+televizoare-qled|2000|10000|MONITOR|Samsung QLED Q80C 65 inch;Televizor TCL QLED 55 inch;Hisense ULED 65 inch
+audio-boxe|100|5000|SPEAKER|Boxa portabila JBL Charge 5;Boxe Bose SoundLink;Soundbar Sonos Beam
+audio-casti|100|2500|HEADPHONES|Casti Sony WH-1000XM5;Casti Bose QuietComfort 45;Casti Sennheiser HD 660S
+audio-sisteme-hi-fi|800|9000|SPEAKER|Sistem Hi-Fi Denon cu boxe;Linie audio Technics;Micro sistem Yamaha MusicCast
+audio-amplificatoare|500|8000|SPEAKER|Amplificator Marantz PM6007;Receiver Yamaha RX-V6A;Amplificator pe lampi
+audio-pick-up-uri|400|5000|VINYL|Pick-up Audio-Technica LP60;Pick-up Technics SL-1200;Pick-up Pro-Ject Debut
+audio-microfoane|100|2500|SPEAKER|Microfon Rode NT1-A;Microfon Shure SM58;Microfon USB Blue Yeti
+foto-si-video-aparate-foto|800|12000|CAMERA|Aparat foto Canon EOS R6;Aparat foto Sony Alpha 7 III;Aparat foto Fujifilm X-T4
+foto-si-video-obiective|300|8000|CAMERA|Obiectiv Canon RF 50mm f/1.8;Obiectiv Sony 24-70 f/2.8 GM;Obiectiv Sigma 18-35 Art
+foto-si-video-camere-video|500|6000|CAMERA|Camera video GoPro Hero 12;Camera video Sony FDR-AX43;Camera DJI Osmo Pocket 3
+foto-si-video-drone|800|9000|DRONE|Drona DJI Mini 4 Pro;Drona DJI Air 3;Drona DJI Avata 2
+foto-si-video-lumini-de-studio|100|2000|LAMP|Kit lumini de studio softbox;Lampa LED Godox SL60W;Inel luminos 18 inch
+proiectoare-toate|400|6000|CAMERA|Videoproiector Epson Full HD;Proiector BenQ 4K;Videoproiector portabil XGIMI
+console-si-jocuri-playstation|800|3000|GAMEPAD|Consola PlayStation 5 cu 2 controllere;PlayStation 4 Pro 1TB;PS5 Slim Digital
+console-si-jocuri-xbox|700|2800|GAMEPAD|Consola Xbox Series X;Xbox Series S 512GB;Xbox One X 1TB
+console-si-jocuri-nintendo|600|2000|GAMEPAD|Nintendo Switch OLED;Nintendo Switch Lite;Nintendo Switch cu 3 jocuri
+console-si-jocuri-jocuri-video|50|350|GAMEPAD|Joc EA FC 24 pentru PS5;Joc Zelda Tears of the Kingdom;Colectie jocuri Xbox
+console-si-jocuri-accesorii-gaming|100|1500|GAMEPAD|Controller DualSense Edge;Volan Logitech G29 cu pedale;Controller Xbox Elite 2
+produse-agricole-cereale|500|8000|PLANT|Grau 10 tone, recolta 2026;Porumb boabe uscat 5 tone;Orz pentru furaj 3 tone
+produse-agricole-fructe|50|1500|PLANT|Mere de Voinesti 200 kg;Prune pentru tuica 500 kg;Cirese 50 kg
+produse-agricole-legume|50|1500|PLANT|Cartofi 500 kg;Ceapa uscata 300 kg;Varza alba 1 tona
+produse-agricole-miere|40|900|PLANT|Miere de salcam 10 kg;Miere poliflora 20 kg;Miere de tei in borcane
+produse-agricole-vin|50|1200|BOX|Vin rosu de casa 50 l;Vin Feteasca Neagra 12 sticle;Vin alb de Cotnari 20 l
+seminte-puieti-si-ingrasaminte-seminte|40|1500|PLANT|Seminte de porumb hibrid 1 sac;Seminte de floarea soarelui;Seminte de legume set
+seminte-puieti-si-ingrasaminte-puieti|30|1500|PLANT|Puieti de mar altoiti 20 buc;Puieti de nuc;Butasi de vita de vie
+seminte-puieti-si-ingrasaminte-ingrasaminte|60|3000|PLANT|Ingrasamant NPK 50 kg;Azotat de amoniu 1 tona;Ingrasamant organic granulat
+animale-de-ferma-si-pasari-animale-de-ferma|500|9000|PLANT|Vaca de lapte Baltata romaneasca;Oi Tigaie 10 capete;Capre Saanen
+animale-de-ferma-si-pasari-pasari|20|800|PLANT|Gaini ouatoare 10 buc;Rate Leseasca;Curcani crescuti in curte
+utilaje-agricole-mici-motosape-si-motocoase|500|5000|BOX|Motosapa Honda 6.5 CP;Motocoasa Stihl FS 250;Motocultor cu plug
+utilaje-agricole-mici-sere|300|8000|PLANT|Sera de gradina din policarbonat 6x3 m;Solar de legume 30 mp;Sera mica pentru rasaduri
+utilaje-agricole-mici-sisteme-de-irigatii|100|3000|BOX|Sistem de irigatii prin picurare;Pompa de irigatii 1.5 kW;Aspersoare Gardena set
+utilaje-agricole-mici-mori-si-tocatoare|300|3000|BOX|Moara de cereale electrica;Tocator de crengi electric;Zdrobitor de fructe
+caini-toate|200|4000|TEDDY|Catei Labrador Retriever cu pedigree;Pui de Ciobanesc German;Catei Golden Retriever vaccinati
+pisici-toate|150|3000|TEDDY|Pisoi British Shorthair;Pisica Maine Coon;Pisoi Ragdoll cu acte
+pasari-rozatoare-pesti-pasari-de-companie|50|1500|TEDDY|Papagal Perus cu colivie;Pereche canari cantatori;Papagal Nimfa
+pasari-rozatoare-pesti-rozatoare|30|400|TEDDY|Hamsteri pitici cu cusca;Iepuras pitic Berbec;Porcusori de Guineea
+pasari-rozatoare-pesti-pesti-si-acvarii|80|3000|BOX|Acvariu 200 l complet echipat;Pesti Discus;Acvariu marin 120 l
+hrana-si-accesorii-hrana-pentru-animale|60|600|BOX|Hrana uscata Royal Canin 15 kg;Hrana pisici Purina Pro Plan;Conserve pentru caini 24 buc
+hrana-si-accesorii-accesorii-animale|40|800|BOX|Cusca de transport pentru caini;Ansamblu de joaca pentru pisici;Pat ortopedic pentru caini
+plante-plante-de-camera|30|600|PLANT|Monstera Deliciosa mare;Ficus Lyrata 120 cm;Orhidee Phalaenopsis
+plante-plante-de-gradina|20|900|PLANT|Tuia Smaragd 1.5 m set 10;Trandafiri cataratori;Lavanda in ghiveci set 20
+biciclete-si-trotinete-biciclete-mtb|900|9000|BIKE|Bicicleta MTB Cube Aim 29;Bicicleta MTB Trek Marlin 7;Bicicleta full suspension Scott Spark
+biciclete-si-trotinete-biciclete-de-oras|500|4000|BIKE|Bicicleta de oras Pegas Strada;Bicicleta cu cos Gazelle;Bicicleta trekking Merida
+biciclete-si-trotinete-biciclete-de-cursa|2000|15000|BIKE|Bicicleta de sosea Specialized Allez;Bicicleta cursiera Giant TCR;Bicicleta gravel Canyon Grizl
+biciclete-si-trotinete-biciclete-electrice|3000|15000|BIKE|Bicicleta electrica Cube Reaction Hybrid;Bicicleta electrica pliabila;E-bike de oras Bosch
+biciclete-si-trotinete-trotinete-electrice|800|4500|SCOOTER|Trotineta electrica Xiaomi Pro 2;Segway Ninebot Max G30;Trotineta electrica Kaabo
+fitness-aparate-fitness|500|8000|DUMBBELL|Banda de alergare Kettler;Bicicleta fitness Domyos;Aparat de vaslit Concept2
+fitness-gantere-si-greutati|80|2000|DUMBBELL|Set gantere reglabile Bowflex;Kettlebell 16 kg;Bara olimpica cu discuri 100 kg
+fitness-echipament-sport|50|600|SHIRT|Echipament de sala Nike Pro;Colanti de alergare Adidas;Tricou sport tehnic Under Armour
+turism-si-camping-corturi-si-saci-de-dormit|100|2000|TENT|Cort Quechua 4 persoane;Sac de dormit Deuter -10 grade;Cort de munte MSR
+turism-si-camping-rucsacuri-de-munte|150|1200|BAG|Rucsac de munte Deuter 50 l;Rucsac Osprey Atmos 65;Rucsac de tura Salomon 30 l
+turism-si-camping-pescuit|80|3000|BOX|Lanseta Shimano cu mulineta;Set pescuit la crap;Sonar Deeper Pro+
+turism-si-camping-echipament-outdoor|60|1500|TENT|Bete de trekking Black Diamond;Lanterna frontala Petzl;Arzator de camping Jetboil
+sporturi-de-iarna-schiuri|300|3500|SNOWBOARD|Schiuri Rossignol cu legaturi;Schiuri Atomic Redster;Clapari Salomon marimea 27
+sporturi-de-iarna-snowboard|300|3000|SNOWBOARD|Placa de snowboard Burton Custom;Snowboard cu legaturi Nidecker;Boots snowboard Burton
+sporturi-de-iarna-patine|80|900|SHOE|Patine hockey Bauer;Patine artistice marimea 38;Patine cu rotile reglabile
+sporturi-cu-mingea-si-racheta-fotbal|50|900|BALL|Minge de fotbal Adidas Champions League;Ghete de fotbal Nike Mercurial;Poarta de fotbal pentru curte
+sporturi-cu-mingea-si-racheta-baschet-si-volei|50|1500|BALL|Minge de baschet Spalding NBA;Panou de baschet reglabil;Minge de volei Mikasa
+sporturi-cu-mingea-si-racheta-tenis-si-padel|120|1500|RACKET|Racheta de tenis Wilson Pro Staff;Racheta de padel Head;Racheta Babolat Pure Drive
+tehnica-medicala-aparate-medicale|80|3000|BOX|Tensiometru Omron M7;Aparat aerosoli Microlife;Concentrator de oxigen
+tehnica-medicala-ortopedie|60|2000|BOX|Carje reglabile din aluminiu;Scaun cu rotile pliabil;Orteza genunchi
+cosmetica-machiaj|30|500|BOX|Paleta farduri Huda Beauty;Fond de ten Estee Lauder;Set pensule machiaj
+cosmetica-ingrijirea-tenului|40|800|BOX|Crema La Roche-Posay;Ser cu vitamina C;Set ingrijire Clinique
+cosmetica-ingrijirea-parului|30|500|BOX|Sampon Kerastase;Masca de par Olaplex;Set ingrijire L Oreal Professionnel
+parfumuri-parfumuri-femei|100|1200|VASE|Parfum Chanel Coco Mademoiselle 100 ml;Parfum Dior J adore;Parfum Lancome La Vie Est Belle
+parfumuri-parfumuri-barbati|100|1200|VASE|Parfum Dior Sauvage 100 ml;Parfum Bleu de Chanel;Parfum Hugo Boss Bottled
+parfumuri-parfumuri-de-nisa|300|2500|VASE|Parfum Creed Aventus;Parfum Tom Ford Oud Wood;Parfum Maison Francis Kurkdjian
+aparate-de-ingrijire-uscatoare-si-placi-de-par|100|2500|BOX|Uscator de par Dyson Supersonic;Placa de par GHD;Ondulator Babyliss
+aparate-de-ingrijire-epilatoare|100|1500|BOX|Epilator Braun Silk-epil 9;Epilator IPL Philips Lumea;Epilator Panasonic
+aparate-de-ingrijire-aparate-de-ras|80|1500|BOX|Aparat de ras Braun Series 9;Aparat de ras Philips OneBlade;Masina de tuns Wahl
+carti-beletristica|20|300|BOOK|Roman Ion de Liviu Rebreanu;Colectie Mircea Eliade 10 volume;Carte Maitreyi, editie cartonata
+carti-carti-pentru-copii|15|250|BOOK|Colectie Harry Potter 7 volume;Carte Povesti de Ion Creanga;Set carti Ursuletul Paddington
+carti-manuale-si-carti-tehnice|20|400|BOOK|Manual de programare Java;Tratat de medicina interna;Carte de arhitectura
+carti-carti-vechi-si-rare|100|5000|BOOK|Poezii de Mihai Eminescu, editie 1890;Carte veche de rugaciuni;Atlas geografic 1930
+arta-pictura|200|8000|PAINTING|Tablou in ulei peisaj de munte;Acuarela Delta Dunarii;Pictura abstracta pe panza
+arta-sculptura|200|6000|VASE|Sculptura din bronz;Statueta din marmura;Bust sculptat in lemn
+arta-grafica-si-fotografie|80|3000|PAINTING|Gravura veche Bucuresti;Fotografie de arta inramata;Litografie semnata
+antichitati-si-colectii-monede|50|5000|COIN|Moneda de argint Carol I 1906;Set monede romanesti vechi;Moneda comemorativa BNR
+antichitati-si-colectii-timbre|30|3000|BOOK|Clasor timbre romanesti;Timbre Regele Mihai;Colectie timbre vechi
+antichitati-si-colectii-antichitati|150|9000|VASE|Ceas de masa vechi din bronz;Samovar rusesc;Lada de zestre pictata
+antichitati-si-colectii-insigne-si-medalii|40|2000|COIN|Medalie militara Steaua Romaniei;Colectie insigne sportive;Ordinul Coroana Romaniei
+muzica-si-filme-viniluri|40|800|VINYL|Disc vinil Pink Floyd The Wall;Viniluri Phoenix Cantafabule;Colectie viniluri The Beatles
+muzica-si-filme-cd-uri-si-dvd-uri|20|300|VINYL|Colectie CD-uri muzica rock;DVD-uri filme romanesti;Box set Queen CD
+hobby-jocuri-de-societate|50|500|BOX|Joc Catan editia de baza;Joc Monopoly Romania;Joc Ticket to Ride Europe
+hobby-modelism|50|2000|CAR|Macheta tren electric Marklin;Avion RC cu telecomanda;Macheta auto 1:18
+hobby-astronomie|200|5000|TELESCOPE|Telescop Celestron NexStar;Telescop Bresser 130 mm;Binoclu astronomic Celestron
+turism-si-odihna-bilete-si-vouchere|100|3000|BOX|Voucher sejur la munte 2 nopti;Bilete concert Untold;Voucher spa pentru doua persoane
+turism-si-odihna-echipament-de-calatorie|100|1500|BAG|Troler Samsonite mare;Set 3 trolere;Geanta de voiaj din piele
+afaceri-la-cheie-toate|20000|400000|BOX|Cafenea functionala la cheie;Magazin online cu stoc;Spalatorie auto echipata
+echipamente-comerciale-case-de-marcat|300|2500|BOX|Casa de marcat Datecs;Sistem POS complet;Imprimanta fiscala Tremol
+echipamente-comerciale-vitrine-si-rafturi|300|5000|BOX|Vitrina frigorifica 2 m;Rafturi metalice de magazin;Vitrina de prezentare din sticla
+echipamente-comerciale-echipamente-horeca|500|15000|BOX|Espressor profesional La Marzocco;Cuptor pizza electric;Masina de gheata
+utilaje-industriale-utilaje-de-productie|3000|80000|BOX|Strung universal;Masina CNC de frezat;Presa hidraulica 50 tone
+utilaje-industriale-echipamente-de-depozit|1000|40000|BOX|Stivuitor electric Linde;Transpalet manual 2.5 tone;Rafturi de depozit paletizate
+chitare-chitare-acustice|300|5000|GUITAR|Chitara acustica Yamaha F310;Chitara clasica Alhambra;Chitara electro-acustica Taylor
+chitare-chitare-electrice|500|9000|GUITAR|Chitara electrica Fender Stratocaster;Gibson Les Paul Studio;Chitara Ibanez RG
+chitare-chitare-bas|500|6000|GUITAR|Chitara bas Fender Precision;Bas Ibanez SR300;Chitara bas Yamaha TRBX
+clape-piane-si-piane-digitale|1500|25000|PIANO|Pian digital Yamaha P-125;Pian vertical Petrof;Pian digital Roland FP-30X
+clape-sintetizatoare-si-orgi|500|8000|PIANO|Sintetizator Korg Minilogue;Orga Yamaha PSR-E473;Clape Roland Juno-DS
+tobe-si-percutie-tobe-acustice|800|8000|BOX|Set tobe acustice Pearl Export;Tobe Tama Imperialstar;Toba mica Ludwig
+tobe-si-percutie-tobe-electronice|1000|8000|BOX|Tobe electronice Roland TD-07;Set tobe Alesis Nitro;Tobe electronice Yamaha DTX
+instrumente-de-suflat-saxofoane|1500|9000|BOX|Saxofon alto Yamaha YAS-280;Saxofon tenor Jupiter;Saxofon sopran
+instrumente-de-suflat-trompete|500|5000|BOX|Trompeta Yamaha YTR-2330;Trompeta Bach Stradivarius;Trompeta pentru incepatori
+instrumente-de-suflat-flaute|200|4000|BOX|Flaut traversier Yamaha;Flaut Pearl Quantz;Fluier de lemn lucrat manual
+instrumente-cu-coarde-viori|300|9000|GUITAR|Vioara 4/4 cu arcus si cutie;Vioara Stentor pentru elevi;Vioara de maestru
+instrumente-cu-coarde-violoncele|1500|15000|GUITAR|Violoncel 4/4 cu husa;Violoncel Stentor Student;Violoncel de concert
+echipament-de-studio-si-scena-amplificatoare-de-chitara|300|6000|SPEAKER|Amplificator chitara Marshall DSL40;Combo Fender Blues Junior;Amplificator Boss Katana 50
+echipament-de-studio-si-scena-mixere-si-interfete|200|5000|SPEAKER|Interfata audio Focusrite Scarlett 2i2;Mixer Behringer X32;Mixer Yamaha MG10XU
+echipament-de-studio-si-scena-microfoane-de-studio|200|5000|SPEAKER|Microfon de studio Neumann TLM 102;Microfon Audio-Technica AT2020;Microfon AKG C214
+electrocasnice-mari-frigidere-si-congelatoare|800|6000|BOX|Combina frigorifica Samsung No Frost;Frigider Side by Side LG;Lada frigorifica Arctic 300 l
+electrocasnice-mari-masini-de-spalat-rufe|700|4000|BOX|Masina de spalat Bosch Serie 6 9 kg;Masina de spalat LG cu uscator;Masina de spalat Whirlpool 7 kg
+electrocasnice-mari-masini-de-spalat-vase|800|3500|BOX|Masina de spalat vase Bosch 60 cm;Masina de spalat vase Beko incorporabila;Masina de spalat vase Miele
+electrocasnice-mari-aragazuri-si-cuptoare|500|5000|BOX|Aragaz Gorenje 4 arzatoare;Cuptor incorporabil Electrolux;Aragaz mixt Zanussi
+electrocasnice-mari-plite-si-hote|300|4000|BOX|Plita cu inductie Bosch;Hota insula Teka;Plita pe gaz Whirlpool
+climatizare-aer-conditionat|1200|6000|BOX|Aer conditionat Daikin 12000 BTU;Aparat de aer conditionat Gree inverter;Aer conditionat portabil De Longhi
+climatizare-centrale-si-boilere|500|6000|BOX|Boiler electric Ariston 80 l;Centrala termica Motan;Boiler termoelectric 120 l
+climatizare-purificatoare-si-umidificatoare|200|3000|BOX|Purificator de aer Dyson;Umidificator Philips;Dezumidificator De Longhi
+electrocasnice-de-bucatarie-espressoare|300|5000|BOX|Espressor automat De Longhi Magnifica;Espressor Philips cu LatteGo;Espressor manual Sage Barista
+electrocasnice-de-bucatarie-cuptoare-cu-microunde|200|1500|BOX|Cuptor cu microunde Samsung 23 l;Microunde Whirlpool cu grill;Cuptor cu microunde incorporabil
+electrocasnice-de-bucatarie-blendere-si-roboti|150|4000|BOX|Robot de bucatarie KitchenAid Artisan;Blender Vitamix;Mixer planetar Bosch
+electrocasnice-de-bucatarie-multicookere-si-friteuze|150|1500|BOX|Friteuza cu aer cald Philips Airfryer XXL;Multicooker Instant Pot;Friteuza Ninja dual
+ingrijirea-casei-aspiratoare|200|3500|BOX|Aspirator robot Roborock S8;Aspirator vertical Dyson V15;Aspirator cu sac Bosch
+ingrijirea-casei-fiare-de-calcat|100|1500|BOX|Statie de calcat Philips PerfectCare;Fier de calcat Tefal;Statie de calcat Rowenta
+ingrijirea-casei-masini-de-cusut|300|3000|BOX|Masina de cusut Singer;Masina de cusut Brother;Masina de surfilat Juki
+craciun-brazi-si-decoratiuni|50|1500|PLANT|Brad artificial 210 cm cu lumini;Set globuri de Craciun din sticla;Instalatie luminoasa exterior
+craciun-costume-de-craciun|60|600|SHIRT|Costum de Mos Craciun complet;Costum de spiridus pentru copii;Pulover de Craciun
+nunti-si-botezuri-decoratiuni-nunta|50|3000|VASE|Aranjamente florale pentru nunta;Arcada de nunta decorata;Set lumanari de nunta
+nunti-si-botezuri-marturii-si-invitatii|30|800|BOX|Invitatii de nunta personalizate 100 buc;Marturii de botez;Cutiute pentru marturii
+petreceri-baloane-si-decor|30|600|BOX|Set baloane cu heliu;Decor de petrecere aniversara;Arcada din baloane
+petreceri-costume-de-carnaval|50|500|SHIRT|Costum de carnaval pirat;Costum de Halloween;Costum de printesa pentru copii
+cadouri-toate|30|1500|BOX|Cos cadou cu produse gourmet;Set cadou cu vinuri;Cutie cadou personalizata
+carucioare-si-scaune-auto-carucioare|300|5000|BOX|Carucior 3 in 1 Cybex;Carucior sport Joie;Carucior gemeni Bugaboo
+carucioare-si-scaune-auto-scaune-auto-copii|200|2500|BOX|Scaun auto Britax Romer Isofix;Scaun auto Maxi-Cosi 0-13 kg;Inaltator auto pentru copii
+haine-si-incaltaminte-copii-haine-copii|30|400|SHIRT|Set haine bebelusi 0-6 luni;Geaca de iarna pentru copii;Salopeta de schi copii
+haine-si-incaltaminte-copii-incaltaminte-copii|40|400|SHOE|Ghete de iarna copii marimea 28;Adidasi copii Nike;Sandale copii Geox
+mobilier-copii-patuturi|300|3000|BOX|Patut din lemn cu saltea;Patut transformabil;Patut co-sleeper
+mobilier-copii-scaune-de-masa|100|1500|CHAIR|Scaun de masa Stokke Tripp Trapp;Scaun de masa Chicco;Scaun de masa pliabil
+jucarii-lego-si-constructii|50|3000|BOX|Set LEGO Technic Porsche;LEGO Star Wars Millennium Falcon;Set constructii magnetice
+jucarii-papusi-si-plusuri|30|500|TEDDY|Papusa Barbie Dreamhouse;Ursulet de plus Steiff;Papusa interactiva Baby Born
+jucarii-jocuri-educative|30|400|BOX|Puzzle 1000 piese Ravensburger;Set experimente stiintifice;Joc educativ Montessori
+jucarii-alte-jucarii|30|800|TEDDY|Masinuta cu telecomanda;Trenulet din lemn;Casuta de joaca pentru gradina
+transport-copii-biciclete-copii|150|1500|BIKE|Bicicleta copii 20 inch;Bicicleta fara pedale;Bicicleta copii 16 inch cu roti ajutatoare
+transport-copii-trotinete-copii|80|600|SCOOTER|Trotineta Micro Maxi;Trotineta copii cu 3 roti;Trotineta electrica pentru copii
+transport-copii-masinute-electrice|400|3000|CAR|Masinuta electrica Mercedes pentru copii;ATV electric copii;Masinuta electrica cu 2 locuri
+alimentatie-si-igiena-alimentatie-bebelusi|30|500|BOX|Lapte praf Aptamil set 6 cutii;Sterilizator de biberoane Philips Avent;Pompa de san electrica
+alimentatie-si-igiena-igiena-bebelusi|30|600|BOX|Cadita de baie pentru bebelusi;Masa de infasat;Monitor video pentru bebelusi
+bucatarie-vase-si-tigai|80|2000|BOX|Set oale Tefal Ingenio;Tigaie din fonta Le Creuset;Set vase inox Zwilling
+bucatarie-tacamuri|60|1500|BOX|Set tacamuri 72 piese;Set cutite Wusthof;Tacamuri argintate
+bucatarie-ustensile-de-bucatarie|30|600|BOX|Set ustensile din silicon;Rasnita de cafea manuala;Cantar de bucatarie digital
+curatenie-produse-de-curatenie|30|300|BOX|Set detergenti Ariel;Solutie de curatat universala;Pachet produse de curatenie
+curatenie-ustensile-de-curatenie|40|800|BOX|Mop rotativ Vileda;Aspirator de geamuri Karcher;Masina de spalat cu presiune
+birotica-si-papetarie-papetarie|20|300|BOOK|Set instrumente de scris Parker;Agende din piele;Set papetarie scolara
+birotica-si-papetarie-echipamente-de-birou|80|3000|BOX|Distrugator de documente;Laminator A3;Calculator de birou Casio
+gradinarit-unelte-de-gradina|60|3000|PLANT|Masina de tuns iarba Bosch;Set unelte de gradina;Foarfeca de gradina Fiskars
+gradinarit-decor-de-gradina|50|2000|VASE|Fantana arteziana de gradina;Pitici de gradina set;Ghivece mari din ceramica
+diverse-obiecte-vintage|50|3000|VASE|Radio vechi pe lampi;Masina de scris Olivetti;Telefon cu disc din anii 70
+diverse-altele|20|1500|BOX|Lot de obiecte diverse;Cutie cu surprize de colectie;Set obiecte de decor

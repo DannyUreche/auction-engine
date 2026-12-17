@@ -32,6 +32,7 @@ const SOURCES = [
   ['GET /api/admin/users', 'Admin: tabelul de utilizatori'],
   ['GET /api/admin/db', 'Admin: acest panou'],
   ['POST /api/admin/demo-data/bulk', 'Admin: catalogul demo mare'],
+  ['POST /api/admin/demo-data/month', 'Admin: catalogul demo pe o luna'],
   ['POST /api/admin/demo-data', 'Admin: datele demo'],
   ['DELETE /api/admin/demo-data', 'Admin: stergerea datelor demo'],
   ['BackgroundJobs.auctions', 'Pornirea si inchiderea licitatiilor'],

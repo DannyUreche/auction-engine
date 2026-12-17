@@ -29,7 +29,7 @@ the winner and open the order; buyers and sellers hear about everything in the a
 | | |
 |---|---|
 | **192** REST endpoints, all documented in Swagger | **61** Flyway database migrations |
-| **249** backend tests, 208 of them on a real PostgreSQL | **119** frontend unit tests + **9** browser tests (Playwright) |
+| **250** backend tests, 209 of them on a real PostgreSQL | **119** frontend unit tests + **9** browser tests (Playwright) |
 | **0** chart, animation or 3D libraries: plain SVG, CSS and canvas | Security scan (OWASP ZAP), CodeQL and Lighthouse on every push |
 
 ## Screenshots
@@ -243,7 +243,7 @@ npm run dev                                   # UI on http://localhost:5173
 ```
 
 Sign up in the UI, then add your username to `app.admin-usernames` in `local.properties` to open the admin panel,
-where "Genereaza date demo" fills the site with demo items and "Catalog mare" adds 2000 more, 50 at a time.
+where "Genereaza date demo" fills the site with demo items and "Catalog pe o luna" adds 1000 more, 50 at a time: one in every subcategory and county, ending evenly over the next 30 days (~33 a day, 20:00-21:00 Romanian time; press it once a month).
 
 | Task | Command |
 |---|---|

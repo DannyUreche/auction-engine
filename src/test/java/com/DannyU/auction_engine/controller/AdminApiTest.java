@@ -324,7 +324,62 @@ class AdminApiTest {
         assertThat(left.intValue()).isZero();
     }
 
+    @Test
+    void theMonthlyCatalogSpreadsEndDaysSubcategoriesAndCountiesEvenly() throws Exception {
+        removeExistingDemoData();
+        // Start from an empty site (the test transaction rolls this back), so the balance can be checked exactly
+        entityManager.createNativeQuery("UPDATE items SET active = false WHERE active").executeUpdate();
+        mockMvc.perform(post("/api/admin/demo-data/month?count=101").header("Authorization", bearer(admin)))
+                .andExpect(status().isBadRequest());
+        for (int batch = 0; batch < 3; batch++) {
+            mockMvc.perform(post("/api/admin/demo-data/month?count=100").header("Authorization", bearer(admin)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items").value(100));
+        }
+        @SuppressWarnings("unchecked")
+        java.util.List<Object[]> rows = entityManager.createNativeQuery("""
+                        SELECT i.end_time, i.subcategory_id, i.county, i.category, i.created_at FROM items i
+                        JOIN users u ON u.id = i.seller_id WHERE i.active AND u.email LIKE '%@demo.licitatii.live'""")
+                .getResultList();
+        assertThat(rows).hasSize(300);
+
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        java.time.LocalDate today = java.time.ZonedDateTime.now(com.DannyU.auction_engine.service.DemoDataService.ROMANIA).toLocalDate();
+        java.util.Map<java.time.LocalDate, Integer> perDay = new java.util.HashMap<>();
+        java.util.Map<Object, Integer> perSub = new java.util.HashMap<>();
+        java.util.Map<Object, Integer> perCounty = new java.util.HashMap<>();
+        java.util.Set<Object> categories = new java.util.HashSet<>();
+        for (Object[] row : rows) {
+            java.time.LocalDateTime end = dateTime(row[0]);
+            java.time.ZonedDateTime local = end.atZone(zone).withZoneSameInstant(com.DannyU.auction_engine.service.DemoDataService.ROMANIA);
+            assertThat(local.getHour()).isEqualTo(20);
+            assertThat(local.toLocalDate()).isAfter(today).isBeforeOrEqualTo(today.plusDays(30));
+            assertThat(dateTime(row[4])).isBefore(java.time.LocalDateTime.now());
+            perDay.merge(local.toLocalDate(), 1, Integer::sum);
+            perSub.merge(row[1], 1, Integer::sum);
+            perCounty.merge(row[2], 1, Integer::sum);
+            categories.add(row[3]);
+        }
+        // 300 listings: 10 ending on each of the 30 days, every subcategory, all 20 categories, 7-8 per county
+        assertThat(perDay).hasSize(30);
+        assertThat(perDay.values()).containsOnly(10);
+        assertThat(perSub.keySet()).doesNotContainNull().hasSize(299);
+        assertThat(java.util.Collections.max(perSub.values())).isLessThanOrEqualTo(2);
+        assertThat(categories).hasSize(com.DannyU.auction_engine.entity.Category.values().length);
+        assertThat(perCounty).hasSize(com.DannyU.auction_engine.entity.Counties.ALL.size());
+        assertThat(java.util.Collections.max(perCounty.values()) - java.util.Collections.min(perCounty.values())).isLessThanOrEqualTo(1);
+        // Bids come after the listing was put up
+        Number early = (Number) entityManager.createNativeQuery("""
+                SELECT COUNT(*) FROM bids b JOIN items i ON i.id = b.item_id JOIN users u ON u.id = i.seller_id
+                WHERE i.active AND u.email LIKE '%@demo.licitatii.live' AND b.created_at < i.created_at""").getSingleResult();
+        assertThat(early.intValue()).isZero();
+    }
+
     // ---------- Metode ajutatoare ----------
+
+    private static java.time.LocalDateTime dateTime(Object value) {
+        return value instanceof java.sql.Timestamp stamp ? stamp.toLocalDateTime() : (java.time.LocalDateTime) value;
+    }
 
     // The local database may already contain demo data (e.g. generated for a presentation).
     // Remove it inside the test transaction; the rollback at the end brings it back.

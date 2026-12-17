@@ -5,6 +5,7 @@ import com.DannyU.auction_engine.entity.Bid;
 import com.DannyU.auction_engine.entity.Category;
 import com.DannyU.auction_engine.entity.Item;
 import com.DannyU.auction_engine.entity.ItemImage;
+import com.DannyU.auction_engine.entity.Subcategory;
 import com.DannyU.auction_engine.entity.User;
 import com.DannyU.auction_engine.repository.BidRepository;
 import com.DannyU.auction_engine.repository.ItemImageRepository;
@@ -44,6 +45,7 @@ public class DemoDataService {
     private final DemoActivityService demoActivityService;
     private final OrderService orderService;
     private final TaxonomyService taxonomyService;
+    private final com.DannyU.auction_engine.repository.SubcategoryRepository subcategoryRepository;
     private final AttributeService attributeService;
     private final jakarta.persistence.EntityManager entityManager;
 
@@ -272,18 +274,7 @@ public class DemoDataService {
         }
         Random random = new Random();
         LocalDateTime now = LocalDateTime.now();
-        List<User> sellers = new ArrayList<>();
-        for (String name : BULK_SELLERS) {
-            String username = PREFIX + name;
-            sellers.add(userRepository.findByUsername(username).orElseGet(() -> {
-                User user = new User();
-                user.setUsername(username);
-                user.setEmail(username + "@demo.licitatii.live");
-                user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
-                user.setCreatedAt(now.minusDays(20 + random.nextInt(300)));
-                return userRepository.save(user);
-            }));
-        }
+        List<User> sellers = bulkSellers(random, now);
         java.util.Map<String, String> pictures = new java.util.HashMap<>();
         List<Item> created = new ArrayList<>();
         List<DemoCatalog.Listing> listings = DemoBulkCatalog.generate(count, random.nextLong());
@@ -304,7 +295,7 @@ public class DemoDataService {
             item.setEndTime(now.plusMinutes(120 + random.nextInt(10 * 24 * 60)));
             if (photos) {
                 String key = demo.shape() + "-" + demo.color();
-                item.getImageFilenames().add(pictures.computeIfAbsent(key, k -> sharedPicture(demo)));
+                item.getImageFilenames().add(pictures.computeIfAbsent(key, k -> sharedPicture(demo.shape(), demo.color())));
             }
             itemRepository.save(item);
             created.add(item);
@@ -312,7 +303,7 @@ public class DemoDataService {
             boolean sold = random.nextInt(100) < 5;
             if (sold || random.nextInt(100) < 45) {
                 LocalDateTime until = sold ? now.minusHours(1 + random.nextInt(72)) : now;
-                bulkBids(item, sellers, seller, random, until, sold ? 3 + random.nextInt(5) : 1 + random.nextInt(6));
+                bulkBids(item, sellers, seller, random, until.minusHours(60), until, sold ? 3 + random.nextInt(5) : 1 + random.nextInt(6));
                 if (sold) {
                     item.setEndTime(until);
                     bidRepository.findTopByItemIdOrderByAmountDesc(item.getId()).ifPresent(top -> {
@@ -330,10 +321,187 @@ public class DemoDataService {
         return listings.size();
     }
 
+    // The 20 sellers of the large catalogs (created on first use, deleted with the other demo data)
+    private List<User> bulkSellers(Random random, LocalDateTime now) {
+        List<User> sellers = new ArrayList<>();
+        for (String name : BULK_SELLERS) {
+            String username = PREFIX + name;
+            sellers.add(userRepository.findByUsername(username).orElseGet(() -> {
+                User user = new User();
+                user.setUsername(username);
+                user.setEmail(username + "@demo.licitatii.live");
+                user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
+                user.setCreatedAt(now.minusDays(20 + random.nextInt(300)));
+                return userRepository.save(user);
+            }));
+        }
+        return sellers;
+    }
+
+    // The monthly catalog: the admin page asks for 1000 listings (20 requests of 50) and each one lands where the site has
+    // the fewest active listings - the subcategory (all 299, so every category and group gets some), the end day of the
+    // next MONTH_DAYS days (~33 a day for 1000) and the county. The counts are read once per request with three grouped
+    // queries, so every batch, and next month's catalog, keeps filling the gaps left by the others. Classic auctions only
+    // (a Dutch listing changes price every minute for a month) and they all end in the same evening hour, so the closing
+    // job wakes the database about one hour a day instead of all day.
+    public static final int MONTH_DAYS = 30;
+    public static final java.time.ZoneId ROMANIA = java.time.ZoneId.of("Europe/Bucharest");
+    private static final int END_HOUR = 20;
+    private static final int[] MONTH_COLORS = {0x6366f1, 0x0ea5e9, 0xf59e0b};
+    private static final String[] CONDITIONS = {"Nou", "Nou fara eticheta", "Foarte buna", "Foarte buna", "Buna", "Buna", "Satisfacatoare"};
+    private static final java.util.Set<Category> NO_CONDITION = java.util.EnumSet.of(Category.IMOBILIARE, Category.ANIMALE_PLANTE,
+            Category.AGRICULTURA, Category.BUSINESS);
+
+    @Transactional
+    public int generateMonth(int count) {
+        if (count < 1 || count > BULK_BATCH) {
+            throw new IllegalArgumentException("Alege intre 1 si " + BULK_BATCH + " de produse pe cerere.");
+        }
+        Random random = new Random();
+        LocalDateTime now = LocalDateTime.now();
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        List<User> sellers = bulkSellers(random, now);
+
+        java.util.Map<String, Subcategory> bySlug = new java.util.HashMap<>();
+        for (Subcategory sub : subcategoryRepository.findByActiveTrueOrderByLevelAscSortOrderAsc()) {
+            bySlug.put(sub.getSlug(), sub);
+        }
+        List<DemoMonthCatalog.Entry> entries = new ArrayList<>();
+        for (DemoMonthCatalog.Entry entry : DemoMonthCatalog.entries()) {
+            if (bySlug.containsKey(entry.slug())) {
+                entries.add(entry);
+            }
+        }
+        if (entries.isEmpty()) {
+            throw new IllegalArgumentException("Nu exista subcategorii active.");
+        }
+
+        // What is active now, by subcategory, end day (Romanian date) and county
+        java.util.Map<Integer, Integer> perSub = counts("""
+                SELECT subcategory_id, COUNT(*) FROM items WHERE active AND subcategory_id IS NOT NULL GROUP BY subcategory_id""");
+        java.time.LocalDate today = now.atZone(zone).withZoneSameInstant(ROMANIA).toLocalDate();
+        List<java.time.LocalDate> days = new ArrayList<>();
+        for (int d = 1; d <= MONTH_DAYS; d++) {
+            days.add(today.plusDays(d));
+        }
+        java.util.Map<java.time.LocalDate, Integer> perDay = new java.util.HashMap<>();
+        @SuppressWarnings("unchecked")
+        List<Object[]> dayRows = entityManager.createNativeQuery("""
+                        SELECT CAST(timezone('Europe/Bucharest', timezone(:zone, end_time)) AS date), COUNT(*) FROM items
+                        WHERE active AND end_time > :now GROUP BY 1""")
+                .setParameter("zone", zone.getId()).setParameter("now", now).getResultList();
+        for (Object[] row : dayRows) {
+            java.time.LocalDate day = row[0] instanceof java.sql.Date date ? date.toLocalDate() : (java.time.LocalDate) row[0];
+            perDay.put(day, ((Number) row[1]).intValue());
+        }
+        java.util.Map<String, Integer> perCounty = new java.util.HashMap<>();
+        @SuppressWarnings("unchecked")
+        List<Object[]> countyRows = entityManager.createNativeQuery(
+                "SELECT county, COUNT(*) FROM items WHERE active AND county IS NOT NULL GROUP BY county").getResultList();
+        for (Object[] row : countyRows) {
+            perCounty.put((String) row[0], ((Number) row[1]).intValue());
+        }
+
+        java.util.Map<String, String> pictures = new java.util.HashMap<>();
+        List<Item> created = new ArrayList<>();
+        List<LocalDateTime> posted = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            DemoMonthCatalog.Entry entry = fewest(entries, e -> perSub.getOrDefault(bySlug.get(e.slug()).getId(), 0), random);
+            Subcategory sub = bySlug.get(entry.slug());
+            perSub.merge(sub.getId(), 1, Integer::sum);
+            java.time.LocalDate day = fewest(days, d -> perDay.getOrDefault(d, 0), random);
+            perDay.merge(day, 1, Integer::sum);
+            String county = fewest(COUNTIES, c -> perCounty.getOrDefault(c, 0), random);
+            perCounty.merge(county, 1, Integer::sum);
+
+            String title = entry.titles().get(random.nextInt(entry.titles().size()));
+            int value = DemoMonthCatalog.roundPrice(entry.minPrice() + random.nextDouble() * (entry.maxPrice() - entry.minPrice()));
+            int start = Math.max(10, DemoMonthCatalog.roundPrice(value * (0.5 + random.nextDouble() * 0.3)));
+            Integer buyNow = random.nextInt(100) < 55 ? Math.max(start + 10, DemoMonthCatalog.roundPrice(value * (1.1 + random.nextDouble() * 0.3))) : null;
+
+            Item item = new Item();
+            item.setName(title);
+            item.setDescription(description(title, sub, county, random));
+            item.setCategory(sub.getCategory());
+            item.setSubcategoryId(sub.getId());
+            item.setStartPrice(BigDecimal.valueOf(start));
+            item.setCurrentPrice(BigDecimal.valueOf(start));
+            item.setBuyNowPrice(buyNow == null ? null : BigDecimal.valueOf(buyNow));
+            item.setSeller(sellers.get(random.nextInt(sellers.size())));
+            item.setCounty(county);
+            item.setDelivery(com.DannyU.auction_engine.entity.Delivery.values()[random.nextInt(3)]);
+            item.setEndTime(day.atTime(END_HOUR, random.nextInt(60), random.nextInt(60)).atZone(ROMANIA)
+                    .withZoneSameInstant(zone).toLocalDateTime());
+            int color = MONTH_COLORS[random.nextInt(MONTH_COLORS.length)];
+            item.getImageFilenames().add(pictures.computeIfAbsent(entry.shape() + "-" + color, k -> sharedPicture(entry.shape(), color)));
+            itemRepository.save(item);
+            created.add(item);
+
+            // Put up 1-72 hours ago; about 45% already have a few bids since then
+            LocalDateTime since = now.minusMinutes(60 + random.nextInt(71 * 60));
+            posted.add(since);
+            if (random.nextInt(100) < 45) {
+                bulkBids(item, sellers, item.getSeller(), random, since, now, 1 + random.nextInt(6));
+            }
+        }
+        entityManager.flush();
+        // created_at is filled by Hibernate on insert; move it back to when the listing was "put up"
+        for (int i = 0; i < created.size(); i++) {
+            entityManager.createNativeQuery("UPDATE items SET created_at = :t WHERE id = :id")
+                    .setParameter("t", posted.get(i)).setParameter("id", created.get(i).getId()).executeUpdate();
+        }
+        campaignService.enrollDemo(created, random);
+        attributeService.backfill();
+        return created.size();
+    }
+
+    // The option with the lowest count; ties are broken at random so equal gaps fill evenly
+    private static <T> T fewest(List<T> options, java.util.function.ToIntFunction<T> count, Random random) {
+        T best = null;
+        int bestCount = Integer.MAX_VALUE;
+        int ties = 0;
+        for (T option : options) {
+            int c = count.applyAsInt(option);
+            if (c < bestCount) {
+                best = option;
+                bestCount = c;
+                ties = 1;
+            } else if (c == bestCount && random.nextInt(++ties) == 0) {
+                best = option;
+            }
+        }
+        return best;
+    }
+
+    private java.util.Map<Integer, Integer> counts(String sql) {
+        java.util.Map<Integer, Integer> counts = new java.util.HashMap<>();
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = entityManager.createNativeQuery(sql).getResultList();
+        for (Object[] row : rows) {
+            counts.put(((Number) row[0]).intValue(), ((Number) row[1]).intValue());
+        }
+        return counts;
+    }
+
+    private static final String[] OPENINGS = {"Vand:", "Scot la licitatie:", "La vanzare:"};
+    private static final String[] CLOSINGS = {"Pozele si detaliile suplimentare le trimit la cerere.", "Raspund repede la intrebari.",
+            "Se poate vedea inainte de licitare.", "Factura si acte disponibile."};
+
+    private static String description(String title, Subcategory sub, String county, Random random) {
+        StringBuilder text = new StringBuilder(OPENINGS[random.nextInt(OPENINGS.length)]).append(' ')
+                .append(title).append(". ");
+        if (!NO_CONDITION.contains(sub.getCategory())) {
+            text.append("Stare: ").append(CONDITIONS[random.nextInt(CONDITIONS.length)]).append(". ");
+        }
+        text.append("Bucuresti".equals(county) ? "Se afla in Bucuresti. " : "Se afla in judetul " + county + ". ").append(CLOSINGS[random.nextInt(CLOSINGS.length)]);
+        return text.toString();
+    }
+
     // Like addBids, for listings that may have no "buy now" price (then the bids stay under twice the start price)
-    private void bulkBids(Item item, List<User> users, User seller, Random random, LocalDateTime until, int count) {
+    private void bulkBids(Item item, List<User> users, User seller, Random random, LocalDateTime from, LocalDateTime until, int count) {
         BigDecimal cap = item.getBuyNowPrice() != null ? item.getBuyNowPrice() : item.getStartPrice().multiply(BigDecimal.valueOf(2));
-        LocalDateTime time = until.minusHours(60);
+        long spread = Math.max(2, Duration.between(from, until).toMinutes() / Math.max(1, count));
+        LocalDateTime time = from;
         BigDecimal price = item.getStartPrice();
         User last = null;
         for (int b = 0; b < count; b++) {
@@ -342,7 +510,7 @@ public class DemoDataService {
                 bidder = users.get(random.nextInt(users.size()));
             } while (bidder.getId().equals(seller.getId()) || (last != null && bidder.getId().equals(last.getId())));
             price = price.add(BidRules.increment(price).multiply(BigDecimal.valueOf(1 + random.nextInt(3))));
-            time = time.plusMinutes(15 + random.nextInt(500));
+            time = time.plusMinutes(1 + random.nextLong(spread));
             if (price.compareTo(cap) >= 0 || time.isAfter(until)) {
                 break;
             }
@@ -459,13 +627,13 @@ public class DemoDataService {
     // One picture per shape and colour for the bulk catalog, under a fixed name so later batches reuse it
     // (deleted with the demo data once no listing uses it). Drawn with a seed from the name: browsers cache pictures by
     // name, so a picture recreated after a delete must look the same
-    private String sharedPicture(DemoCatalog.Listing demo) {
-        String filename = "demo-bulk-" + demo.shape().name().toLowerCase() + "-" + String.format("%06x", demo.color() & 0xffffff) + ".jpg";
+    private String sharedPicture(DemoImagePainter.Shape shape, int color) {
+        String filename = "demo-bulk-" + shape.name().toLowerCase() + "-" + String.format("%06x", color & 0xffffff) + ".jpg";
         if (!itemImageRepository.existsById(filename)) {
             ItemImage stored = new ItemImage();
             stored.setFilename(filename);
             stored.setContentType("image/jpeg");
-            stored.setData(DemoImagePainter.paint(demo.shape(), demo.color(), 0, new Random(filename.hashCode())));
+            stored.setData(DemoImagePainter.paint(shape, color, 0, new Random(filename.hashCode())));
             itemImageRepository.save(stored);
         }
         return filename;
