@@ -43,6 +43,8 @@ class CommunityApiTest {
     private UserRepository userRepository;
     @Autowired
     private ItemRepository itemRepository;
+    @Autowired
+    private com.DannyU.auction_engine.repository.PushSubscriptionRepository pushSubscriptionRepository;
 
     @Test
     void questionsAreAskedByBuyersAndAnsweredOnceBySeller() throws Exception {
@@ -127,6 +129,15 @@ class CommunityApiTest {
         }
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/push/subscribe")
                 .contentType(MediaType.APPLICATION_JSON).content(subscription)).andExpect(status().isUnauthorized());
+        // Every saved endpoint is a stored row and a request per notification: one account keeps only the newest ones
+        int max = com.DannyU.auction_engine.service.PushNotificationService.MAX_PER_USER;
+        for (int i = 0; i < max + 2; i++) {
+            post("/api/push/subscribe", user, "{\"endpoint\": \"https://fcm.googleapis.com/fcm/send/" + UUID.randomUUID()
+                    + "\", \"keys\": {\"p256dh\": \"cheie\", \"auth\": \"secret\"}}").andExpect(status().isNoContent());
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(max, pushSubscriptionRepository.findByUserId(user.getId()).size());
+        post("/api/push/subscribe", user, "{\"endpoint\": \"https://fcm.googleapis.com/fcm/send/x\", \"keys\": {\"p256dh\": \""
+                + "a".repeat(500) + "\", \"auth\": \"secret\"}}").andExpect(status().isBadRequest());
     }
 
     @Test

@@ -108,9 +108,12 @@ public class PushNotificationService {
         }
     }
 
+    public static final int MAX_PER_USER = 10;
+
     @Transactional
     public void subscribe(User user, String endpoint, String p256dh, String auth) {
-        if (endpoint == null || endpoint.length() > 1000 || !isPushServiceUrl(endpoint)) {
+        if (endpoint == null || endpoint.length() > 1000 || !isPushServiceUrl(endpoint)
+                || p256dh == null || p256dh.length() > 200 || auth == null || auth.length() > 100) {
             throw new IllegalArgumentException("Adresa de notificari a browserului nu este valida.");
         }
         PushSubscription subscription = subscriptionRepository.findByEndpoint(endpoint).orElseGet(PushSubscription::new);
@@ -119,6 +122,16 @@ public class PushNotificationService {
         subscription.setP256dh(p256dh);
         subscription.setAuth(auth);
         subscriptionRepository.save(subscription);
+        // A browser keeps one endpoint, so more than a handful per account are old devices or abuse (each one is a
+        // stored row and a request per notification): keep the newest
+        java.util.List<PushSubscription> own = subscriptionRepository.findByUserId(user.getId());
+        if (own.size() > MAX_PER_USER) {
+            own.stream()
+                    .filter(other -> !other.getId().equals(subscription.getId()))
+                    .sorted(java.util.Comparator.comparing(PushSubscription::getId))
+                    .limit(own.size() - MAX_PER_USER)
+                    .forEach(subscriptionRepository::delete);
+        }
     }
 
     // Only your own subscription (anyone could otherwise switch off someone else's notifications)
