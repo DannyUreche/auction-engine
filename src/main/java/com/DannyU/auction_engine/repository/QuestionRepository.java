@@ -8,4 +8,9 @@ import java.util.List;
 public interface QuestionRepository extends JpaRepository<Question, Integer> {
 
     List<Question> findByItemIdOrderByCreatedAtAscIdAsc(Integer itemId);
+
+    // Limits for one asker (each question notifies the seller, possibly by email too)
+    long countByItemIdAndAuthor_UsernameAndAnswerIsNull(Integer itemId, String username);
+
+    long countByAuthor_UsernameAndCreatedAtAfter(String username, java.time.LocalDateTime since);
 }

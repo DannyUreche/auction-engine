@@ -12,6 +12,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,8 @@ public class LiveRoomService {
 
     static final long PRESENCE_TTL_MS = 45_000;
     static final long COMMENT_INTERVAL_MS = 3_000;
+    // Comments are kept, so besides the pause between messages one account may write at most this many an hour
+    static final int COMMENTS_PER_HOUR = 120;
 
     private final ItemRepository itemRepository;
     private final UserRepository userRepository;
@@ -140,6 +143,9 @@ public class LiveRoomService {
         Long previous = lastComment.get(username);
         if (previous != null && now - previous < COMMENT_INTERVAL_MS) {
             throw new IllegalArgumentException("Mai asteapta putin intre mesaje.");
+        }
+        if (liveCommentRepository.countByAuthor_UsernameAndCreatedAtAfter(username, LocalDateTime.now().minusHours(1)) >= COMMENTS_PER_HOUR) {
+            throw new IllegalArgumentException("Ai scris multe mesaje in ultima ora. Incearca din nou mai tarziu.");
         }
         User author = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("Utilizatorul nu a fost gasit!"));

@@ -9,4 +9,6 @@ public interface LiveCommentRepository extends JpaRepository<LiveComment, Intege
 
     // The newest 50 (the frontend shows them oldest first)
     List<LiveComment> findTop50ByItemIdOrderByCreatedAtDesc(Integer itemId);
+
+    long countByAuthor_UsernameAndCreatedAtAfter(String username, java.time.LocalDateTime since);
 }

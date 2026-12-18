@@ -43,6 +43,9 @@ public class QuestionController {
         return questionRepository.findByItemIdOrderByCreatedAtAscIdAsc(id);
     }
 
+    static final int MAX_OPEN_PER_ITEM = 3;
+    static final int MAX_PER_HOUR = 20;
+
     @io.swagger.v3.oas.annotations.Operation(summary = "Pune o intrebare")
     @PostMapping
     @Transactional
@@ -50,6 +53,14 @@ public class QuestionController {
         Item item = findItem(id);
         if (item.getSeller().getUsername().equals(authentication.getName())) {
             throw new IllegalArgumentException("Nu poti pune intrebari la propriul obiect!");
+        }
+        // A free account could otherwise flood a seller with questions (each one is a notification, push and email)
+        if (questionRepository.countByItemIdAndAuthor_UsernameAndAnswerIsNull(id, authentication.getName()) >= MAX_OPEN_PER_ITEM) {
+            throw new IllegalArgumentException("Ai deja " + MAX_OPEN_PER_ITEM + " intrebari fara raspuns la acest obiect. Asteapta raspunsul vanzatorului.");
+        }
+        if (questionRepository.countByAuthor_UsernameAndCreatedAtAfter(authentication.getName(),
+                java.time.LocalDateTime.now().minusHours(1)) >= MAX_PER_HOUR) {
+            throw new IllegalArgumentException("Ai pus multe intrebari in ultima ora. Incearca din nou mai tarziu.");
         }
         User author = userRepository.findByUsername(authentication.getName())
                 .orElseThrow(() -> new IllegalArgumentException("Utilizatorul nu a fost gasit!"));
