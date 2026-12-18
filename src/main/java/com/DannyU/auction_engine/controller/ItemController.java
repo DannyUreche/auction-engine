@@ -56,6 +56,7 @@ public class ItemController {
     private final com.DannyU.auction_engine.service.CampaignService campaignService;
     private final com.DannyU.auction_engine.service.TaxonomyService taxonomyService;
     private final AttributeService attributeService;
+    private final com.DannyU.auction_engine.service.UploadLimiter uploadLimiter;
 
     // "Cumpara acum": utilizatorul logat plateste pretul fix si castiga imediat
     @io.swagger.v3.oas.annotations.Operation(summary = "Cumpara acum (sau la pretul curent, la licitatia olandeza)")
@@ -76,6 +77,7 @@ public class ItemController {
         if (item.getImageFilenames().size() >= Item.MAX_IMAGES) {
             throw new IllegalArgumentException("Un obiect poate avea maxim " + Item.MAX_IMAGES + " poze!");
         }
+        uploadLimiter.check(authentication.getName(), image.getSize());
         // The first photo is the main one: the AI moderation looks at the listing again with it
         if (item.getImageFilenames().isEmpty()) {
             item.setAiChecked(false);
