@@ -53,8 +53,13 @@ public class WalletService {
         return user.getBalance().subtract(reserved);
     }
 
+    // Locks the user's row first (callers already hold the item's lock, so the order is always item -> user, like
+    // closeAuction -> hold): two purchases or bids of the same user on different listings at the same moment are checked
+    // one after the other, and the second sees the money the first one took or reserved. Without the lock both passed
+    // and hold() took the wallet below zero.
+    @Transactional
     public void checkFunds(User user, Item item, BigDecimal amount) {
-        BigDecimal available = availableFor(user, item);
+        BigDecimal available = availableFor(lockForUpdate(user), item);
         if (available.compareTo(amount) < 0) {
             throw new IllegalArgumentException("Fonduri insuficiente! Ai disponibil " + available.max(BigDecimal.ZERO)
                     + " RON. Alimenteaza portofelul din Contul meu.");
