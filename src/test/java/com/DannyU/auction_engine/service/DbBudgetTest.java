@@ -205,6 +205,17 @@ class DbBudgetTest {
     }
 
     @Test
+    void theCountyCountsAreKeptLikeTheSearchAnswers() {
+        SearchCache cache = new SearchCache(120, 40);
+        AtomicInteger reads = new AtomicInteger();
+        assertThat(cache.value("counties", reads::incrementAndGet)).isEqualTo(1);
+        assertThat(cache.value("counties", reads::incrementAndGet)).isEqualTo(1); // a home visit with nothing changed
+        SearchCache.listingsChanged();
+        assertThat(cache.value("counties", reads::incrementAndGet)).isEqualTo(2);
+        assertThat(new SearchCache(0, 40).value("counties", () -> 7)).isEqualTo(7); // off in tests
+    }
+
+    @Test
     void anAnswerReadWhileAListingChangedIsNotKept() {
         SearchCache cache = new SearchCache(120, 40);
         AtomicInteger reads = new AtomicInteger();

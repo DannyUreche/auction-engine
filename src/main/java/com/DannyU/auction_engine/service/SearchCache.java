@@ -71,6 +71,31 @@ public class SearchCache {
         return page;
     }
 
+    private final Map<String, CachedValue> values = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private record CachedValue(Object value, long at) {
+    }
+
+    // Another answer about the active listings (the county counts of the home page map), kept and emptied exactly like
+    // the search answers. `load` should be the @Transactional call itself, so a hit takes no database connection
+    @SuppressWarnings("unchecked")
+    public <T> T value(String key, Supplier<T> load) {
+        if (ttlMillis == 0) {
+            return load.get();
+        }
+        long now = System.currentTimeMillis();
+        CachedValue hit = values.get(key);
+        if (hit != null && now - hit.at() < ttlMillis) {
+            return (T) hit.value();
+        }
+        long before = GENERATION.get();
+        T value = load.get();
+        if (GENERATION.get() == before) {
+            values.put(key, new CachedValue(value, now));
+        }
+        return value;
+    }
+
     // The same parameters in any order give the same key; empty ones are left out (?cat=&q= is the plain list)
     static String key(Map<String, String> params) {
         TreeMap<String, String> sorted = new TreeMap<>();
@@ -109,7 +134,10 @@ public class SearchCache {
     private static void forgetAll() {
         GENERATION.incrementAndGet();
         synchronized (INSTANCES) {
-            INSTANCES.forEach(cache -> cache.entries.clear());
+            INSTANCES.forEach(cache -> {
+                cache.entries.clear();
+                cache.values.clear();
+            });
         }
     }
 }

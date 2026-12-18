@@ -226,7 +226,9 @@ public class ItemController {
     @io.swagger.v3.oas.annotations.Operation(summary = "Numarul de licitatii active pe judete")
     @GetMapping("/counties")
     public List<ItemSearchService.CountyCount> counties() {
-        return itemSearchService.counties();
+        // Asked on every home page visit: from the search cache, so a visit whose lists are cached too doesn't wake
+        // the database just for the map
+        return searchCache.value("counties", itemSearchService::counties);
     }
 
     // Doar licitatiile inca deschise
