@@ -48,6 +48,7 @@ const NewLiveShow = lazy(() => import('./pages/NewLiveShow.jsx'))
 // Clickable demo of the planned buyer-seller chat and Vinted-style checkout (docs/IDEI.md), simulated in the browser
 const ChatPayDemo = lazy(() => import('./demo/ChatPayDemo.jsx'))
 const ItemPageDemo = lazy(() => import('./demo/ItemPageDemo.jsx'))
+const PhoneGridDemo = lazy(() => import('./demo/PhoneGridDemo.jsx'))
 const MyOffers = lazy(() => import('./pages/MyOffers.jsx'))
 
 // Paginile pentru vanzare si cont cer autentificare; licitatiile se pot vedea si fara cont
@@ -92,6 +93,7 @@ export default function App() {
           <Route path="/clasament" element={<Leaderboard />} />
           <Route path="/demo/chat-plata" element={<ChatPayDemo />} />
           <Route path="/demo/pagina-obiect" element={<ItemPageDemo />} />
+          <Route path="/demo/grila-telefon" element={<PhoneGridDemo />} />
           <Route path="/ofertele-mele" element={<RequireAuth><MyOffers /></RequireAuth>} />
           {/* market statistics: only for admins (owner, 2026-12-12) */}
           <Route path="/piata" element={<RequireAuth adminOnly><Market /></RequireAuth>} />
