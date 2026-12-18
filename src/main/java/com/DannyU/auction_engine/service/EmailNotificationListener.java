@@ -26,9 +26,47 @@ public class EmailNotificationListener {
         }
     }
 
+    // A bidding war makes an "outbid" notification per bid, and the free email plan has a daily quota shared with the
+    // confirmation, password and login-code emails: one outbid email per person and listing every 30 minutes and at
+    // most 10 an hour per person (the bell and the push notification still come every time)
+    static final long OUTBID_GAP_MILLIS = 30 * 60_000L;
+    static final int OUTBID_PER_HOUR = 10;
+    private static final long HOUR = 3_600_000L;
+    private final java.util.Map<String, Long> lastOutbid = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.Map<String, java.util.Deque<Long>> outbidSent = new java.util.concurrent.ConcurrentHashMap<>();
+
+    boolean allowOutbidEmail(String username, Integer itemId) {
+        long now = System.currentTimeMillis();
+        java.util.Deque<Long> mine = outbidSent.computeIfAbsent(username, key -> new java.util.ArrayDeque<>());
+        synchronized (mine) {
+            while (!mine.isEmpty() && now - mine.peekFirst() > HOUR) {
+                mine.pollFirst();
+            }
+            String key = username + ":" + itemId;
+            Long last = lastOutbid.get(key);
+            if ((last != null && now - last < OUTBID_GAP_MILLIS) || mine.size() >= OUTBID_PER_HOUR) {
+                return false;
+            }
+            lastOutbid.put(key, now);
+            mine.addLast(now);
+            return true;
+        }
+    }
+
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 600_000)
+    void forgetIdle() {
+        RateWindows.forgetIdle(outbidSent, HOUR);
+        long now = System.currentTimeMillis();
+        lastOutbid.values().removeIf(at -> now - at > OUTBID_GAP_MILLIS);
+    }
+
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onNotification(Notification notification) {
+        if (notification.getType() == Notification.Type.OUTBID
+                && !allowOutbidEmail(notification.getUser().getUsername(), notification.getItemId())) {
+            return;
+        }
         buildEmail(notification).ifPresent(email ->
                 emailService.send(notification.getUser().getEmail(), email.subject(), email.letter()));
     }

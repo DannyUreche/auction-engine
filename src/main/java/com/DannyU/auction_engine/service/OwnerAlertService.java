@@ -40,6 +40,11 @@ public class OwnerAlertService {
     private final UserRepository userRepository;
     private final EmailService emailService;
     private final ItemRepository itemRepository;
+    // Two accounts selling cheap items to each other could otherwise use up the daily email quota (shared with the
+    // confirmation, password and login-code emails): at most this many alerts an hour, the rest stay in the admin page
+    @org.springframework.beans.factory.annotation.Value("${app.owner-alerts.max-per-hour:40}")
+    private int maxPerHour = 40;
+    private final java.util.Deque<Long> sentTimes = new java.util.ArrayDeque<>();
 
     // Purchases between demo or load-test users are not real activity
     public static boolean isReal(User user) {
@@ -126,9 +131,26 @@ public class OwnerAlertService {
     }
 
     private void toAdmins(String subject, EmailLetter letter) {
+        if (!underHourlyCap()) {
+            return;
+        }
         for (String username : adminAccess.usernames()) {
             userRepository.findByUsername(username).filter(admin -> !admin.isBlocked()).ifPresent(admin ->
                     emailService.send(admin.getEmail(), subject + " - Licitatii.live", letter));
+        }
+    }
+
+    private boolean underHourlyCap() {
+        long now = System.currentTimeMillis();
+        synchronized (sentTimes) {
+            while (!sentTimes.isEmpty() && now - sentTimes.peekFirst() > 3_600_000L) {
+                sentTimes.pollFirst();
+            }
+            if (sentTimes.size() >= maxPerHour) {
+                return false;
+            }
+            sentTimes.addLast(now);
+            return true;
         }
     }
 }

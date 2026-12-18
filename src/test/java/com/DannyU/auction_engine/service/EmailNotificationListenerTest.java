@@ -30,6 +30,19 @@ class EmailNotificationListenerTest {
         assertThat(listener.buildEmail(notification(Notification.Type.UNSOLD))).isEmpty();
     }
 
+    @Test
+    void aBiddingWarDoesNotSendAnEmailForEveryBid() {
+        String user = "razboi_" + System.nanoTime();
+        assertThat(listener.allowOutbidEmail(user, 1)).isTrue();
+        // the same listing again within 30 minutes: only the bell and the push notification
+        assertThat(listener.allowOutbidEmail(user, 1)).isFalse();
+        for (int item = 2; item <= EmailNotificationListener.OUTBID_PER_HOUR; item++) {
+            assertThat(listener.allowOutbidEmail(user, item)).isTrue();
+        }
+        assertThat(listener.allowOutbidEmail(user, 999)).isFalse();
+        assertThat(listener.allowOutbidEmail(user + "_altul", 1)).isTrue();
+    }
+
     private Notification notification(Notification.Type type) {
         User user = new User();
         user.setUsername("ana");
