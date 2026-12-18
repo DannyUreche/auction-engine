@@ -186,7 +186,7 @@ public class ItemSearchService {
     @Transactional(readOnly = true)
     public Page search(Filters filters, int page, int size, List<String> countKeys) {
         int safeSize = Math.clamp(size, 1, MAX_PAGE_SIZE);
-        int safePage = Math.max(page, 0);
+        int safePage = Math.clamp(page, 0, 100_000); // page * size must not overflow into a negative offset
         LocalDateTime now = LocalDateTime.now();
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         Text text = text(filters);

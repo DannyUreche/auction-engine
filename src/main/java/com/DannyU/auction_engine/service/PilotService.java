@@ -29,6 +29,10 @@ public class PilotService {
     static final String START_SETTING = "pilot_start";
     static final Set<String> KINDS = Set.of("BUG", "IDEA", "PRAISE", "OTHER");
     static final int MAX_PER_MINUTE = 5;
+    // Site-wide ceiling: the per-key limit above is keyed by IP, which X-Forwarded-For lets a script invent for every
+    // request, so without it one script could fill the free database (1 GB) with messages
+    static final int MAX_PER_HOUR_TOTAL = 120;
+    private final Deque<Long> allRecent = new ArrayDeque<>();
     // Demo accounts and load-test bots are not pilot users (SQL on the alias u = users)
     static final String REAL_USER = "u.username NOT LIKE 'demo\\_%' AND u.username NOT LIKE 'load\\_%'";
 
@@ -180,6 +184,15 @@ public class PilotService {
                 throw new IllegalArgumentException("Ai trimis mai multe mesaje in ultimul minut. Incearca putin mai tarziu.");
             }
             times.addLast(now);
+        }
+        synchronized (allRecent) {
+            while (!allRecent.isEmpty() && now - allRecent.peekFirst() > 3_600_000) {
+                allRecent.pollFirst();
+            }
+            if (allRecent.size() >= MAX_PER_HOUR_TOTAL) {
+                throw new IllegalArgumentException("Primim foarte multe mesaje acum. Incearca din nou peste putin timp.");
+            }
+            allRecent.addLast(now);
         }
     }
 

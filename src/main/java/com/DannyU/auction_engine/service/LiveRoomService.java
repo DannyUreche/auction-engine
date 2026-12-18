@@ -44,6 +44,9 @@ public class LiveRoomService {
     private final Map<Integer, long[]> watcherCounts = new ConcurrentHashMap<>();
     static final long WATCHERS_TTL_MS = 60_000;
     static final int MAX_CACHED = 5000;
+    // Tabs counted per listing: the endpoint is public and every new random session id would otherwise take memory and
+    // write a view to the database (keeping the free database awake); past this a new tab is not counted
+    static final int MAX_TABS_PER_ITEM = 300;
 
     // Registers a heartbeat and returns how many tabs are watching. The first heartbeat of a tab counts as a
     // view (except the seller's own visits). Not one transaction: opening one takes a database connection, and an
@@ -56,6 +59,9 @@ public class LiveRoomService {
         long now = System.currentTimeMillis();
         Map<String, Long> tabs = viewers.computeIfAbsent(itemId, key -> new ConcurrentHashMap<>());
         tabs.values().removeIf(seen -> now - seen > PRESENCE_TTL_MS);
+        if (!tabs.containsKey(session) && tabs.size() >= MAX_TABS_PER_ITEM) {
+            return tabs.size();
+        }
         boolean newVisit = tabs.put(session, now) == null;
         if (newVisit && !seller.equals(username)) {
             jdbc.update("UPDATE items SET view_count = view_count + 1 WHERE id = ?", itemId);
