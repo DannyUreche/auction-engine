@@ -6,7 +6,6 @@ import com.DannyU.auction_engine.repository.ItemRepository;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -36,6 +35,7 @@ public class MarketStatsService {
 
     private final EntityManager entityManager;
     private final ItemRepository itemRepository;
+    private final org.springframework.transaction.PlatformTransactionManager transactionManager;
     private final Clock clock = Clock.systemUTC();
 
     private volatile Market cached;
@@ -65,14 +65,18 @@ public class MarketStatsService {
                          List<Contested> contested, Heatmap heatmap) {
     }
 
-    @Transactional(readOnly = true)
+    // Not @Transactional: that takes a database connection before the cache is even looked at (and a connection alone
+    // wakes the free database); only a miss reads, through a read-only template
     public Market market() {
         Market current = cached;
         if (current != null && System.currentTimeMillis() - cachedAt < CACHE_MILLIS) {
             return current;
         }
         LocalDateTime now = LocalDateTime.now(clock);
-        Market fresh = new Market(now, totals(now), categories(now), trend(now), contested(now), heatmap(now));
+        org.springframework.transaction.support.TransactionTemplate readOnly =
+                new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+        readOnly.setReadOnly(true);
+        Market fresh = readOnly.execute(status -> new Market(now, totals(now), categories(now), trend(now), contested(now), heatmap(now)));
         cached = fresh;
         cachedAt = System.currentTimeMillis();
         return fresh;
