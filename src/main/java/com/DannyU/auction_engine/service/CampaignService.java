@@ -41,6 +41,17 @@ public class CampaignService {
     private final WatchedItemRepository watchedItemRepository;
     private final NotificationService notificationService;
     private final ApplicationEventPublisher eventPublisher;
+    private final org.springframework.transaction.PlatformTransactionManager transactionManager;
+
+    // Reads for the lists every visit asks for (campaigns, deals): a @Transactional method takes a database connection
+    // before its first line, and a connection alone wakes the free database, so the cached answers are returned
+    // outside a transaction and only a miss reads through this template
+    private org.springframework.transaction.support.TransactionTemplate readOnly() {
+        org.springframework.transaction.support.TransactionTemplate template =
+                new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+        template.setReadOnly(true);
+        return template;
+    }
 
     private LocalDate calendarCheckedOn;
 
@@ -104,6 +115,7 @@ public class CampaignService {
                         .setParameter("max", e.maxDiscount()).executeUpdate();
             }
         }
+        campaignRows = null;
     }
 
     @Transactional
@@ -369,6 +381,7 @@ public class CampaignService {
                 .setParameter("slug", slug).setParameter("name", name.trim()).setParameter("theme", cleanTheme)
                 .setParameter("description", description == null || description.isBlank() ? name.trim() : description.trim())
                 .setParameter("starts", startsAt).setParameter("ends", endsAt).setParameter("max", max).executeUpdate();
+        dealsChanged();
         return bySlug(slug).campaign();
     }
 
@@ -391,14 +404,24 @@ public class CampaignService {
                    (SELECT COUNT(*) FROM campaign_items ci JOIN items i ON i.id = ci.item_id WHERE ci.campaign_id = c.id AND (ci.applied OR (i.active AND NOT c.started)))
             FROM campaigns c""";
 
-    // Running, upcoming (next 12 months) and ended in the last 30 days, in date order
-    @Transactional(readOnly = true)
+    // Running, upcoming (next 12 months) and ended in the last 30 days, in date order. Asked on every visit (banner,
+    // discount calendar), so the rows are kept for a minute and emptied when discounts or campaigns change; the
+    // status (running, time left) is worked out again from the current time on every call
+    private volatile List<Object[]> campaignRows;
+    private volatile long campaignRowsAt;
+
     @SuppressWarnings("unchecked")
     public List<Campaign> campaigns() {
         LocalDateTime now = now();
-        return ((List<Object[]>) entityManager.createNativeQuery(CAMPAIGN_COLUMNS + " WHERE c.ends_at > :from AND c.starts_at < :to ORDER BY c.starts_at")
-                .setParameter("from", now.minusDays(30)).setParameter("to", now.plusMonths(12)).getResultList())
-                .stream().map(r -> toCampaign(r, now)).toList();
+        List<Object[]> rows = campaignRows;
+        if (rows == null || System.currentTimeMillis() - campaignRowsAt > 60_000) {
+            rows = readOnly().execute(status -> List.copyOf((List<Object[]>) entityManager.createNativeQuery(
+                            CAMPAIGN_COLUMNS + " WHERE c.ends_at > :from AND c.starts_at < :to ORDER BY c.starts_at")
+                    .setParameter("from", now.minusDays(30)).setParameter("to", now.plusMonths(12)).getResultList()));
+            campaignRows = rows;
+            campaignRowsAt = System.currentTimeMillis();
+        }
+        return rows.stream().map(r -> toCampaign(r, now)).toList();
     }
 
     @Transactional(readOnly = true)
@@ -431,13 +454,19 @@ public class CampaignService {
     private volatile List<Deal> dealsCache;
     private volatile long dealsAt;
 
-    @Transactional(readOnly = true)
-    @SuppressWarnings("unchecked")
     public List<Deal> deals() {
         List<Deal> cached = dealsCache;
         if (cached != null && System.currentTimeMillis() - dealsAt < 5 * 60_000) {
             return cached;
         }
+        List<Deal> list = readOnly().execute(status -> loadDeals());
+        dealsCache = list;
+        dealsAt = System.currentTimeMillis();
+        return list;
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Deal> loadDeals() {
         List<Deal> deals = new ArrayList<>();
         for (Object[] r : (List<Object[]>) entityManager.createNativeQuery("""
                         SELECT c.name, c.slug, c.theme, c.ends_at,
@@ -456,10 +485,7 @@ public class CampaignService {
             }
         }
         deals.sort(java.util.Comparator.comparing(Deal::itemId));
-        List<Deal> list = List.copyOf(deals);
-        dealsCache = list;
-        dealsAt = System.currentTimeMillis();
-        return list;
+        return List.copyOf(deals);
     }
 
     private static Object[] asArray(Object value) {
@@ -474,12 +500,14 @@ public class CampaignService {
     // between the two can't keep the old list)
     private void dealsChanged() {
         dealsCache = null;
+        campaignRows = null;
         if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
             org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
                     new org.springframework.transaction.support.TransactionSynchronization() {
                         @Override
                         public void afterCompletion(int status) {
                             dealsCache = null;
+                            campaignRows = null;
                         }
                     });
         }
