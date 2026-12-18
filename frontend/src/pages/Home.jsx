@@ -512,7 +512,7 @@ export default function Home() {
         <Alert>{error}</Alert>
         <SearchHint result={result} onPick={(q) => setFilter('q', q)} />
         {items === null && !error && (
-          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-x-2.5 gap-y-4 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {/* on a phone the list starts screens below the top: two placeholders are enough there */}
             {Array.from({ length: phone ? 2 : 10 }, (_, i) => (
               <CardSkeleton key={i} />
@@ -530,7 +530,7 @@ export default function Home() {
           </EmptyState>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className="grid grid-cols-2 gap-x-2.5 gap-y-4 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {visible.map((item, index) => (
             <ItemCard key={item.id} item={item} index={index % PAGE_SIZE} />
           ))}

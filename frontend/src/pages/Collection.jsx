@@ -128,7 +128,7 @@ export default function Collection() {
             {list.mine ? 'Deschide un obiect si apasa „Salveaza” ca sa-l adaugi aici.' : 'Proprietarul nu a adaugat inca obiecte.'}
           </EmptyState>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-x-2.5 gap-y-4 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {list.items.map((item, index) => (
               <div key={item.id} className="group/remove relative">
                 <ItemCard item={item} index={index} />

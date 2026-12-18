@@ -106,7 +106,7 @@ export default function Profile() {
         {profile.activeItems.length === 0 ? (
           <EmptyState title="Nicio licitatie activa">Revino mai tarziu pentru obiecte noi.</EmptyState>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-x-2.5 gap-y-4 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {profile.activeItems.map((item) => (
               <ItemCard key={item.id} item={item} />
             ))}
@@ -139,7 +139,7 @@ export default function Profile() {
       {profile.soldItems.length > 0 && (
         <>
           <h2 className="mt-10 text-lg font-semibold text-slate-900">Vandute</h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="mt-4 grid grid-cols-2 gap-x-2.5 gap-y-4 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {profile.soldItems.map((item) => (
               <ItemCard key={item.id} item={item} extra={<Badge tone="green">Vandut lui {item.winner.username}</Badge>} />
             ))}

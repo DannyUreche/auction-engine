@@ -241,7 +241,7 @@ export default function Search() {
               ))}
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-2.5 gap-y-4 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
               {items.map((item, index) => (
                 <ItemCard key={item.id} item={item} index={index} priceNote={priceNote(item)} />
               ))}
