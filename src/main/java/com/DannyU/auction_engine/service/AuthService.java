@@ -22,6 +22,13 @@ public class AuthService {
     private final TwoFactorService twoFactorService;
     private final LoginGuard loginGuard;
 
+    // Site-wide ceiling on new accounts per hour: the per-IP limit trusts X-Forwarded-For, which a script can invent, and
+    // every registration costs a BCrypt hash and, with mail configured, a confirmation email (Brevo's free plan sends
+    // ~300 a day and bounces from made-up addresses hurt the sender). Scales with the auth rate limit, so the load test
+    // that raises that limit can still register its bots.
+    @org.springframework.beans.factory.annotation.Value("${app.rate-limit.auth-per-minute:10}")
+    private int authPerMinute;
+
     // Compared against when the username doesn't exist, so a wrong username takes as long as a wrong password
     // (otherwise the response time tells which usernames exist)
     private static final String DUMMY_HASH = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().encode("timing-equalizer");
@@ -45,6 +52,9 @@ public class AuthService {
         }
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new IllegalArgumentException("Acest email este deja inregistrat!");
+        }
+        if (userRepository.countByCreatedAtAfterAndEmailNotLike(java.time.LocalDateTime.now().minusHours(1), "%@demo.licitatii.live") >= (long) authPerMinute * 6) {
+            throw new LoginGuard.TooManyAttemptsException("Sunt foarte multe conturi noi in ultima ora. Incearca din nou putin mai tarziu.");
         }
 
         User user = new User();

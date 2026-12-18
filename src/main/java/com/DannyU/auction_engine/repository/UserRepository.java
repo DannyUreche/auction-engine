@@ -29,4 +29,7 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     boolean existsByUsername(String username);
 
     boolean existsByEmail(String email);
+
+    // New accounts in a time window (site-wide registration ceiling in AuthService)
+    long countByCreatedAtAfterAndEmailNotLike(java.time.LocalDateTime since, String emailPattern);
 }
