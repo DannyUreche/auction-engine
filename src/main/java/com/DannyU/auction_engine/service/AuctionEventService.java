@@ -19,7 +19,17 @@ public class AuctionEventService {
 
     private final List<SseEmitter> emitters = new CopyOnWriteArrayList<>();
 
+    // The stream is public and every open tab holds a connection and receives every event: past this many, new tabs are
+    // told to come back in a minute (the reconnect delay) instead of growing memory and the fan-out without limit
+    static final int MAX_CLIENTS = 1000;
+
     public SseEmitter subscribe() {
+        if (emitters.size() >= MAX_CLIENTS) {
+            SseEmitter busy = new SseEmitter(1_000L);
+            send(busy, SseEmitter.event().reconnectTime(60_000).comment("busy"));
+            busy.complete();
+            return busy;
+        }
         SseEmitter emitter = new SseEmitter(TIMEOUT_MS);
         emitter.onCompletion(() -> emitters.remove(emitter));
         emitter.onTimeout(() -> emitters.remove(emitter));
