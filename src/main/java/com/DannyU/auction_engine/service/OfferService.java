@@ -35,6 +35,8 @@ public class OfferService {
 
     public enum Action { ACCEPT, REJECT, COUNTER, WITHDRAW }
 
+    static final int MAX_PER_BUYER_AND_ITEM = 10;
+
     // The seller sees every offer on the item, a buyer only their own
     @Transactional(readOnly = true)
     public List<Offer> offersFor(Integer itemId, String username) {
@@ -55,9 +57,13 @@ public class OfferService {
         if (item.getBuyNowPrice() != null && amount.compareTo(item.getBuyNowPrice()) >= 0) {
             throw new IllegalArgumentException("Pentru acest pret foloseste direct \"Cumpara acum\"!");
         }
-        boolean hasOpen = offerRepository.findByItem_IdAndBuyer_UsernameOrderByCreatedAtDesc(itemId, username).stream().anyMatch(Offer::isOpen);
-        if (hasOpen) {
+        List<Offer> mine = offerRepository.findByItem_IdAndBuyer_UsernameOrderByCreatedAtDesc(itemId, username);
+        if (mine.stream().anyMatch(Offer::isOpen)) {
             throw new IllegalArgumentException("Ai deja o oferta in asteptare pentru acest obiect.");
+        }
+        // offer, withdraw, offer again... each one is a stored row and a notification for the seller
+        if (mine.size() >= MAX_PER_BUYER_AND_ITEM) {
+            throw new IllegalArgumentException("Ai facut deja " + MAX_PER_BUYER_AND_ITEM + " oferte pentru acest obiect.");
         }
         walletService.checkFunds(buyer, item, amount);
 

@@ -23,6 +23,9 @@ public class ChatService {
     private final NotificationService notificationService;
     private final ApplicationEventPublisher eventPublisher;
     private final java.util.Map<String, Long> lastTyping = new java.util.concurrent.ConcurrentHashMap<>();
+    // Every message is a stored row plus a notification (and a push) for the other participant
+    static final int MESSAGES_PER_HOUR = 120;
+    private final java.util.Map<String, java.util.Deque<Long>> sent = new java.util.concurrent.ConcurrentHashMap<>();
 
     public List<Message> messages(Integer itemId, String username) {
         checkParticipant(itemId, username);
@@ -32,6 +35,7 @@ public class ChatService {
     @Transactional
     public Message send(Integer itemId, String username, String text) {
         Item item = checkParticipant(itemId, username);
+        checkRate(username);
         boolean fromSeller = item.getSeller().getUsername().equals(username);
         User sender = fromSeller ? item.getSeller() : item.getWinner();
         User recipient = fromSeller ? item.getWinner() : item.getSeller();
@@ -48,6 +52,27 @@ public class ChatService {
         notificationService.notify(recipient, Notification.Type.MESSAGE, item,
                 "Mesaj nou de la " + sender.getUsername() + " despre \"" + item.getName() + "\": " + preview);
         return saved;
+    }
+
+    private void checkRate(String username) {
+        long now = System.currentTimeMillis();
+        java.util.Deque<Long> mine = sent.computeIfAbsent(username, key -> new java.util.ArrayDeque<>());
+        synchronized (mine) {
+            while (!mine.isEmpty() && now - mine.peekFirst() > 3_600_000L) {
+                mine.pollFirst();
+            }
+            if (mine.size() >= MESSAGES_PER_HOUR) {
+                throw new LoginGuard.TooManyAttemptsException("Ai trimis multe mesaje in ultima ora. Incearca din nou mai tarziu.");
+            }
+            mine.addLast(now);
+        }
+    }
+
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 600_000)
+    void forgetIdle() {
+        RateWindows.forgetIdle(sent, 3_600_000L);
+        long now = System.currentTimeMillis();
+        lastTyping.values().removeIf(at -> now - at > 60_000);
     }
 
     // Marks the other participant's messages as read and tells them (only when something changed)
