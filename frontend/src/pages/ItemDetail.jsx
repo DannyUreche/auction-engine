@@ -332,7 +332,7 @@ export default function ItemDetail() {
         </Fold>
         <Fold title="Oferte si evolutia pretului" hint={`${bids.length}`}>
           <BidList item={item} bids={bids} user={user}>
-            <BidChainBadge itemId={item.id} bids={bids} />
+            <BidChainBadge itemId={item.id} bids={bids} userId={user?.id} />
           </BidList>
         </Fold>
         <Fold title="Intrebari publice">

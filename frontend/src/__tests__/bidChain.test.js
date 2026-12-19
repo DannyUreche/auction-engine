@@ -57,8 +57,15 @@ describe('bidChain', () => {
     const bids = await chainOf([105, 110])
     saveReceipt(bids[0])
     saveReceipt(bids[1])
-    expect(checkReceipts(7, bids)).toMatchObject({ total: 2, confirmed: 2 })
-    expect(checkReceipts(7, [bids[0]])).toMatchObject({ total: 2, confirmed: 1 })
-    expect(checkReceipts(8, bids)).toMatchObject({ total: 0, confirmed: 0 })
+    expect(checkReceipts(7, bids, 3)).toMatchObject({ total: 2, confirmed: 2 })
+    expect(checkReceipts(7, [bids[0]], 3)).toMatchObject({ total: 2, confirmed: 1 })
+    expect(checkReceipts(8, bids, 3)).toMatchObject({ total: 0, confirmed: 0 })
+    // a shared browser: someone else signed in, or a visitor, sees none of them
+    expect(checkReceipts(7, bids, 99)).toMatchObject({ total: 0, confirmed: 0 })
+    expect(checkReceipts(7, bids, null)).toMatchObject({ total: 0, confirmed: 0 })
+    // receipts saved before they carried the bidder are matched through the chain
+    store.set('bidReceipts', JSON.stringify([{ id: bids[0].id, itemId: 7, hash: bids[0].hash }]))
+    expect(checkReceipts(7, bids, 3)).toMatchObject({ total: 1, confirmed: 1 })
+    expect(checkReceipts(7, bids, 99)).toMatchObject({ total: 0 })
   })
 })

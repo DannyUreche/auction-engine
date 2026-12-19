@@ -53,15 +53,18 @@ export function saveReceipt(bid) {
   if (!bid?.id || !bid.hash) return
   const itemId = bid.item?.id ?? bid.itemId
   const receipts = readReceipts().filter((r) => r.id !== bid.id)
-  receipts.push({ id: bid.id, itemId, hash: bid.hash })
+  receipts.push({ id: bid.id, itemId, hash: bid.hash, bidder: bid.bidder?.id ?? null })
   localStorage.setItem(RECEIPTS_KEY, JSON.stringify(receipts.slice(-MAX_RECEIPTS)))
 }
 
-// My receipts for this item: how many are still in the chain unchanged
-export function checkReceipts(itemId, bids) {
-  const byId = new Map(bids.map((bid) => [bid.id, bid.hash]))
-  const mine = readReceipts().filter((r) => r.itemId === itemId)
-  const missing = mine.filter((r) => byId.get(r.id) !== r.hash)
-  const confirmedIds = mine.filter((r) => byId.get(r.id) === r.hash).map((r) => r.id)
+// My receipts for this item: how many are still in the chain unchanged. A browser can be shared, so only the
+// receipts of the account signed in now count (none for visitors): the next person must not see whose bids were
+// placed here. Receipts saved before they carried the bidder are matched through the chain.
+export function checkReceipts(itemId, bids, userId) {
+  const byId = new Map(bids.map((bid) => [bid.id, bid]))
+  const owner = (receipt) => receipt.bidder ?? byId.get(receipt.id)?.bidder?.id
+  const mine = userId == null ? [] : readReceipts().filter((r) => r.itemId === itemId && owner(r) === userId)
+  const missing = mine.filter((r) => byId.get(r.id)?.hash !== r.hash)
+  const confirmedIds = mine.filter((r) => byId.get(r.id)?.hash === r.hash).map((r) => r.id)
   return { total: mine.length, confirmed: confirmedIds.length, confirmedIds, missing }
 }

@@ -4,7 +4,7 @@ import { Icon } from './icons.jsx'
 
 // "Istoric verificat": the browser recomputes the SHA-256 chain of the bids (bidChain.js) and draws its last
 // links. My own bids (receipts kept in this browser) are ringed. Hidden without bids or without WebCrypto.
-export default function BidChainBadge({ itemId, bids }) {
+export default function BidChainBadge({ itemId, bids, userId }) {
   const [result, setResult] = useState(null)
   const [open, setOpen] = useState(false)
 
@@ -15,12 +15,12 @@ export default function BidChainBadge({ itemId, bids }) {
     }
     let current = true
     verifyChain(bids)
-      .then((verification) => current && setResult({ ...verification, receipts: checkReceipts(itemId, bids) }))
+      .then((verification) => current && setResult({ ...verification, receipts: checkReceipts(itemId, bids, userId) }))
       .catch(() => current && setResult(null))
     return () => {
       current = false
     }
-  }, [itemId, bids])
+  }, [itemId, bids, userId])
 
   if (!result) return null
 
