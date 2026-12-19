@@ -29,8 +29,7 @@ public class ErrorReportController {
     @PostMapping("/api/client-errors")
     public ResponseEntity<Void> report(@RequestBody ClientError error, Authentication authentication, HttpServletRequest request) {
         String username = authentication == null || authentication instanceof AnonymousAuthenticationToken ? null : authentication.getName();
-        String forwarded = request.getHeader("X-Forwarded-For");
-        String ip = forwarded != null && !forwarded.isBlank() ? forwarded.split(",")[0].trim() : request.getRemoteAddr();
+        String ip = com.DannyU.auction_engine.config.ClientIp.of(request);
         errorMonitorService.recordClientError(error.message(), error.stack(), error.url(), username, request.getHeader("User-Agent"), ip);
         return ResponseEntity.noContent().build();
     }

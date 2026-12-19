@@ -70,10 +70,8 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         response.getWriter().write("{\"eroare\":\"Prea multe incercari! Mai incearca peste " + retryAfterSeconds + " secunde.\"}");
     }
 
-    // Pe Render cererile trec printr-un proxy: adresa reala a clientului e prima din X-Forwarded-For
     private String clientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        return forwarded != null && !forwarded.isBlank() ? forwarded.split(",")[0].trim() : request.getRemoteAddr();
+        return ClientIp.of(request);
     }
 
     // Curatenie: IP-urile fara cereri recente nu mai ocupa memorie

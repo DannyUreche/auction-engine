@@ -39,8 +39,7 @@ public class PilotController {
     @PostMapping("/api/feedback")
     public ResponseEntity<Void> feedback(@RequestBody FeedbackRequest body, Authentication authentication, HttpServletRequest request) {
         String username = authentication == null || authentication instanceof AnonymousAuthenticationToken ? null : authentication.getName();
-        String forwarded = request.getHeader("X-Forwarded-For");
-        String ip = forwarded != null && !forwarded.isBlank() ? forwarded.split(",")[0].trim() : request.getRemoteAddr();
+        String ip = com.DannyU.auction_engine.config.ClientIp.of(request);
         pilotService.submit(username, ip, body.kind(), body.rating(), body.message(), body.path(), request.getHeader("User-Agent"));
         return ResponseEntity.noContent().build();
     }
