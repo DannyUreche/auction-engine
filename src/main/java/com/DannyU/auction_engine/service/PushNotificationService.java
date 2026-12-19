@@ -152,8 +152,16 @@ public class PushNotificationService {
         String payload = "{\"title\":\"Licitatii.live\",\"body\":" + json(notification.getMessage()) + ",\"url\":" + json(url) + "}";
         for (PushSubscription subscription : subscriptionRepository.findByUserId(notification.getUser().getId())) {
             try {
-                var response = pushService.send(new nl.martijndwars.webpush.Notification(subscription.getEndpoint(),
-                        subscription.getP256dh(), subscription.getAuth(), payload.getBytes(StandardCharsets.UTF_8)));
+                java.util.concurrent.Future<org.apache.http.HttpResponse> sending = pushService.sendAsync(new nl.martijndwars.webpush.Notification(
+                        subscription.getEndpoint(), subscription.getP256dh(), subscription.getAuth(), payload.getBytes(StandardCharsets.UTF_8)));
+                org.apache.http.HttpResponse response;
+                try {
+                    // the library sets no time limit (send() waits forever), and this thread is shared with the emails
+                    response = sending.get(30, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (java.util.concurrent.TimeoutException e) {
+                    sending.cancel(true);
+                    throw e;
+                }
                 int status = response.getStatusLine().getStatusCode();
                 // The browser unsubscribed (or the subscription expired): forget it
                 if (status == 404 || status == 410) {
