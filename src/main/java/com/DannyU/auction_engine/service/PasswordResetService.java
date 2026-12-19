@@ -48,7 +48,7 @@ public class PasswordResetService {
             tokenRepository.save(reset);
 
             String link = emailService.link("/reset-password?token=" + token);
-            emailService.send(user.getEmail(), "Resetarea parolei - Licitatii.live", EmailLetter.to(user.getUsername())
+            emailService.sendAfterCommit(user.getEmail(), "Resetarea parolei - Licitatii.live", EmailLetter.to(user.getUsername())
                     .kicker("RESETARE PAROLA")
                     .title("Alege o parola noua")
                     .paragraph("Ai cerut resetarea parolei. Apasa butonul de mai jos ca sa alegi una noua.")

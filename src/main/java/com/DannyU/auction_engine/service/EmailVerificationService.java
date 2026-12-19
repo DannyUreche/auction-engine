@@ -39,7 +39,7 @@ public class EmailVerificationService {
         tokenRepository.save(verification);
 
         String link = emailService.link("/verify-email?token=" + token);
-        emailService.send(user.getEmail(), "Confirma adresa de email - Licitatii.live", EmailLetter.to(user.getUsername())
+        emailService.sendAfterCommit(user.getEmail(), "Confirma adresa de email - Licitatii.live", EmailLetter.to(user.getUsername())
                 .kicker("CONFIRMARE CONT")
                 .stamp("BUN VENIT")
                 .title("Confirma adresa de email")
