@@ -28,4 +28,10 @@ public class AdminAccess {
     public boolean isAdmin(String username) {
         return username != null && adminUsernames.contains(username);
     }
+
+    // The role follows the name, so a listed name that has no account (never registered, or freed when its account
+    // was deleted and renamed) must not be claimable by whoever registers it first. Letter case ignored, like usernames.
+    public boolean isAdminName(String username) {
+        return username != null && adminUsernames.stream().anyMatch(name -> name.equalsIgnoreCase(username.trim()));
+    }
 }

@@ -21,6 +21,7 @@ public class AuthService {
     private final GoogleTokenVerifier googleTokenVerifier;
     private final TwoFactorService twoFactorService;
     private final LoginGuard loginGuard;
+    private final AdminAccess adminAccess;
 
     // Site-wide ceiling on new accounts per hour: the per-IP limit trusts X-Forwarded-For, which a script can invent, and
     // every registration costs a BCrypt hash and, with mail configured, a confirmation email (Brevo's free plan sends
@@ -43,7 +44,9 @@ public class AuthService {
     }
 
     public RegisterResponse register(RegisterRequest request) {
-        if (reservedUsername(request.getUsername())) {
+        // An admin name is refused too: the role comes with the name (AdminAccess), so the owner registers first
+        // and lists the name afterwards
+        if (reservedUsername(request.getUsername()) || adminAccess.isAdminName(request.getUsername())) {
             throw new IllegalArgumentException("Acest username nu poate fi folosit. Alege altul.");
         }
         // Case-insensitive: "Ana" next to "ana" would be an easy impersonation
@@ -164,11 +167,11 @@ public class AuthService {
         String base = email.substring(0, email.indexOf('@')).toLowerCase().replaceAll("[^a-z0-9_]", "");
         if (base.length() < 3) base = (base + "user").substring(0, Math.max(3, base.length()));
         base = base.length() > 40 ? base.substring(0, 40) : base;
-        if (reservedUsername(base)) {
+        if (reservedUsername(base) || adminAccess.isAdminName(base)) {
             base = "u" + base;
         }
         String candidate = base;
-        while (userRepository.existsByUsernameIgnoreCase(candidate)) {
+        while (userRepository.existsByUsernameIgnoreCase(candidate) || adminAccess.isAdminName(candidate)) {
             candidate = base + "_" + (1000 + new java.security.SecureRandom().nextInt(9000));
         }
         return candidate;

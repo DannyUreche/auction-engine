@@ -413,4 +413,14 @@ class AdminApiTest {
         newItem.setEndTime(LocalDateTime.now().plusHours(1));
         return itemRepository.save(newItem);
     }
+
+    @Test
+    void anAdminNameCanNotBeTakenByRegistering() throws Exception {
+        // the role follows the name: a listed name without an account would make whoever registers it an admin
+        mockMvc.perform(post("/api/auth/register").contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"username\": \"" + ADMIN.toUpperCase() + "\", \"email\": \"preia_"
+                                + UUID.randomUUID().toString().substring(0, 8) + "@test.ro\", \"password\": \"parola123\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.eroare").value("Acest username nu poate fi folosit. Alege altul."));
+    }
 }
