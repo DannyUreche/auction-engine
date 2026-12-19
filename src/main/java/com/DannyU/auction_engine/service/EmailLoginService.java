@@ -49,10 +49,9 @@ public class EmailLoginService {
         String address = email.trim();
         LocalDateTime now = LocalDateTime.now();
         entityManager.createNativeQuery("DELETE FROM email_login_codes WHERE expires_at < :now").setParameter("now", now).executeUpdate();
-        if (!loginGuard.allowEmail(address.toLowerCase())) {
-            return; // same answer: nobody can flood an inbox
-        }
-        userRepository.findByEmailIgnoreCase(address).filter(user -> !user.isBlocked()).ifPresent(user -> {
+        // at most 3 emails per address per hour, with the same answer: nobody can flood an inbox
+        userRepository.findByEmailIgnoreCase(address).filter(user -> !user.isBlocked())
+                .filter(user -> loginGuard.allowEmail(user.getEmail())).ifPresent(user -> {
             String code = String.format("%06d", RANDOM.nextInt(1_000_000));
             // a new code replaces the previous one
             entityManager.createNativeQuery("DELETE FROM email_login_codes WHERE user_id = :user").setParameter("user", user.getId()).executeUpdate();

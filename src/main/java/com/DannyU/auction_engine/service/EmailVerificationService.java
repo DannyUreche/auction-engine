@@ -61,9 +61,8 @@ public class EmailVerificationService {
     // Same answer whether the address exists or not
     @Transactional
     public void resend(String email) {
-        if (!loginGuard.allowEmail(email)) {
-            return;
-        }
-        userRepository.findByEmailIgnoreCase(email.trim()).filter(user -> !user.isEmailVerified()).ifPresent(this::sendLink);
+        // at most 3 emails per address per hour
+        userRepository.findByEmailIgnoreCase(email.trim()).filter(user -> !user.isEmailVerified())
+                .filter(user -> loginGuard.allowEmail(user.getEmail())).ifPresent(this::sendLink);
     }
 }

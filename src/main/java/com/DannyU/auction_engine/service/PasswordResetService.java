@@ -36,10 +36,7 @@ public class PasswordResetService {
     @Transactional
     public void requestReset(String email) {
         // At most 3 emails per address per hour (same answer either way), so nobody can flood someone's inbox
-        if (!loginGuard.allowEmail(email)) {
-            return;
-        }
-        userRepository.findByEmailIgnoreCase(email.trim()).ifPresent(user -> {
+        userRepository.findByEmailIgnoreCase(email.trim()).filter(user -> loginGuard.allowEmail(user.getEmail())).ifPresent(user -> {
             byte[] bytes = new byte[32];
             RANDOM.nextBytes(bytes);
             String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
