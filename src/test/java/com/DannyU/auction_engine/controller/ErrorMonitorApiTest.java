@@ -90,4 +90,20 @@ class ErrorMonitorApiTest {
                         org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW))
                 .executeWithoutResult(status -> jdbcTemplate.update("DELETE FROM app_errors WHERE message LIKE ?", "%" + BOOM + "%"));
     }
+
+    @Test
+    void valuesOfTheWrongTypeAreTheCallersMistake() throws Exception {
+        Long before = recorded();
+        mockMvc.perform(get("/api/items/abc")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.eroare").value("Valoarea pentru id nu este valida!"));
+        mockMvc.perform(get("/api/items?page=abc")).andExpect(status().isBadRequest());
+        // a page far past the end is simply empty
+        mockMvc.perform(get("/api/items?page=2147483647&size=100")).andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        mockMvc.perform(get("/api/items/active?page=2147483647&size=200")).andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        org.assertj.core.api.Assertions.assertThat(recorded()).isEqualTo(before);
+    }
+
+    private Long recorded() {
+        return jdbcTemplate.queryForObject("SELECT COALESCE(SUM(occurrences), 0) FROM app_errors", Long.class);
+    }
 }

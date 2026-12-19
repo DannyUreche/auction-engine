@@ -134,7 +134,7 @@ public class RecommendationService {
         scored.sort(Comparator.comparingDouble(Scored::score).reversed());
 
         List<Ranked> ranked = rerank(scored, profile, maxCategory);
-        int from = Math.min(page * size, ranked.size());
+        int from = (int) Math.min((long) page * size, ranked.size());
         int to = Math.min(from + size, ranked.size());
         List<Ranked> shown = ranked.subList(from, to);
         Map<Integer, Item> items = new HashMap<>();

@@ -88,6 +88,15 @@ public class GlobalExceptionHandler {
         return badRequest("Cererea are un format invalid!");
     }
 
+    // A path or query value of the wrong type (/api/items/abc, ?page=x): the caller's mistake, so a 400 that isn't
+    // recorded (it was a 500 written to app_errors for every scanner that tried such a link)
+    @ExceptionHandler(org.springframework.beans.TypeMismatchException.class)
+    public ResponseEntity<Map<String, String>> handleTypeMismatch(org.springframework.beans.TypeMismatchException ex) {
+        String name = ex instanceof org.springframework.web.method.annotation.MethodArgumentTypeMismatchException mismatch
+                ? mismatch.getName() : ex.getPropertyName();
+        return badRequest(name == null ? "Cererea are un format invalid!" : "Valoarea pentru " + name + " nu este valida!");
+    }
+
     // Imagine mai mare decat limita din application.properties
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<Map<String, String>> handleMaxUploadSize(MaxUploadSizeExceededException ex) {

@@ -41,6 +41,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ItemController {
 
+    // Like the search: page * size must stay an int (a page far past the end gave a 500)
+    private static final int MAX_PAGE = 100_000;
+
     private final ItemRepository itemRepository;
     private final UserRepository userRepository;
     private final ImageStorageService imageStorageService;
@@ -132,7 +135,7 @@ public class ItemController {
     // Paged (it used to return every item ever listed: close to 1 MB with the demo data, and unbounded)
     @GetMapping
     public List<Item> getAllItems(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
-        return itemRepository.findAll(org.springframework.data.domain.PageRequest.of(Math.max(0, page), Math.max(1, Math.min(100, size)),
+        return itemRepository.findAll(org.springframework.data.domain.PageRequest.of(Math.min(Math.max(0, page), MAX_PAGE), Math.max(1, Math.min(100, size)),
                 org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "id"))).getContent();
     }
 
@@ -245,7 +248,7 @@ public class ItemController {
         if (userAgent != null && userAgent.startsWith("Render/")) {
             return List.of();
         }
-        return itemRepository.findByActiveTrue(org.springframework.data.domain.PageRequest.of(Math.max(0, page), Math.max(1, Math.min(200, size)),
+        return itemRepository.findByActiveTrue(org.springframework.data.domain.PageRequest.of(Math.min(Math.max(0, page), MAX_PAGE), Math.max(1, Math.min(200, size)),
                 org.springframework.data.domain.Sort.by("endTime"))).getContent();
     }
 
