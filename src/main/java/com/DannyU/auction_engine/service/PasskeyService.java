@@ -32,6 +32,7 @@ public class PasskeyService {
     private final PasskeyRepository passkeyRepository;
     private final UserRepository userRepository;
     private final AuthService authService;
+    private final SecurityNotices securityNotices;
     private final String rpId;
     private final Set<String> origins;
     static final int MAX_OPEN_CHALLENGES = 5000;
@@ -51,10 +52,11 @@ public class PasskeyService {
     }
 
     public PasskeyService(PasskeyRepository passkeyRepository, UserRepository userRepository, AuthService authService,
-                          @Value("${app.base-url:http://localhost:5173}") String baseUrl) {
+                          SecurityNotices securityNotices, @Value("${app.base-url:http://localhost:5173}") String baseUrl) {
         this.passkeyRepository = passkeyRepository;
         this.userRepository = userRepository;
         this.authService = authService;
+        this.securityNotices = securityNotices;
         URI uri = URI.create(baseUrl);
         this.rpId = uri.getHost();
         String origin = uri.getScheme() + "://" + uri.getHost() + (uri.getPort() > 0 ? ":" + uri.getPort() : "");
@@ -107,7 +109,9 @@ public class PasskeyService {
         passkey.setAlgorithm(created.algorithm());
         passkey.setSignCount(created.signCount());
         passkey.setName(cleanName.length() > 60 ? cleanName.substring(0, 60) : cleanName);
-        return view(passkeyRepository.save(passkey));
+        PasskeyView saved = view(passkeyRepository.save(passkey));
+        securityNotices.passkeyAdded(user, passkey.getName());
+        return saved;
     }
 
     public List<PasskeyView> list(String username) {

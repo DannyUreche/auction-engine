@@ -29,6 +29,7 @@ public class TwoFactorService {
     private final TwoFactorBackupCodeRepository backupCodeRepository;
     private final PasswordEncoder passwordEncoder;
     private final LoginGuard loginGuard;
+    private final SecurityNotices securityNotices;
 
     public record Status(boolean enabled, long backupCodesLeft) {
     }
@@ -69,6 +70,7 @@ public class TwoFactorService {
         }
         user.setTwoFactorEnabled(true);
         userRepository.save(user);
+        securityNotices.twoFactorChanged(user, true);
         return new Enabled(newBackupCodes(user));
     }
 
@@ -92,6 +94,7 @@ public class TwoFactorService {
         user.setTwoFactorSecret(null);
         userRepository.save(user);
         backupCodeRepository.deleteForUser(user.getId());
+        securityNotices.twoFactorChanged(user, false);
     }
 
     // Last 30-second step accepted at login, per user (see checkLoginCode)
