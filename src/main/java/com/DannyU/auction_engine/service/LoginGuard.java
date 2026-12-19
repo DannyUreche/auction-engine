@@ -24,6 +24,9 @@ public class LoginGuard {
     static final long FAILURE_WINDOW_MS = 15 * 60_000;
     static final int MAX_EMAILS = 3;
     static final long EMAIL_WINDOW_MS = 60 * 60_000;
+    // Every address typed into the email forms stays here for an hour, and the per-IP limit can be dodged with a
+    // made-up X-Forwarded-For: past this many entries (~20 MB) a new address gets no email instead of more memory
+    static final int MAX_KEYS = 100_000;
 
     public static class TooManyAttemptsException extends RuntimeException {
         public TooManyAttemptsException(String message) {
@@ -68,6 +71,12 @@ public class LoginGuard {
     // true = this address may get one more email now (and it is counted); false = skip it quietly
     public boolean allowEmail(String email) {
         String key = "email:" + key(email);
+        if (events.size() >= MAX_KEYS && !events.containsKey(key)) {
+            cleanUp();
+            if (events.size() >= MAX_KEYS) {
+                return false;
+            }
+        }
         Deque<Long> times = events.computeIfAbsent(key, k -> new ArrayDeque<>());
         long now = System.currentTimeMillis();
         synchronized (times) {
@@ -120,8 +129,9 @@ public class LoginGuard {
     public void cleanUp() {
         long now = System.currentTimeMillis();
         events.entrySet().removeIf(entry -> {
+            long window = entry.getKey().startsWith("email:") ? EMAIL_WINDOW_MS : FAILURE_WINDOW_MS;
             synchronized (entry.getValue()) {
-                return entry.getValue().isEmpty() || now - entry.getValue().peekLast() > EMAIL_WINDOW_MS;
+                return entry.getValue().isEmpty() || now - entry.getValue().peekLast() > window;
             }
         });
     }
