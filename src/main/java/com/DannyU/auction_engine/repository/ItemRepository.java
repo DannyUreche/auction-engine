@@ -27,6 +27,18 @@ public interface ItemRepository extends JpaRepository<Item, Integer> {
     // Obiectele puse la licitatie de un utilizator, cele mai noi primele
     List<Item> findBySellerUsernameOrderByIdDesc(String username);
 
+    // The public profile: the newest active and sold listings, with the totals counted apart
+    List<Item> findBySeller_UsernameAndActiveTrueOrderByIdDesc(String username, org.springframework.data.domain.Pageable page);
+
+    List<Item> findBySeller_UsernameAndActiveFalseAndWinnerIsNotNullOrderByIdDesc(String username, org.springframework.data.domain.Pageable page);
+
+    long countBySeller_UsernameAndActiveTrue(String username);
+
+    long countBySeller_UsernameAndActiveFalseAndWinnerIsNotNull(String username);
+
+    @Query("SELECT COALESCE(SUM(i.currentPrice), 0) FROM Item i WHERE i.seller.username = :username AND i.active = false AND i.winner IS NOT NULL")
+    BigDecimal soldValueOf(@Param("username") String username);
+
     // A few of a seller's running listings, newest first ("Articolele vanzatorului" on the item page)
     List<Item> findBySellerUsernameAndActiveTrueOrderByIdDesc(String username, org.springframework.data.domain.Pageable pageable);
 

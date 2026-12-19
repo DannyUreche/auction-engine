@@ -62,7 +62,7 @@ public class FollowService {
         return sellerFollowRepository.findByFollower_UsernameOrderByCreatedAtDesc(follower).stream()
                 .map(follow -> follow.getSeller().getUsername())
                 .map(seller -> new FollowedSeller(seller,
-                        itemRepository.findBySellerUsernameOrderByIdDesc(seller).stream().filter(item -> Boolean.TRUE.equals(item.getActive())).count(),
+                        itemRepository.countBySeller_UsernameAndActiveTrue(seller),
                         followers(seller)))
                 .toList();
     }

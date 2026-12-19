@@ -141,24 +141,38 @@ public class UserController {
     public PublicProfile getProfile(@PathVariable String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("Utilizatorul nu a fost gasit!"));
-        List<Item> items = itemRepository.findBySellerUsernameOrderByIdDesc(username);
+        // Only the newest listings (a demo seller gathers hundreds over the months, and the closed unsold ones were
+        // loaded only to be thrown away); the totals are counted apart when a list is cut
+        List<Item> active = itemRepository.findBySeller_UsernameAndActiveTrueOrderByIdDesc(username,
+                org.springframework.data.domain.PageRequest.of(0, PROFILE_ACTIVE));
+        List<Item> sold = itemRepository.findBySeller_UsernameAndActiveFalseAndWinnerIsNotNullOrderByIdDesc(username,
+                org.springframework.data.domain.PageRequest.of(0, PROFILE_SOLD));
+        boolean allSold = sold.size() < PROFILE_SOLD;
         ReviewService.Rating rating = reviewService.ratingOf(username);
         return new PublicProfile(
                 user.getId(),
                 user.getUsername(),
                 user.getCreatedAt(),
-                items.stream().filter(Item::getActive).toList(),
-                items.stream().filter(item -> !item.getActive() && item.getWinner() != null).toList(),
+                active,
+                sold,
                 rating,
                 reviewService.receivedBy(username),
                 badgeService.badgesOf(user, rating),
-                followService.followers(username));
+                followService.followers(username),
+                active.size() < PROFILE_ACTIVE ? active.size() : itemRepository.countBySeller_UsernameAndActiveTrue(username),
+                allSold ? sold.size() : itemRepository.countBySeller_UsernameAndActiveFalseAndWinnerIsNotNull(username),
+                allSold ? sold.stream().map(Item::getCurrentPrice).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add)
+                        : itemRepository.soldValueOf(username));
     }
+
+    static final int PROFILE_ACTIVE = 100;
+    static final int PROFILE_SOLD = 50;
 
     public record PublicProfile(Integer id, String username, LocalDateTime createdAt,
                                 List<Item> activeItems, List<Item> soldItems,
                                 ReviewService.Rating rating, List<ReviewService.ReviewDto> reviews,
-                                List<BadgeService.BadgeDto> badges, long followers) {
+                                List<BadgeService.BadgeDto> badges, long followers,
+                                long activeCount, long soldCount, java.math.BigDecimal soldValue) {
     }
 
     public record CurrentUser(Integer id, String username, String email, LocalDateTime createdAt, boolean admin,

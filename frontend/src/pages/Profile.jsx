@@ -44,7 +44,8 @@ export default function Profile() {
   if (!profile || profile.username !== username) return <Loading />
 
   const followers = followersOverride ?? profile.followers
-  const soldValue = profile.soldItems.reduce((sum, item) => sum + Number(item.currentPrice), 0)
+  // the lists hold only the newest listings; the totals come apart
+  const soldValue = profile.soldValue ?? profile.soldItems.reduce((sum, item) => sum + Number(item.currentPrice), 0)
 
   return (
     <div>
@@ -87,8 +88,8 @@ export default function Profile() {
       </section>
 
       <div className="mt-6 grid grid-cols-3 gap-3 sm:max-w-xl">
-        <Stat label="La licitatie acum" value={profile.activeItems.length} />
-        <Stat label="Obiecte vandute" value={profile.soldItems.length} />
+        <Stat label="La licitatie acum" value={profile.activeCount ?? profile.activeItems.length} />
+        <Stat label="Obiecte vandute" value={profile.soldCount ?? profile.soldItems.length} />
         <Stat label="Valoare vanduta" value={formatPrice(soldValue)} />
       </div>
 

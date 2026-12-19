@@ -53,7 +53,10 @@ class ProfileContactApiTest {
                 .andExpect(jsonPath("$.activeItems.length()").value(1))
                 .andExpect(jsonPath("$.soldItems.length()").value(1))
                 .andExpect(jsonPath("$.soldItems[0].id").value(vandut.getId()))
-                .andExpect(jsonPath("$.soldItems[0].winner.email").doesNotExist());
+                .andExpect(jsonPath("$.soldItems[0].winner.email").doesNotExist())
+                .andExpect(jsonPath("$.activeCount").value(1))
+                .andExpect(jsonPath("$.soldCount").value(1))
+                .andExpect(jsonPath("$.soldValue").value(vandut.getCurrentPrice().doubleValue()));
 
         mockMvc.perform(get("/api/users/nu_exista_deloc/profile"))
                 .andExpect(status().isBadRequest())
