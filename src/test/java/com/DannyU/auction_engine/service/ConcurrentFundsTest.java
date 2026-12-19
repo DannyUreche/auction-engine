@@ -75,6 +75,40 @@ class ConcurrentFundsTest {
         assertThat(userRepository.findById(buyer.getId()).orElseThrow().getBalance()).isEqualByComparingTo("1000");
     }
 
+    // The same for proxy bidding: two rivals outbid one auto-bidder on two listings at the same moment and its money
+    // covers only one answer. The second answer must see what the first one reserved, else it leads both and the
+    // second win takes the wallet below zero.
+    @Test
+    void twoAutoBidAnswersAtOnceCannotReserveTheSameMoneyTwice() throws Exception {
+        User seller = user("vanzator_automat", "10000");
+        User proxy = user("licitator_automat", "1000");
+        List<User> rivals = List.of(user("rival_unu", "10000"), user("rival_doi", "10000"));
+        List<Item> items = List.of(item(seller, "Primul lot"), item(seller, "Al doilea lot"));
+        for (Item item : items) {
+            bidService.setAutoBid(item.getId(), proxy.getUsername(), new BigDecimal("900"));
+        }
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<?>> results = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            Item item = items.get(i);
+            User rival = rivals.get(i);
+            results.add(pool.submit(() -> {
+                start.await();
+                return bidService.placeBid(item.getId(), rival.getUsername(), new BigDecimal("600"));
+            }));
+        }
+        start.countDown();
+        for (Future<?> result : results) {
+            result.get(30, TimeUnit.SECONDS);
+        }
+        pool.shutdown();
+
+        // it answered on one listing (605) and had too little left for the other
+        assertThat(itemRepository.reservedBy(proxy.getUsername())).isEqualByComparingTo("605");
+    }
+
     @AfterEach
     void cleanUp() {
         for (Integer id : itemIds) {

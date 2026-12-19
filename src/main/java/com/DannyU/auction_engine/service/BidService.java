@@ -112,6 +112,14 @@ public class BidService {
             if (challenger == null) {
                 return;
             }
+            // Count its owner's free money again under a lock on their row: two rivals outbidding the same auto-bidder on
+            // two listings at the same moment each saw the money the other answer was about to reserve, both answers went
+            // through and the second win took the wallet below zero. Under the lock the second one sees the first; when
+            // that leaves too little, the next round picks someone else (or nobody)
+            walletService.lockWallet(challenger.getUser());
+            if (effectiveMax(challenger, item).compareTo(minimum) < 0) {
+                continue;
+            }
 
             // Cat trebuie oferit ca sa treaca si de maximul (secret) al celui care conduce
             BigDecimal target = autoBids.stream()

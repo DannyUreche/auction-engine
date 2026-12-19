@@ -96,6 +96,13 @@ public class WalletService {
                 "Banii pentru \"" + order.getItem().getName() + "\" ti-au fost returnati: " + reason);
     }
 
+    // For an auto-bid, which spends its owner's money without a checkFunds call: the owner's row is locked (after the
+    // item's, like checkFunds) before resolveAutoBids counts the money that is still free
+    @Transactional
+    public void lockWallet(User user) {
+        lockForUpdate(user);
+    }
+
     // Re-read the user with a row lock, so two balance changes at the same time can't overwrite each other
     private User lockForUpdate(User user) {
         if (entityManager.contains(user)) {
