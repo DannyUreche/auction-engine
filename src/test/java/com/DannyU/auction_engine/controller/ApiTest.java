@@ -186,6 +186,12 @@ class ApiTest {
                 .andExpect(jsonPath("$.eroare", containsString("Numele obiectului este obligatoriu!")))
                 .andExpect(jsonPath("$.eroare", containsString("Pretul de pornire trebuie sa fie mai mare decat 0!")))
                 .andExpect(jsonPath("$.eroare", containsString("Durata licitatiei trebuie sa fie de cel putin un minut!")));
+        // nor one that would run for years
+        postJson("/api/items", bearer(seller), """
+                {"name":"Ceas","startPrice":10,"durationInMinutes":43201}
+                """)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.eroare").value("Licitatia poate dura cel mult 30 de zile!"));
     }
 
     @Test

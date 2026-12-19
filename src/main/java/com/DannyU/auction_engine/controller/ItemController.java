@@ -20,6 +20,7 @@ import com.DannyU.auction_engine.service.ItemSearchService;
 import com.DannyU.auction_engine.service.SearchCache;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -44,6 +45,8 @@ public class ItemController {
     // A listing's description is stored twice (the text and the search document with its index) and sent with every list
     // that shows the listing: without a limit one seller could fill the 1 GB database in days
     public static final int MAX_DESCRIPTION = 5000;
+    // At most 30 days (the form offers up to 7): a listing that never ended would keep its leader's money reserved
+    public static final int MAX_DURATION_MINUTES = 30 * 24 * 60;
     // Like the search: page * size must stay an int (a page far past the end gave a 500)
     private static final int MAX_PAGE = 100_000;
 
@@ -493,7 +496,8 @@ public class ItemController {
         private BigDecimal startPrice;
 
         @Positive(message = "Durata licitatiei trebuie sa fie de cel putin un minut!")
-        @io.swagger.v3.oas.annotations.media.Schema(example = "1440", description = "durata in minute (implicit 60)")
+        @Max(value = MAX_DURATION_MINUTES, message = "Licitatia poate dura cel mult 30 de zile!")
+        @io.swagger.v3.oas.annotations.media.Schema(example = "1440", description = "durata in minute (implicit 60, maxim 43200 = 30 de zile)")
         private Integer durationInMinutes;
 
         // One of the Category values (e.g. "TELEFOANE_GADGETURI"); missing = "DIVERSE"

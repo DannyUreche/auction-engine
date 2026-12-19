@@ -28,7 +28,8 @@ public class OfferController {
                                @Size(max = 300, message = "Mesajul poate avea maxim 300 de caractere!") String message) {
     }
 
-    public record ReplyRequest(@NotNull(message = "Alege un raspuns!") OfferService.Action action, BigDecimal counterAmount) {
+    public record ReplyRequest(@NotNull(message = "Alege un raspuns!") OfferService.Action action,
+                               @Digits(integer = 8, fraction = 2, message = "Suma poate avea maxim 8 cifre si 2 zecimale!") BigDecimal counterAmount) {
     }
 
     @io.swagger.v3.oas.annotations.Operation(summary = "Ofertele private ale unui obiect")
