@@ -106,6 +106,27 @@ class AccountSecurityApiTest {
                 .andExpect(status().is4xxClientError());
     }
 
+    @Test
+    void googleSignInStillAsksForTheTwoFactorCode() throws Exception {
+        String email = "doipasi_" + UUID.randomUUID().toString().substring(0, 8) + "@gmail.com";
+        com.DannyU.auction_engine.entity.User user = new com.DannyU.auction_engine.entity.User();
+        user.setUsername("doipasi_" + UUID.randomUUID().toString().substring(0, 8));
+        user.setEmail(email);
+        user.setPassword(passwordEncoder.encode("parola123"));
+        user.setTwoFactorSecret("JBSWY3DPEHPK3PXP");
+        user.setTwoFactorEnabled(true);
+        userRepository.save(user);
+        when(googleTokenVerifier.isEnabled()).thenReturn(true);
+        when(googleTokenVerifier.verify("token-doi-pasi")).thenReturn(new GoogleTokenVerifier.GoogleProfile(email, "Ana"));
+
+        // Google stands in for the password, not for the code from the authenticator app
+        post("/api/auth/google", "{\"credential\": \"token-doi-pasi\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.twoFactorRequired").value(true))
+                .andExpect(jsonPath("$.twoFactorTicket").isNotEmpty())
+                .andExpect(jsonPath("$.token").doesNotExist());
+    }
+
     private ResultActions post(String url, String json) throws Exception {
         return mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(url)
                 .contentType(MediaType.APPLICATION_JSON).content(json));

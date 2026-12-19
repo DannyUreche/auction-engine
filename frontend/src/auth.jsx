@@ -93,10 +93,13 @@ export function AuthProvider({ children }) {
     return result
   }
 
+  // Returns { twoFactorTicket } when the account has 2FA, like login()
   const loginWithGoogle = useCallback(async (credential) => {
-    const { token } = await api('/auth/google', { method: 'POST', body: { credential }, auth: false })
-    setToken(token)
+    const result = await api('/auth/google', { method: 'POST', body: { credential }, auth: false })
+    if (result.twoFactorRequired) return { twoFactorTicket: result.twoFactorTicket }
+    setToken(result.token)
     setUser(await api('/users/me'))
+    return {}
   }, [])
 
   // Passkey: the device signs, the server answers with a token (no password, no 2FA code)

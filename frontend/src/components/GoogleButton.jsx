@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { Alert } from './ui.jsx'
 import { useLanguage } from '../i18n.jsx'
 
 // "Continue with Google" (Google Identity Services). Shown only when the server has a Google client id.
-export default function GoogleButton() {
+// onTwoFactor(ticket): the account has 2FA and the code step must follow (without it: the login page shows that step)
+export default function GoogleButton({ onTwoFactor }) {
   const { loginWithGoogle } = useAuth()
+  const navigate = useNavigate()
+  const askForCode = useRef(null)
+  useEffect(() => {
+    askForCode.current = (ticket) => (onTwoFactor ? onTwoFactor(ticket) : navigate('/login', { state: { twoFactorTicket: ticket } }))
+  })
   const { lang, t } = useLanguage()
   const buttonRef = useRef(null)
   const [clientId, setClientId] = useState(null)
@@ -25,7 +32,8 @@ export default function GoogleButton() {
         client_id: clientId,
         callback: async ({ credential }) => {
           try {
-            await loginWithGoogle(credential)
+            const result = await loginWithGoogle(credential)
+            if (result.twoFactorTicket) askForCode.current?.(result.twoFactorTicket)
           } catch (err) {
             setError(err.message)
           }

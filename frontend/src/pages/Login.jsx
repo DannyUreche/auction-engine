@@ -12,7 +12,9 @@ import { useT } from '../i18n.jsx'
 export default function Login() {
   const t = useT()
   const { user, login, loginTwoFactor, loginWithEmailCode } = useAuth()
-  const [ticket, setTicket] = useState(null)
+  const location = useLocation()
+  // a Google sign-in started on another page (Register) arrives here when the account has 2FA
+  const [ticket, setTicket] = useState(location.state?.twoFactorTicket ?? null)
   // "password" or "email" (a 6-digit code sent to the account's address; offered only when the server sends emails)
   const [mode, setMode] = useState('password')
   const [emailCodes, setEmailCodes] = useState(false)
@@ -23,7 +25,6 @@ export default function Login() {
       .then((config) => setEmailCodes(config.enabled))
       .catch(() => setEmailCodes(false))
   }, [])
-  const location = useLocation()
   const [form, setForm] = useState({ username: '', password: '' })
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -123,7 +124,7 @@ export default function Login() {
         </button>
       )}
       <PasskeyButton />
-      <GoogleButton />
+      <GoogleButton onTwoFactor={setTicket} />
       <p className="mt-6 text-center text-sm text-slate-500">
         {t('Nu ai cont?')}{' '}
         <Link to="/register" className="font-semibold text-indigo-600 hover:text-indigo-500">

@@ -134,7 +134,8 @@ public class AuthService {
         confirmEmailOwner(user);
         checkCanLogIn(user);
         userRepository.save(user);
-        return new AuthResponse(jwtService.generateToken(user.getUsername(), user.getPassword()));
+        // Google stands in for the password only: with two-factor authentication on, the code is still asked for
+        return afterFirstFactor(user);
     }
 
     // The owner of the address just proved it (Google, or a code that reached the inbox). An account nobody had
