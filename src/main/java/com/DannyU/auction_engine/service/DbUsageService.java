@@ -78,7 +78,8 @@ public class DbUsageService {
     private final AdminAccess adminAccess;
     private final UserRepository userRepository;
     private final EmailService emailService;
-    private final RestClient neonClient = RestClient.create("https://console.neon.tech/api/v2");
+    private final RestClient neonClient = RestClient.builder().baseUrl("https://console.neon.tech/api/v2")
+            .requestFactory(com.DannyU.auction_engine.config.HttpClients.factory()).build();
 
     @Value("${app.db.transfer-budget-mb:5000}")
     private long transferBudgetMb = 5000;

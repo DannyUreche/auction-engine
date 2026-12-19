@@ -29,7 +29,8 @@ public class StripeGateway {
 
     private final String secretKey;
     private final String webhookSecret;
-    private final RestClient restClient = RestClient.create("https://api.stripe.com/v1");
+    private final RestClient restClient = RestClient.builder().baseUrl("https://api.stripe.com/v1")
+            .requestFactory(com.DannyU.auction_engine.config.HttpClients.factory()).build();
 
     // paid = payment_status "paid"; amountMinor in bani (1 RON = 100)
     public record Session(String id, String url, boolean paid, long amountMinor, String currency, String username) {

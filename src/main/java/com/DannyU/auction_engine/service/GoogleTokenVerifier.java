@@ -17,7 +17,8 @@ public class GoogleTokenVerifier {
     }
 
     private final String clientId;
-    private final RestClient restClient = RestClient.create("https://oauth2.googleapis.com");
+    private final RestClient restClient = RestClient.builder().baseUrl("https://oauth2.googleapis.com")
+            .requestFactory(com.DannyU.auction_engine.config.HttpClients.factory()).build();
 
     public GoogleTokenVerifier(@Value("${app.google.client-id:}") String clientId) {
         this.clientId = clientId;

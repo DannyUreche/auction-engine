@@ -59,7 +59,8 @@ public class ExchangeRateService {
     private static final List<String> BANK_COUNTRIES = List.of("ro");
 
     private final AppSettingRepository settingRepository;
-    private final RestClient http = RestClient.builder().defaultHeader("User-Agent", "Licitatii.live currency converter").build();
+    private final RestClient http = RestClient.builder()
+            .requestFactory(com.DannyU.auction_engine.config.HttpClients.factory()).defaultHeader("User-Agent", "Licitatii.live currency converter").build();
     // BNR's certificate chains to certSIGN ROOT CA G2, which the JDK doesn't ship: this client trusts it too
     private final RestClient bnrHttp = bnrClient();
     private final JsonMapper json = JsonMapper.builder().findAndAddModules().build();
@@ -351,10 +352,11 @@ public class ExchangeRateService {
     // A missing or broken certificate must never stop the application (it did once: the PEM was git-ignored and the
     // service failed to start); without it the BNR call simply fails and the other banks still work
     private static RestClient bnrClient() {
-        RestClient.Builder builder = RestClient.builder().defaultHeader("User-Agent", "Licitatii.live currency converter");
+        RestClient.Builder builder = RestClient.builder().defaultHeader("User-Agent", "Licitatii.live currency converter")
+                .requestFactory(com.DannyU.auction_engine.config.HttpClients.factory());
         try {
-            builder.requestFactory(new org.springframework.http.client.JdkClientHttpRequestFactory(
-                    java.net.http.HttpClient.newBuilder().sslContext(withExtraRoot("fx/certsign-root-ca-g2.pem")).build()));
+            builder.requestFactory(com.DannyU.auction_engine.config.HttpClients.factory(
+                    java.net.http.HttpClient.newBuilder().sslContext(withExtraRoot("fx/certsign-root-ca-g2.pem"))));
         } catch (RuntimeException e) {
             log.warn("BNR certificate not loaded, the BNR rates will not refresh: {}", e.getMessage());
         }
