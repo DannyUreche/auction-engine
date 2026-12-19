@@ -178,12 +178,27 @@ public class BackgroundJobs {
 
     // ---------- Exchange rates (banks only, no database) ----------
 
+    // On a thread of its own: five bank servers are asked one after the other, and a slow one must not hold up the
+    // scheduler's thread, which also closes the auctions
+    private final java.util.concurrent.ExecutorService network = java.util.concurrent.Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "exchange-rates");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final java.util.concurrent.atomic.AtomicBoolean ratesRunning = new java.util.concurrent.atomic.AtomicBoolean();
+
     @Scheduled(fixedDelay = 30 * 60_000, initialDelay = 20_000)
     public void exchangeRates() {
-        if (enabled) {
-            run("exchange rates", () -> {
-                rates.refresh();
-                return null;
+        if (enabled && ratesRunning.compareAndSet(false, true)) {
+            network.execute(() -> {
+                try {
+                    run("exchange rates", () -> {
+                        rates.refresh();
+                        return null;
+                    });
+                } finally {
+                    ratesRunning.set(false);
+                }
             });
         }
     }
