@@ -57,6 +57,7 @@ public class ItemController {
     private final com.DannyU.auction_engine.service.TaxonomyService taxonomyService;
     private final AttributeService attributeService;
     private final com.DannyU.auction_engine.service.UploadLimiter uploadLimiter;
+    private final com.DannyU.auction_engine.service.AccountLimits accountLimits;
 
     // "Cumpara acum": utilizatorul logat plateste pretul fix si castiga imediat
     @io.swagger.v3.oas.annotations.Operation(summary = "Cumpara acum (sau la pretul curent, la licitatia olandeza)")
@@ -283,6 +284,9 @@ public class ItemController {
     @io.swagger.v3.oas.annotations.Operation(summary = "Pune un obiect la licitatie")
     @PostMapping
     public Item createItem(@Valid @RequestBody ItemRequest request, Authentication authentication) {
+        // a script could otherwise flood the listings (and the home page) from one account
+        accountLimits.check("listing", authentication.getName(), 30, 100,
+                "Ai pus foarte multe anunturi in ultima vreme. Incearca din nou mai tarziu.");
         // Luam utilizatorul logat direct din JWT
         User seller = userRepository.findByUsername(authentication.getName())
                 .orElseThrow(() -> new IllegalArgumentException("Vanzatorul nu exista!"));

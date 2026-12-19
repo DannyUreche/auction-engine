@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 public class WalletController {
 
     private final WalletService walletService;
+    private final com.DannyU.auction_engine.service.AccountLimits accountLimits;
     private final com.DannyU.auction_engine.service.CardTopUpService cardTopUpService;
 
     public record CheckoutRequest(Long amount) {
@@ -37,6 +38,9 @@ public class WalletController {
     @io.swagger.v3.oas.annotations.Operation(summary = "Adauga credite de test (maxim 5000 odata)")
     @PostMapping("/top-up")
     public WalletService.Wallet topUp(@Valid @RequestBody TopUpRequest request, Authentication authentication) {
+        // each top-up is a stored wallet transaction
+        accountLimits.check("top-up", authentication.getName(), 10, 30,
+                "Ai alimentat portofelul de multe ori in ultima vreme. Incearca din nou mai tarziu.");
         return walletService.topUp(authentication.getName(), request.amount());
     }
 

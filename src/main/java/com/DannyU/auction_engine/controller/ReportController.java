@@ -21,6 +21,7 @@ public class ReportController {
     private final ReportRepository reportRepository;
     private final ItemRepository itemRepository;
     private final UserRepository userRepository;
+    private final com.DannyU.auction_engine.service.AccountLimits accountLimits;
 
     public record ReportRequest(
             @NotNull(message = "Alege motivul raportarii!") Report.Reason reason,
@@ -41,6 +42,8 @@ public class ReportController {
         if (reportRepository.existsByItemIdAndReporterUsername(id, username)) {
             throw new IllegalArgumentException("Ai raportat deja acest obiect!");
         }
+        // one per listing, but a script could report every listing and bury the admins' queue
+        accountLimits.check("report", username, 10, 30, "Ai trimis multe raportari in ultima vreme. Incearca din nou mai tarziu.");
         Report report = new Report();
         report.setItem(item);
         report.setReporter(userRepository.findByUsername(username).orElseThrow());
