@@ -13,11 +13,18 @@ public final class ClientIp {
     }
 
     public static String of(HttpServletRequest request) {
-        String cloudflare = request.getHeader("CF-Connecting-IP");
-        if (cloudflare != null && !cloudflare.isBlank()) {
-            return cloudflare.trim();
+        String cloudflare = cloudflare(request);
+        if (cloudflare != null) {
+            return cloudflare;
         }
         String forwarded = request.getHeader("X-Forwarded-For");
         return forwarded != null && !forwarded.isBlank() ? forwarded.split(",")[0].trim() : request.getRemoteAddr();
+    }
+
+    // The address Cloudflare saw, or null when the request didn't come through Cloudflare (locally, in CI, Render's own
+    // health check): the per-address limits that would get in the way of a test run or the load test use only this
+    public static String cloudflare(HttpServletRequest request) {
+        String cloudflare = request.getHeader("CF-Connecting-IP");
+        return cloudflare != null && !cloudflare.isBlank() ? cloudflare.trim() : null;
     }
 }

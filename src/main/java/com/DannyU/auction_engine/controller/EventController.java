@@ -25,7 +25,9 @@ public class EventController {
     @io.swagger.v3.oas.annotations.Operation(summary = "Flux de evenimente live (text/event-stream)")
     @GetMapping(produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter subscribe(@io.swagger.v3.oas.annotations.Parameter(description = "eventTicket din /api/users/me: adauga notificarile si mesajele tale")
-                                @RequestParam(name = "me", required = false) String ticket) {
-        return auctionEventService.subscribe(jwtService.usernameFromEventTicket(ticket));
+                                @RequestParam(name = "me", required = false) String ticket,
+                                jakarta.servlet.http.HttpServletRequest request) {
+        return auctionEventService.subscribe(jwtService.usernameFromEventTicket(ticket),
+                com.DannyU.auction_engine.config.ClientIp.cloudflare(request));
     }
 }

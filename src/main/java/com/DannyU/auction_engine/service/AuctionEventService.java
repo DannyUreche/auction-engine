@@ -18,8 +18,9 @@ public class AuctionEventService {
     // Dupa 30 de minute conexiunea se inchide; browserul (EventSource) se reconecteaza singur
     private static final long TIMEOUT_MS = 30 * 60 * 1000L;
 
-    // An open tab and the user it listens for (null = a visitor, or a tab without a valid ticket: public events only)
-    private record Client(SseEmitter emitter, String username) {
+    // An open tab, the user it listens for (null = a visitor, or a tab without a valid ticket: public events only) and
+    // the address Cloudflare saw (null without Cloudflare)
+    private record Client(SseEmitter emitter, String username, String address) {
     }
 
     private final List<Client> clients = new CopyOnWriteArrayList<>();
@@ -40,10 +41,13 @@ public class AuctionEventService {
     // The stream is public and every open tab holds a connection and receives every event: past this many, new tabs are
     // told to come back in a minute (the reconnect delay) instead of growing memory and the fan-out without limit
     static final int MAX_CLIENTS = 1000;
+    // And one address may hold this many (a school or an office shares one address, so it is generous): otherwise a
+    // single client could take every place and leave everyone else without live updates
+    static final int MAX_PER_ADDRESS = 100;
 
-    // username = the owner of the tab's event ticket, or null
-    public SseEmitter subscribe(String username) {
-        if (clients.size() >= MAX_CLIENTS) {
+    // username = the owner of the tab's event ticket, or null; address = ClientIp.cloudflare, or null
+    public SseEmitter subscribe(String username, String address) {
+        if (clients.size() >= MAX_CLIENTS || (address != null && openFrom(address) >= MAX_PER_ADDRESS)) {
             SseEmitter busy = new SseEmitter(1_000L);
             send(busy, SseEmitter.event().reconnectTime(60_000).comment("busy"));
             busy.complete();
@@ -53,7 +57,7 @@ public class AuctionEventService {
         emitter.onCompletion(() -> remove(emitter));
         emitter.onTimeout(() -> remove(emitter));
         emitter.onError(e -> remove(emitter));
-        clients.add(new Client(emitter, username));
+        clients.add(new Client(emitter, username, address));
         // Primul mesaj confirma browserului ca e conectat
         send(emitter, SseEmitter.event().name("connected").data("ok"));
         return emitter;
@@ -89,6 +93,10 @@ public class AuctionEventService {
 
     public int connectedClients() {
         return clients.size();
+    }
+
+    private long openFrom(String address) {
+        return clients.stream().filter(client -> address.equals(client.address())).count();
     }
 
     private void remove(SseEmitter emitter) {

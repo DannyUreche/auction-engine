@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 // Behind Cloudflare the visitor's address is the one Cloudflare wrote, not the first X-Forwarded-For value the client chose
 class ClientIpTest {
@@ -25,5 +26,17 @@ class ClientIpTest {
         MockHttpServletRequest direct = new MockHttpServletRequest();
         direct.setRemoteAddr("192.0.2.5");
         assertEquals("192.0.2.5", ClientIp.of(direct));
+    }
+
+    @Test
+    void onlyCloudflaresHeaderCountsAsACloudflareAddress() {
+        MockHttpServletRequest viaCloudflare = new MockHttpServletRequest();
+        viaCloudflare.addHeader("CF-Connecting-IP", " 198.51.100.7 ");
+        assertEquals("198.51.100.7", ClientIp.cloudflare(viaCloudflare));
+
+        MockHttpServletRequest forwarded = new MockHttpServletRequest();
+        forwarded.addHeader("X-Forwarded-For", "203.0.113.9");
+        assertNull(ClientIp.cloudflare(forwarded));
+        assertNull(ClientIp.cloudflare(new MockHttpServletRequest()));
     }
 }

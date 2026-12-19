@@ -28,6 +28,19 @@ class SecurityRulesTest {
     }
 
     @Test
+    void oneAddressCanNotTakeEveryLiveStream() {
+        AuctionEventService events = new AuctionEventService();
+        for (int i = 0; i < AuctionEventService.MAX_PER_ADDRESS + 5; i++) {
+            events.subscribe(null, "203.0.113.7");
+        }
+        assertThat(events.connectedClients()).isEqualTo(AuctionEventService.MAX_PER_ADDRESS);
+        // another address, and a request that didn't come through Cloudflare, still get a place
+        events.subscribe("ana", "198.51.100.1");
+        events.subscribe(null, null);
+        assertThat(events.connectedClients()).isEqualTo(AuctionEventService.MAX_PER_ADDRESS + 2);
+    }
+
+    @Test
     void anEventTicketOpensOnlyTheEventStream() {
         String secret = "a-test-secret-that-is-long-enough-123456";
         JwtService jwt = new JwtService(secret, 60_000);
