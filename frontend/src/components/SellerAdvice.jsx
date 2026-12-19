@@ -15,12 +15,17 @@ export default function SellerAdvice({ name, category, dutch, onUsePrices }) {
       setAdvice(null)
       return
     }
+    // an answer for an older name that arrives late must not replace the newer one
+    let current = true
     const id = setTimeout(() => {
       api(`/items/price-advice?category=${category}&name=${encodeURIComponent(name.trim())}`, { auth: false })
-        .then(setAdvice)
-        .catch(() => setAdvice(null))
+        .then((data) => current && setAdvice(data))
+        .catch(() => current && setAdvice(null))
     }, 600)
-    return () => clearTimeout(id)
+    return () => {
+      current = false
+      clearTimeout(id)
+    }
   }, [name, category])
 
   if (!advice) return null

@@ -106,14 +106,21 @@ export default function Search() {
     }
   }, [query])
 
+  // the filters may change while the next page loads: its items belong to the old search then
+  const currentQuery = useRef(query)
+  useEffect(() => {
+    currentQuery.current = query
+  }, [query])
   async function more() {
+    const asked = query
     setLoading(true)
     try {
-      const data = await api(`/items/search?${query}&page=${page + 1}`, { auth: false })
+      const data = await api(`/items/search?${asked}&page=${page + 1}`, { auth: false })
+      if (currentQuery.current !== asked) return
       setItems((list) => [...list, ...data.items])
       setPage(page + 1)
     } finally {
-      setLoading(false)
+      if (currentQuery.current === asked) setLoading(false)
     }
   }
 
