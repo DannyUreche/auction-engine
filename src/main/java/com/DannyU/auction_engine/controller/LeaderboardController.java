@@ -13,11 +13,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class LeaderboardController {
 
     private final LeaderboardService leaderboardService;
+    private final com.DannyU.auction_engine.service.SearchCache searchCache;
 
     @io.swagger.v3.oas.annotations.Operation(summary = "Clasamentul lunii")
     @GetMapping("/api/leaderboard")
     public LeaderboardService.Leaderboard leaderboard() {
-        return leaderboardService.leaderboard();
+        // the same for every visitor: kept with the search answers, which every bid and sale empties
+        return searchCache.value("leaderboard", leaderboardService::leaderboard);
     }
 
     @io.swagger.v3.oas.annotations.Operation(summary = "Provocarile mele din aceasta luna")
