@@ -19,6 +19,7 @@ import java.math.BigDecimal;
 public class AutoBidController {
 
     private final BidService bidService;
+    private final com.DannyU.auction_engine.service.AccountLimits accountLimits;
 
     public record AutoBidRequest(
             @NotNull(message = "Suma maxima este obligatorie!")
@@ -42,6 +43,9 @@ public class AutoBidController {
     @PutMapping
     public AutoBidStatus set(@PathVariable Integer id, @Valid @RequestBody AutoBidRequest request,
                              Authentication authentication) {
+        // each change may answer with bids at once (and the other auto-bidders with theirs)
+        accountLimits.check("auto-bid", authentication.getName(), 60, 300,
+                "Ai schimbat de multe ori licitarea automata in ultima vreme. Incearca din nou mai tarziu.");
         return new AutoBidStatus(id, bidService.setAutoBid(id, authentication.getName(), request.maxAmount()).getMaxAmount());
     }
 

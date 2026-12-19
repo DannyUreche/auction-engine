@@ -9,6 +9,7 @@ import java.nio.ByteBuffer;
 import java.util.zip.CRC32;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 // The pure rules behind the security fixes (no Spring context needed)
 class SecurityRulesTest {
@@ -25,6 +26,19 @@ class SecurityRulesTest {
         // the public ones still go to every tab, visitors included
         assertThat(AuctionEventService.deliversTo(AuctionEvent.deleted(5), null)).isTrue();
         assertThat(AuctionEventService.deliversTo(AuctionEvent.comment(5, "ana"), "bob")).isTrue();
+    }
+
+    @Test
+    void accountCeilingsCountPerAccountAndAction() {
+        AccountLimits limits = new AccountLimits();
+        for (int i = 0; i < 3; i++) {
+            limits.check("bid", "ana", 3, 10, "Prea multe oferte");
+        }
+        assertThatThrownBy(() -> limits.check("bid", "ana", 3, 10, "Prea multe oferte"))
+                .isInstanceOf(LoginGuard.TooManyAttemptsException.class).hasMessage("Prea multe oferte");
+        // another account, or another action of the same account, keeps its own count
+        limits.check("bid", "bob", 3, 10, "Prea multe oferte");
+        limits.check("auto-bid", "ana", 3, 10, "Prea multe schimbari");
     }
 
     @Test

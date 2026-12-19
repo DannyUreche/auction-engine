@@ -25,10 +25,14 @@ public class BidController {
     private final BidRepository bidRepository;
     private final com.DannyU.auction_engine.service.BidChainService bidChainService;
     private final com.DannyU.auction_engine.service.RecentBidsService recentBidsService;
+    private final com.DannyU.auction_engine.service.AccountLimits accountLimits;
 
     @io.swagger.v3.oas.annotations.Operation(summary = "Plaseaza o oferta")
     @PostMapping
     public Bid placeBid(@Valid @RequestBody BidRequest request, Authentication authentication) {
+        // every bid stores a row and notifies two people: far above a real bidder, even in a live show
+        accountLimits.check("bid", authentication.getName(), 600, 3000,
+                "Ai plasat foarte multe oferte in ultima vreme. Incearca din nou mai tarziu.");
         // authentication.getName() returneaza exact username-ul extras din token-ul JWT
         return bidService.placeBid(request.getItemId(), authentication.getName(), request.getAmount());
     }
