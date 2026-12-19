@@ -42,10 +42,11 @@ public class Item {
     @Column(name = "current_price", nullable = false)
     private BigDecimal currentPrice;
 
-    // Email-ul vanzatorului nu se trimite in raspunsuri (e vizibil doar in /api/users/me)
+    // Public lists show only the seller's id and username: the email (visible only in /api/users/me), country,
+    // language and account date stay out of every listing's JSON
     @ManyToOne
     @JoinColumn(name = "seller_id", nullable = false)
-    @JsonIgnoreProperties("email")
+    @JsonIgnoreProperties({"email", "country", "language", "createdAt"})
     private User seller;
 
     // Timpul cand se termina licitatia
@@ -59,7 +60,7 @@ public class Item {
     // Castigatorul licitatiei: se seteaza la inchidere, ramane null daca nu exista oferte
     @ManyToOne
     @JoinColumn(name = "winner_id")
-    @JsonIgnoreProperties("email")
+    @JsonIgnoreProperties({"email", "country", "language", "createdAt"})
     private User winner;
 
     // Pozele obiectului (tabelul item_photos), in ordinea afisarii; prima este poza principala.

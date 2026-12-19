@@ -20,10 +20,10 @@ public class Bid {
     @JoinColumn(name = "item_id", nullable = false)
     private Item item;
 
-    // Relatia catre utilizatorul care liciteaza (fara email in raspunsuri)
+    // The bidder as the public bid history shows it: id and username only (no email, country, language, account date)
     @ManyToOne
     @JoinColumn(name = "bidder_id", nullable = false)
-    @JsonIgnoreProperties("email")
+    @JsonIgnoreProperties({"email", "country", "language", "createdAt"})
     private User bidder;
 
     @Column(nullable = false)

@@ -81,11 +81,17 @@ class ApiTest {
         mockMvc.perform(get("/api/items/" + item.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Obiect test"))
-                .andExpect(jsonPath("$.seller.email").doesNotExist());
+                .andExpect(jsonPath("$.seller.username").value(seller.getUsername()))
+                .andExpect(jsonPath("$.seller.email").doesNotExist())
+                .andExpect(jsonPath("$.seller.country").doesNotExist())
+                .andExpect(jsonPath("$.seller.createdAt").doesNotExist());
         mockMvc.perform(get("/api/bids/" + item.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].amount").value(150))
-                .andExpect(jsonPath("$[0].bidder.email").doesNotExist());
+                .andExpect(jsonPath("$[0].bidder.id").value(bidder.getId()))
+                .andExpect(jsonPath("$[0].bidder.email").doesNotExist())
+                .andExpect(jsonPath("$[0].bidder.language").doesNotExist())
+                .andExpect(jsonPath("$[0].bidder.createdAt").doesNotExist());
     }
 
     @Test
