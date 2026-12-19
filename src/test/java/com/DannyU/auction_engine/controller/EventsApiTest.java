@@ -39,7 +39,12 @@ class EventsApiTest {
         auctionEventService.onAuctionEvent(AuctionEvent.bid(12345, new BigDecimal("150.00"), "ion", "Ceas vechi", java.time.LocalDateTime.of(2026, 12, 20, 18, 30)));
         auctionEventService.onAuctionEvent(AuctionEvent.closed(12345, new BigDecimal("150.00"), "ion", "Ceas vechi"));
 
+        // the events are sent by their own thread
         String body = result.getResponse().getContentAsString();
+        for (int i = 0; i < 100 && !body.contains("event:closed"); i++) {
+            Thread.sleep(20);
+            body = result.getResponse().getContentAsString();
+        }
         assertThat(body)
                 .contains("event:bid")
                 .contains("event:closed")

@@ -18,6 +18,14 @@ public class AuctionEventService {
     private static final long TIMEOUT_MS = 30 * 60 * 1000L;
 
     private final List<SseEmitter> emitters = new CopyOnWriteArrayList<>();
+    // One thread sends every event, in order: a browser that stops reading can block a write until the socket's write
+    // timeout, and that must not hold up the bid that published the event or the scheduler's thread (auctions
+    // closing on time)
+    private final java.util.concurrent.ExecutorService sender = java.util.concurrent.Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "live-events");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     // The stream is public and every open tab holds a connection and receives every event: past this many, new tabs are
     // told to come back in a minute (the reconnect delay) instead of growing memory and the fan-out without limit
@@ -44,17 +52,21 @@ public class AuctionEventService {
     // fallbackExecution = evenimentul e trimis si cand e publicat in afara unei tranzactii.
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onAuctionEvent(AuctionEvent event) {
-        for (SseEmitter emitter : emitters) {
-            send(emitter, SseEmitter.event().name(event.type()).data(event));
-        }
+        sender.execute(() -> {
+            for (SseEmitter emitter : emitters) {
+                send(emitter, SseEmitter.event().name(event.type()).data(event));
+            }
+        });
     }
 
     // Un mesaj gol la 25 de secunde tine conexiunea deschisa si elimina browserele deconectate
     @Scheduled(fixedRate = 25_000)
     public void heartbeat() {
-        for (SseEmitter emitter : emitters) {
-            send(emitter, SseEmitter.event().comment("ping"));
-        }
+        sender.execute(() -> {
+            for (SseEmitter emitter : emitters) {
+                send(emitter, SseEmitter.event().comment("ping"));
+            }
+        });
     }
 
     public int connectedClients() {
