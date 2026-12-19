@@ -31,9 +31,14 @@ public class ErrorMonitorService {
 
     static final int MAX_OPEN_ERRORS = 300;
     static final int CLIENT_REPORTS_PER_MINUTE = 20;
+    // and for the whole site: addresses are cheap to change (IPv6) and every report reads and writes the database
+    // (the open row with its stack trace, then the update), so a flood of them could use up the month's transfer.
+    // A broken release shows long before this: the same error is one row with a counter.
+    static final int CLIENT_REPORTS_PER_HOUR_TOTAL = 300;
 
     private final AppErrorRepository appErrorRepository;
     private final Map<String, Deque<Long>> clientReports = new ConcurrentHashMap<>();
+    private final Deque<Long> allClientReports = new ArrayDeque<>();
 
     // REQUIRES_NEW: the error is saved even when the failed request's transaction rolls back
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -112,10 +117,23 @@ public class ErrorMonitorService {
             while (!times.isEmpty() && now - times.peekFirst() > 60_000) {
                 times.pollFirst();
             }
-            if (times.size() >= CLIENT_REPORTS_PER_MINUTE) {
+            if (times.size() >= CLIENT_REPORTS_PER_MINUTE || !allowSiteWide(now)) {
                 return false;
             }
             times.addLast(now);
+            return true;
+        }
+    }
+
+    private boolean allowSiteWide(long now) {
+        synchronized (allClientReports) {
+            while (!allClientReports.isEmpty() && now - allClientReports.peekFirst() > 3_600_000) {
+                allClientReports.pollFirst();
+            }
+            if (allClientReports.size() >= CLIENT_REPORTS_PER_HOUR_TOTAL) {
+                return false;
+            }
+            allClientReports.addLast(now);
             return true;
         }
     }
