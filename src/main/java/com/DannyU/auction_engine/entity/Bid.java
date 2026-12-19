@@ -15,9 +15,12 @@ public class Bid {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    // Relatia catre obiectul pe care se liciteaza
+    // Relatia catre obiectul pe care se liciteaza. In a bid's JSON (my bids, the answer to a bid) the listing comes
+    // without its description and characteristics: nothing reads them there, and "my bids" repeated them for every
+    // bid (up to 300)
     @ManyToOne
     @JoinColumn(name = "item_id", nullable = false)
+    @JsonIgnoreProperties({"description", "attributes"})
     private Item item;
 
     // The bidder as the public bid history shows it: id and username only (no email, country, language, account date)
