@@ -319,7 +319,9 @@ Each record: the situation, the decision, what else was considered, and the cons
   - *Polling*: simple but slow (seconds of delay) and costly with many viewers. It is kept only as a 30 s fallback.
 - **Consequences:** plain HTTP through Render's proxy, automatic reconnection, easy to test. Sending still goes
   through REST, which keeps validation and auth in one place. The emitters live in memory, so a second instance
-  would need a shared channel (Redis or PostgreSQL `LISTEN/NOTIFY`).
+  would need a shared channel (Redis or PostgreSQL `LISTEN/NOTIFY`). `EventSource` can't send the JWT, so a
+  signed-in tab adds an event ticket from `/api/users/me` (`?me=`, a token that only opens the stream): the personal
+  pings (notification, message, typing, read) go only to the tabs of their recipient, the rest to everyone.
 
 ### ADR-005: Stateless JWT that dies with the password
 
