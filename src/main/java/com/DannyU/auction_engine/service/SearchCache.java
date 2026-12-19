@@ -37,6 +37,11 @@ public class SearchCache {
     // Economy mode (DbEconomy): answers live this long instead (every listing change still empties them)
     static final long STRETCHED_MILLIS = 10 * 60_000;
     private volatile boolean stretched;
+    // The last answer read for each key, kept when a change empties `entries` (and also when something changed while
+    // it was read). Served only when the economy mode refuses a new read (DbEconomy.Busy) and it is at most
+    // STRETCHED_MILLIS old: someone bidding all the time empties the cache with every bid, and the home page would
+    // otherwise get errors instead of a list a few minutes old (its prices are patched by the live events anyway).
+    private final Map<String, Cached> lastKnown;
 
     private record Cached(ItemSearchService.Page page, long at) {
     }
@@ -46,6 +51,12 @@ public class SearchCache {
         this.ttlMillis = Math.max(0, seconds) * 1000;
         // access order + a size cap: a bot asking for random words only pushes out the oldest answers
         this.entries = java.util.Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<String, Cached> eldest) {
+                return size() > Math.max(1, maxEntries);
+            }
+        });
+        this.lastKnown = java.util.Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
             @Override
             protected boolean removeEldestEntry(Map.Entry<String, Cached> eldest) {
                 return size() > Math.max(1, maxEntries);
@@ -66,10 +77,21 @@ public class SearchCache {
             return hit.page();
         }
         long before = GENERATION.get();
-        ItemSearchService.Page page = load.get();
+        ItemSearchService.Page page;
+        try {
+            page = load.get();
+        } catch (DbEconomy.Busy busy) {
+            Cached old = lastKnown.get(key);
+            if (old != null && now - old.at() < STRETCHED_MILLIS) {
+                return old.page();
+            }
+            throw busy;
+        }
+        Cached read = new Cached(page, now);
+        lastKnown.put(key, read);
         // a listing changed while the database was read: the answer may already be old
         if (GENERATION.get() == before) {
-            entries.put(key, new Cached(page, now));
+            entries.put(key, read);
         }
         return page;
     }
