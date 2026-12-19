@@ -15,6 +15,7 @@ import java.util.List;
 public class CollectionController {
 
     private final CollectionService collectionService;
+    private final com.DannyU.auction_engine.service.DbEconomy dbEconomy;
 
     public record CollectionRequest(String title, String description, Boolean publicList) {
         boolean isPublic() {
@@ -37,6 +38,7 @@ public class CollectionController {
     @io.swagger.v3.oas.annotations.Operation(summary = "O colectie (publica sau a mea)")
     @GetMapping("/api/collections/{id}")
     public CollectionService.Details details(@PathVariable Integer id, Authentication authentication) {
+        dbEconomy.heavyRead(); // up to 60 whole listings
         return collectionService.details(id, authentication == null ? null : authentication.getName());
     }
 

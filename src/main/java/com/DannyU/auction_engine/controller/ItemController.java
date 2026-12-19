@@ -217,6 +217,7 @@ public class ItemController {
     @io.swagger.v3.oas.annotations.Operation(summary = "Cat s-au vandut obiecte asemanatoare")
     @GetMapping("/{id}/price-estimate")
     public org.springframework.http.ResponseEntity<PriceEstimateService.Estimate> priceEstimate(@PathVariable Integer id) {
+        dbEconomy.heavyRead(); // reads up to 200 sales; the card hides itself when refused
         return priceEstimateService.estimate(id).map(org.springframework.http.ResponseEntity::ok)
                 .orElse(org.springframework.http.ResponseEntity.noContent().build());
     }
@@ -225,6 +226,7 @@ public class ItemController {
     @io.swagger.v3.oas.annotations.Operation(summary = "Predictia pretului final pentru o licitatie in desfasurare")
     @GetMapping("/{id}/price-prediction")
     public org.springframework.http.ResponseEntity<com.DannyU.auction_engine.service.PricePredictionService.Prediction> pricePrediction(@PathVariable Integer id) {
+        dbEconomy.heavyRead(); // reads up to 300 sales
         return pricePredictionService.predict(id).map(org.springframework.http.ResponseEntity::ok)
                 .orElse(org.springframework.http.ResponseEntity.noContent().build());
     }
@@ -240,6 +242,7 @@ public class ItemController {
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Categorie necunoscuta: " + category);
         }
+        dbEconomy.heavyRead(); // the estimate plus six aggregate queries
         return sellerAdviceService.advice(name, parsed);
     }
 

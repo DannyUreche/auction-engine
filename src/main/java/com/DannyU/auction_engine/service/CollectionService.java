@@ -8,13 +8,17 @@ import com.DannyU.auction_engine.repository.CollectionItemRepository;
 import com.DannyU.auction_engine.repository.ItemCollectionRepository;
 import com.DannyU.auction_engine.repository.ItemRepository;
 import com.DannyU.auction_engine.repository.UserRepository;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 // Personal lists of auctions ("colectii"): e.g. "Cadouri de Craciun", "Ceasuri de urmarit". Public lists can be
@@ -27,6 +31,7 @@ public class CollectionService {
     private final CollectionItemRepository collectionItemRepository;
     private final ItemRepository itemRepository;
     private final UserRepository userRepository;
+    private final EntityManager entityManager;
 
     // A list card: up to 4 photos for the mosaic
     public record Summary(Integer id, String title, String description, boolean publicList, String owner, long items,
@@ -39,13 +44,12 @@ public class CollectionService {
 
     @Transactional(readOnly = true)
     public List<Summary> mine(String username) {
-        return collectionRepository.findByOwner_IdOrderByUpdatedAtDesc(find(username).getId()).stream().map(this::summary).toList();
+        return summaries(collectionRepository.findByOwner_IdOrderByUpdatedAtDesc(find(username).getId()));
     }
 
     @Transactional(readOnly = true)
     public List<Summary> publicOf(String username) {
-        return collectionRepository.findByOwner_IdAndPublicListTrueOrderByUpdatedAtDesc(find(username).getId()).stream()
-                .map(this::summary).toList();
+        return summaries(collectionRepository.findByOwner_IdAndPublicListTrueOrderByUpdatedAtDesc(find(username).getId()));
     }
 
     // viewer may be null (visitor without an account)
@@ -146,10 +150,38 @@ public class CollectionService {
     }
 
     private Summary summary(ItemCollection collection) {
-        List<CollectionItem> entries = collectionItemRepository.findByCollection_IdOrderByAddedAtDesc(collection.getId());
-        List<String> previews = entries.stream().map(entry -> entry.getItem().getImageUrl()).filter(Objects::nonNull).limit(4).toList();
-        return new Summary(collection.getId(), collection.getTitle(), collection.getDescription(), collection.isPublicList(),
-                collection.getOwner().getUsername(), entries.size(), previews, collection.getUpdatedAt());
+        return summaries(List.of(collection)).getFirst();
+    }
+
+    // The item count and the main photos of the 4 newest items with a photo, in two small queries: loading every
+    // listing of every list with its photos (up to 20 lists x 60 listings) on each visit of a public profile cost far
+    // more database transfer than the cards show
+    @SuppressWarnings("unchecked")
+    private List<Summary> summaries(List<ItemCollection> collections) {
+        if (collections.isEmpty()) {
+            return List.of();
+        }
+        List<Integer> ids = collections.stream().map(ItemCollection::getId).toList();
+        Map<Integer, Long> counts = new HashMap<>();
+        List<Object[]> countRows = entityManager.createNativeQuery(
+                        "SELECT collection_id, COUNT(*) FROM collection_items WHERE collection_id IN (:ids) GROUP BY collection_id")
+                .setParameter("ids", ids).getResultList();
+        countRows.forEach(row -> counts.put(((Number) row[0]).intValue(), ((Number) row[1]).longValue()));
+        Map<Integer, List<String>> previews = new HashMap<>();
+        List<Object[]> photoRows = entityManager.createNativeQuery("""
+                        SELECT collection_id, image_filename FROM (
+                            SELECT ci.collection_id, p.image_filename,
+                                   ROW_NUMBER() OVER (PARTITION BY ci.collection_id ORDER BY ci.added_at DESC, ci.id DESC) AS n
+                            FROM collection_items ci JOIN item_photos p ON p.item_id = ci.item_id AND p.position = 0
+                            WHERE ci.collection_id IN (:ids)) newest
+                        WHERE n <= 4 ORDER BY collection_id, n""")
+                .setParameter("ids", ids).getResultList();
+        photoRows.forEach(row -> previews.computeIfAbsent(((Number) row[0]).intValue(), id -> new ArrayList<>())
+                .add("/api/images/" + row[1]));
+        return collections.stream().map(collection -> new Summary(collection.getId(), collection.getTitle(),
+                collection.getDescription(), collection.isPublicList(), collection.getOwner().getUsername(),
+                counts.getOrDefault(collection.getId(), 0L), previews.getOrDefault(collection.getId(), List.of()),
+                collection.getUpdatedAt())).toList();
     }
 
     private ItemCollection own(Integer id, String username) {
