@@ -61,6 +61,13 @@ public class GlobalExceptionHandler {
                 .body(Map.of("eroare", "A aparut o eroare neasteptata. Am inregistrat-o si o vom rezolva."));
     }
 
+    // Economy mode: the site's allowance of heavy reads for this minute is used up (DbEconomy). 429, not 503: the
+    // frontend reads a 503 as the database being down
+    @ExceptionHandler(com.DannyU.auction_engine.service.DbEconomy.Busy.class)
+    public ResponseEntity<Map<String, String>> handleEconomyBusy(RuntimeException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "60").body(Map.of("eroare", ex.getMessage()));
+    }
+
     // Brute-force protection (LoginGuard): too many wrong passwords or codes for one account
     @ExceptionHandler(com.DannyU.auction_engine.service.LoginGuard.TooManyAttemptsException.class)
     public ResponseEntity<Map<String, String>> handleTooManyAttempts(RuntimeException ex) {

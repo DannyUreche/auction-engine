@@ -378,6 +378,17 @@ Authorization: Bearer {{loginVanzator.response.body.$.token}}
 POST {{baseUrl}}/api/admin/db/cleanup
 Authorization: Bearer {{loginVanzator.response.body.$.token}}
 
+### Economy mode: on or off, why, the last hour's transfer against the hourly limit, heavy reads refused
+GET {{baseUrl}}/api/admin/db/economy
+Authorization: Bearer {{loginVanzator.response.body.$.token}}
+
+### Switch it: AUTO (starts and stops by itself), ON or OFF (until switched again or the server restarts)
+POST {{baseUrl}}/api/admin/db/economy
+Authorization: Bearer {{loginVanzator.response.body.$.token}}
+Content-Type: application/json
+
+{"mode": "AUTO"}
+
 ### Admin items table: searched on the server (name, seller, winner or id), newest first, 100 by default, max 1000
 GET {{baseUrl}}/api/admin/items?q=laptop&limit=20
 Authorization: Bearer {{loginVanzator.response.body.$.token}}

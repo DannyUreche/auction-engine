@@ -4,12 +4,17 @@ import { api } from '../api.js'
 import { Icon } from './icons.jsx'
 
 // Admins only: a bar under the header when the free database nears one of its limits (monthly transfer, compute
-// hours, space). The server answers from memory (GET /api/admin/db/level); it is asked when the admin opens a page,
-// at most every 5 minutes, never in the background. Hiding it lasts for this browser session and this level: a worse
-// level shows again.
+// hours, space) or the economy mode is on. The server answers from memory (GET /api/admin/db/level); it is asked when
+// the admin opens a page, at most every 5 minutes, never in the background. Hiding it lasts for this browser session
+// and this level: a worse level (or the economy mode starting) shows again.
 const EVERY_MS = 5 * 60 * 1000
 let askedAt = 0
 let known = null
+
+// The economy mode was switched: ask again on the next page
+export function refreshDbLevel() {
+  askedAt = 0
+}
 
 export const DB_LEVELS = {
   WATCH: { label: 'Atentie', tone: 'bg-amber-50 text-amber-900 ring-amber-200' },
@@ -33,13 +38,15 @@ export default function DbWarningBar() {
       .catch(() => {})
   }, [pathname])
 
-  const look = level && DB_LEVELS[level.level]
+  const economy = level?.economy === true
+  const look = level && (DB_LEVELS[level.level] ?? (economy ? DB_LEVELS.WATCH : null))
+  const key = level && (economy ? `${level.level}:economy` : level.level)
   // the admin page's "Baza de date" tab shows all of it
-  if (!look || hidden === level.level || (pathname === '/admin' && search.includes('tab=db'))) return null
+  if (!look || hidden === key || (pathname === '/admin' && search.includes('tab=db'))) return null
 
   function hide() {
-    sessionStorage.setItem('dbWarningHidden', level.level)
-    setHidden(level.level)
+    sessionStorage.setItem('dbWarningHidden', key)
+    setHidden(key)
   }
 
   return (
@@ -47,7 +54,10 @@ export default function DbWarningBar() {
       <div role="status" className={`flex items-start gap-3 rounded-xl px-4 py-3 text-sm shadow-sm ring-1 ${look.tone}`}>
         <Icon name="database" size={20} mono />
         <p className="min-w-0 flex-1">
-          <b>Baza de date · {look.label}:</b> {level.warnings[0] ?? 'consumul lunii a trecut de jumatatea limitei.'}{' '}
+          <b>Baza de date · {economy ? 'Mod economic' : look.label}:</b>{' '}
+          {economy
+            ? 'cautarile si listele grele sunt limitate pentru vizitatori, ca baza sa nu ramana fara transfer.'
+            : (level.warnings[0] ?? 'consumul lunii a trecut de jumatatea limitei.')}{' '}
           <Link to="/admin?tab=db" className="font-semibold underline underline-offset-2">
             Vezi detalii
           </Link>

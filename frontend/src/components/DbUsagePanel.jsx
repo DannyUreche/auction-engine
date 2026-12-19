@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, formatDate } from '../api.js'
 import { BidsPerDay } from './AdminCharts.jsx'
-import { DB_LEVELS } from './DbWarningBar.jsx'
+import { DB_LEVELS, refreshDbLevel } from './DbWarningBar.jsx'
 import { Icon } from './icons.jsx'
 import { Alert, Button, Loading } from './ui.jsx'
 
@@ -64,6 +64,7 @@ export default function DbUsagePanel() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [cleaning, setCleaning] = useState(false)
+  const [switching, setSwitching] = useState(false)
   const [scope, setScope] = useState('month')
 
   const load = () =>
@@ -91,6 +92,21 @@ export default function DbUsagePanel() {
     }
   }
 
+  async function setEconomy(mode) {
+    if (mode === data?.economy?.mode) return
+    setSwitching(true)
+    setError('')
+    try {
+      const economy = await api('/admin/db/economy', { method: 'POST', body: { mode } })
+      setData((current) => current && { ...current, economy })
+      refreshDbLevel()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSwitching(false)
+    }
+  }
+
   if (!data && !error) return <Loading />
   if (!data) {
     return (
@@ -100,7 +116,7 @@ export default function DbUsagePanel() {
     )
   }
 
-  const { report, lastCleanup } = data
+  const { report, lastCleanup, economy } = data
   const { usage, storage } = report
   const look = DB_LEVELS[usage.level]
   const sources = scope === 'month' ? report.month : report.today
@@ -164,6 +180,8 @@ export default function DbUsagePanel() {
           : `Neon: ${formatBytes(usage.neon.transferBytes ?? 0)} transfer, ${number(usage.neon.computeHours ?? 0)} CU-ore, ${formatBytes(usage.neon.storageBytes ?? 0)} spatiu.`}
         {usage.neon?.error && ` ${usage.neon.error}`}
       </p>
+
+      {economy && <EconomyCard economy={economy} onChange={setEconomy} switching={switching} />}
 
       <section>
         <h3 className="text-sm font-bold tracking-wide text-slate-500 uppercase">Transfer pe zi, luna asta ({unit})</h3>
@@ -250,6 +268,60 @@ export default function DbUsagePanel() {
         </ul>
       </section>
     </div>
+  )
+}
+
+const ECONOMY_MODES = [
+  ['AUTO', 'Automat'],
+  ['ON', 'Pornit'],
+  ['OFF', 'Oprit'],
+]
+
+// The economy mode (DbEconomy on the server): whether it is on, why, and the admin's switch
+function EconomyCard({ economy, onChange, switching }) {
+  return (
+    <section className={`rounded-xl p-4 ring-1 ${economy.active ? DB_LEVELS.WATCH.tone : 'bg-white shadow-sm ring-slate-200'}`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Mod economic</p>
+          <p className="mt-1 text-lg font-bold text-slate-900">{economy.active ? 'Pornit' : 'Oprit'}</p>
+          <p className="mt-0.5 text-sm text-slate-700">{economy.reason ?? 'Porneste singur daca e nevoie.'}</p>
+          {economy.since && <p className="mt-0.5 text-xs text-slate-500">{`Pornit singur pe ${formatDate(economy.since)}`}</p>}
+        </div>
+        <div role="group" aria-label="Modul economic" className="flex gap-1 rounded-lg bg-slate-100 p-1 text-xs font-semibold">
+          {ECONOMY_MODES.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => onChange(key)}
+              disabled={switching}
+              aria-pressed={economy.mode === key}
+              className={`rounded-md px-3 py-1 disabled:opacity-60 ${economy.mode === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="mt-3 text-sm text-slate-700">
+        {`Ultima ora: ${number(economy.lastHourMb)} MB din ${number(economy.hourLimitMb, 0)} MB pe ora`}
+        {' · '}
+        {`Cereri grele refuzate de la pornirea serverului: ${number(economy.refused, 0)}`}
+      </p>
+      <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs text-slate-500">
+        <li>
+          {`Porneste singur cand intr-o ora baza trimite peste limita pe ora (de ${number(economy.hourFactor, 0)} ori ritmul care incape in transferul lunii) sau cand s-a folosit 90% din transferul lunii.`}
+        </li>
+        <li>
+          {`Cat e pornit, cautarile si listele grele pe care cache-ul nu le stie au impreuna ${economy.heavyReadsPerMinute} de cereri pe minut pentru tot site-ul; peste ele vizitatorii primesc „incearca din nou peste un minut”.`}
+        </li>
+        <li>Raspunsurile din cache tin 10 minute in loc de 2, iar micsorarea pozelor vechi asteapta. Administratorii nu sunt limitati.</li>
+        <li>
+          Se opreste singur dupa cel putin 15 minute, cand ultima ora coboara sub jumatate din limita. „Pornit” si „Oprit” tin pana schimbi din
+          nou sau pana reporneste serverul.
+        </li>
+      </ul>
+    </section>
   )
 }
 

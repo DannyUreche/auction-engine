@@ -37,6 +37,7 @@ public class BackgroundJobs {
     private final ExchangeRateService rates;
     private final DbUsageService usage;
     private final DbCleanupService cleanup;
+    private final DbEconomy economy;
     private final DatabaseStartup startup;
     private final boolean enabled;
 
@@ -51,7 +52,7 @@ public class BackgroundJobs {
 
     public BackgroundJobs(AuctionScheduler auctions, CampaignService campaigns, OrderService orders, PhotoOptimizer photos,
                           AiModerationService moderation, ListingModerator moderator, ExchangeRateService rates,
-                          DbUsageService usage, DbCleanupService cleanup, DatabaseStartup startup,
+                          DbUsageService usage, DbCleanupService cleanup, DbEconomy economy, DatabaseStartup startup,
                           @Value("${app.jobs.enabled:true}") boolean enabled) {
         this.auctions = auctions;
         this.campaigns = campaigns;
@@ -62,6 +63,7 @@ public class BackgroundJobs {
         this.rates = rates;
         this.usage = usage;
         this.cleanup = cleanup;
+        this.economy = economy;
         this.startup = startup;
         this.enabled = enabled;
     }
@@ -150,7 +152,8 @@ public class BackgroundJobs {
         if (!enabled || !startup.ready() || !usage.visitorsActive()) {
             return;
         }
-        if (!photosDone) {
+        // slimming reads whole photos out of the database: it waits while the site saves transfer
+        if (!photosDone && !economy.active()) {
             Boolean more = run("photos", photos::optimizeStoredPhotos);
             photosDone = Boolean.FALSE.equals(more);
         }

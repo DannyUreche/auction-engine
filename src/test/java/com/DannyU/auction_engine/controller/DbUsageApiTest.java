@@ -4,6 +4,7 @@ import com.DannyU.auction_engine.entity.Item;
 import com.DannyU.auction_engine.entity.User;
 import com.DannyU.auction_engine.repository.ItemRepository;
 import com.DannyU.auction_engine.repository.UserRepository;
+import com.DannyU.auction_engine.service.DbEconomy;
 import com.DannyU.auction_engine.service.DbTraffic;
 import com.DannyU.auction_engine.service.JwtService;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,11 +12,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -44,6 +48,8 @@ class DbUsageApiTest {
     private JdbcTemplate jdbc;
     @Autowired
     private ItemRepository itemRepository;
+    @Autowired
+    private DbEconomy dbEconomy;
 
     private User admin;
     private User someone;
@@ -73,6 +79,54 @@ class DbUsageApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.storagePercent").isNumber())
                 .andExpect(jsonPath("$.warnings").isArray());
+    }
+
+    // The economy mode: admins switch it (audit log), and while it is on the heavy public reads that came through
+    // Cloudflare share a small allowance for the whole site; admins and requests from elsewhere are never limited
+    @Test
+    void theEconomyModeLimitsHeavyPublicReadsWhileItIsOn() throws Exception {
+        mockMvc.perform(post("/api/admin/db/economy").header("Authorization", bearer(someone))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"mode\":\"ON\"}"))
+                .andExpect(status().isForbidden());
+        try {
+            mockMvc.perform(post("/api/admin/db/economy").header("Authorization", bearer(admin))
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"mode\":\"ON\"}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.active").value(true))
+                    .andExpect(jsonPath("$.mode").value("ON"))
+                    .andExpect(jsonPath("$.heavyReadsPerMinute").value(30));
+            mockMvc.perform(get("/api/admin/db/level").header("Authorization", bearer(admin)))
+                    .andExpect(jsonPath("$.economy").value(true));
+            mockMvc.perform(get("/api/admin/db").header("Authorization", bearer(admin)))
+                    .andExpect(jsonPath("$.economy.reason").value("Pornit de un administrator."));
+            mockMvc.perform(get("/api/admin/audit").header("Authorization", bearer(admin)))
+                    .andExpect(jsonPath("$[0].action").value("SET_DB_ECONOMY"))
+                    .andExpect(jsonPath("$[0].details").value("Mod economic: pornit"));
+
+            // the allowance (30 a minute, a minute's worth at once), then 429 for a minute
+            MvcResult refused = null;
+            int allowed = 0;
+            while (refused == null && allowed < 100) {
+                MvcResult result = mockMvc.perform(get("/api/items").param("size", "1").header("CF-Connecting-IP", "203.0.113.9")).andReturn();
+                if (result.getResponse().getStatus() == 429) {
+                    refused = result;
+                } else {
+                    assertThat(result.getResponse().getStatus()).isEqualTo(200);
+                    allowed++;
+                }
+            }
+            assertThat(refused).isNotNull();
+            assertThat(allowed).isGreaterThanOrEqualTo(30);
+            assertThat(refused.getResponse().getHeader("Retry-After")).isEqualTo("60");
+            assertThat(refused.getResponse().getContentAsString(StandardCharsets.UTF_8)).contains("peste un minut");
+
+            mockMvc.perform(get("/api/items").param("size", "1").header("CF-Connecting-IP", "203.0.113.9")
+                    .header("Authorization", bearer(admin))).andExpect(status().isOk());
+            mockMvc.perform(get("/api/items").param("size", "1")).andExpect(status().isOk());
+        } finally {
+            dbEconomy.setMode(DbEconomy.Mode.AUTO);
+        }
+        assertThat(dbEconomy.active()).isFalse();
     }
 
     // Every request that used the database is counted under its route (CountingSocketFactory + the observation handler)

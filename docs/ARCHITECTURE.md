@@ -436,7 +436,10 @@ Each record: the situation, the decision, what else was considered, and the cons
   memory until any listing changes (an entity listener empties them at once and after the commit); open pages patch
   their lists from the live events instead of reloading; polling stops in hidden or untouched tabs. A daily cleanup
   deletes expired tokens, old read notifications and photos no listing uses; the weekly backup leaves out data the app
-  can rebuild.
+  can rebuild. As a last line, an economy mode watches the whole site rather than single addresses (a class can share
+  one): when the database sent 8 times the month's pace in the last hour, or 90% of the month is used, cached answers
+  live longer and the heavy public reads the cache can't answer share 30 a minute for the whole site (429 past it,
+  admins never limited), so a scraper or a looping client costs a minute of refused searches instead of weeks offline.
 - **Alternatives:** a paid database plan (removes the cliff, costs money every month); Neon's usage API alone (it lags
   and doesn't say which code used the transfer); a CDN in front of the photos (helps the photos only).
 - **Consequences:** a scripted visit of the main pages moves ~0.4 MB out of the database, and an idle site lets it

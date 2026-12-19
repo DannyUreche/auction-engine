@@ -26,6 +26,7 @@ public class BidController {
     private final com.DannyU.auction_engine.service.BidChainService bidChainService;
     private final com.DannyU.auction_engine.service.RecentBidsService recentBidsService;
     private final com.DannyU.auction_engine.service.AccountLimits accountLimits;
+    private final com.DannyU.auction_engine.service.DbEconomy dbEconomy;
 
     @io.swagger.v3.oas.annotations.Operation(summary = "Plaseaza o oferta")
     @PostMapping
@@ -62,6 +63,7 @@ public class BidController {
     @io.swagger.v3.oas.annotations.Operation(summary = "Verifica lantul criptografic al ofertelor unui obiect")
     @GetMapping("/{itemId}/verify")
     public com.DannyU.auction_engine.service.BidChainService.Verification verify(@PathVariable Integer itemId) {
+        dbEconomy.heavyRead();
         return bidChainService.verify(itemId);
     }
 
@@ -74,6 +76,7 @@ public class BidController {
     @io.swagger.v3.oas.annotations.Operation(summary = "Istoricul ofertelor unui obiect")
     @GetMapping("/{itemId}")
     public List<Bid> getItemBids(@PathVariable Integer itemId) {
+        // not limited by the economy mode: the item page loads it together with the listing and would fail whole
         return bidService.getBidsForItem(itemId);
     }
 }

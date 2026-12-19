@@ -54,6 +54,7 @@ public class ItemController {
     private final BidRepository bidRepository;
     private final ItemSearchService itemSearchService;
     private final SearchCache searchCache;
+    private final com.DannyU.auction_engine.service.DbEconomy dbEconomy;
     private final AlertService alertService;
     private final FeaturedService featuredService;
     private final PriceEstimateService priceEstimateService;
@@ -152,6 +153,7 @@ public class ItemController {
     // Paged (it used to return every item ever listed: close to 1 MB with the demo data, and unbounded)
     @GetMapping
     public List<Item> getAllItems(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
+        dbEconomy.heavyRead();
         return itemRepository.findAll(org.springframework.data.domain.PageRequest.of(Math.min(Math.max(0, page), MAX_PAGE), Math.max(1, Math.min(100, size)),
                 org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "id"))).getContent();
     }
@@ -202,6 +204,7 @@ public class ItemController {
                                          @RequestParam java.util.Map<String, String> params) {
         // the same list for every visitor: kept a short while and emptied by any change to a listing (SearchCache)
         return searchCache.get(params, () -> {
+            dbEconomy.heavyRead();
             ItemSearchService.Request request = itemSearchService.parse(params);
             return itemSearchService.search(request.filters(), page, size, request.countKeys());
         });
@@ -265,6 +268,7 @@ public class ItemController {
         if (userAgent != null && userAgent.startsWith("Render/")) {
             return List.of();
         }
+        dbEconomy.heavyRead();
         return itemRepository.findByActiveTrue(org.springframework.data.domain.PageRequest.of(Math.min(Math.max(0, page), MAX_PAGE), Math.max(1, Math.min(200, size)),
                 org.springframework.data.domain.Sort.by("endTime"))).getContent();
     }
@@ -275,6 +279,7 @@ public class ItemController {
     // (a query parameter, not a path segment: /by-seller/order would collide with /{id}/order)
     @GetMapping("/by-seller")
     public List<Item> getSellerItems(@RequestParam String username, @RequestParam(defaultValue = "7") int size) {
+        dbEconomy.heavyRead();
         return itemRepository.findBySellerUsernameAndActiveTrueOrderByIdDesc(username,
                 org.springframework.data.domain.PageRequest.of(0, Math.max(1, Math.min(24, size))));
     }

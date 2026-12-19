@@ -34,6 +34,9 @@ public class SearchCache {
 
     private final long ttlMillis;
     private final Map<String, Cached> entries;
+    // Economy mode (DbEconomy): answers live this long instead (every listing change still empties them)
+    static final long STRETCHED_MILLIS = 10 * 60_000;
+    private volatile boolean stretched;
 
     private record Cached(ItemSearchService.Page page, long at) {
     }
@@ -59,7 +62,7 @@ public class SearchCache {
         String key = key(params);
         long now = System.currentTimeMillis();
         Cached hit = entries.get(key);
-        if (hit != null && now - hit.at() < ttlMillis) {
+        if (hit != null && now - hit.at() < ttl()) {
             return hit.page();
         }
         long before = GENERATION.get();
@@ -85,7 +88,7 @@ public class SearchCache {
         }
         long now = System.currentTimeMillis();
         CachedValue hit = values.get(key);
-        if (hit != null && now - hit.at() < ttlMillis) {
+        if (hit != null && now - hit.at() < ttl()) {
             return (T) hit.value();
         }
         long before = GENERATION.get();
@@ -109,6 +112,15 @@ public class SearchCache {
 
     public int size() {
         return entries.size();
+    }
+
+    // Called by DbEconomy when the economy mode starts or ends
+    public void stretch(boolean on) {
+        stretched = on;
+    }
+
+    private long ttl() {
+        return stretched ? Math.max(ttlMillis, STRETCHED_MILLIS) : ttlMillis;
     }
 
     // A listing changed: empty the cache now and once more when the transaction ends (another request could read the

@@ -116,6 +116,7 @@ public class DbUsageService {
     private volatile long storageBytes = -1;
     private volatile long storageCheckedAt;
     private volatile Level lastLevel = Level.OK;
+    private volatile double lastTransferPercent;
     private volatile long levelAt;
     private String alertsMonth;
     private Map<String, Integer> alertsSent = Map.of();
@@ -153,12 +154,20 @@ public class DbUsageService {
         if (now - levelAt > 5 * 60_000) {
             levelAt = now;
             try {
-                lastLevel = usage().level();
+                Usage usage = usage();
+                lastLevel = usage.level();
+                lastTransferPercent = usage.transfer().percent();
             } catch (RuntimeException e) {
                 log.debug("Usage level not worked out: {}", e.getMessage());
             }
         }
         return lastLevel;
+    }
+
+    // The share of the month's transfer already used, from the same memory as currentLevel (DbEconomy asks it often)
+    public double transferPercent() {
+        currentLevel();
+        return lastTransferPercent;
     }
 
     // ---------- Awake time (memory only, every 15 s) ----------
@@ -533,6 +542,7 @@ public class DbUsageService {
         }
         Usage usage = usage();
         lastLevel = usage.level();
+        lastTransferPercent = usage.transfer().percent();
         levelAt = System.currentTimeMillis();
         String key = "db_alert:" + usage.month();
         if (!usage.month().equals(alertsMonth)) {

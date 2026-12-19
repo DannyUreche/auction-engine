@@ -35,6 +35,7 @@ public class UserController {
     private final BadgeService badgeService;
     private final FollowService followService;
     private final com.DannyU.auction_engine.service.JwtService jwtService;
+    private final com.DannyU.auction_engine.service.DbEconomy dbEconomy;
 
     public record DeleteRequest(String confirm) {
     }
@@ -141,6 +142,7 @@ public class UserController {
     @io.swagger.v3.oas.annotations.Operation(summary = "Profilul public al unui utilizator")
     @GetMapping("/{username}/profile")
     public PublicProfile getProfile(@PathVariable String username) {
+        dbEconomy.heavyRead();
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("Utilizatorul nu a fost gasit!"));
         // Only the newest listings (a demo seller gathers hundreds over the months, and the closed unsold ones were
