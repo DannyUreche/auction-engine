@@ -23,7 +23,8 @@ public interface BidRepository extends JpaRepository<Bid, Integer> {
     Optional<Bid> findTopByItemIdOrderByAmountDesc(Integer itemId);
 
     // Pentru ruta GET /api/bids/my (ofertele utilizatorului logat, cele mai noi primele)
-    List<Bid> findByBidderUsernameOrderByCreatedAtDesc(String username);
+    // "Ofertele mele": the newest 300 (each bid comes with its listing; an auto-bid war alone makes dozens)
+    List<Bid> findTop300ByBidder_UsernameOrderByCreatedAtDescIdDesc(String username);
 
     // Pentru pagina de administrare
 

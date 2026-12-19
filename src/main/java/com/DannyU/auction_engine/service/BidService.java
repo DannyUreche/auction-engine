@@ -154,7 +154,7 @@ public class BidService {
     }
 
     public List<Bid> getBidsForUser(String bidderUsername) {
-        return bidRepository.findByBidderUsernameOrderByCreatedAtDesc(bidderUsername);
+        return bidRepository.findTop300ByBidder_UsernameOrderByCreatedAtDescIdDesc(bidderUsername);
     }
 
     // Locked read: every path that changes the price (bid, auto-bid, buy now) waits for the previous one
