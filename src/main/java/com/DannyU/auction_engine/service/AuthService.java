@@ -50,7 +50,7 @@ public class AuthService {
         if (userRepository.existsByUsernameIgnoreCase(request.getUsername())) {
             throw new IllegalArgumentException("Acest username este deja folosit!");
         }
-        if (userRepository.existsByEmail(request.getEmail())) {
+        if (userRepository.existsByEmailIgnoreCase(request.getEmail().trim())) {
             throw new IllegalArgumentException("Acest email este deja inregistrat!");
         }
         if (userRepository.countByCreatedAtAfterAndEmailNotLike(java.time.LocalDateTime.now().minusHours(1), "%@demo.licitatii.live") >= (long) authPerMinute * 6) {
@@ -120,7 +120,7 @@ public class AuthService {
             throw new IllegalArgumentException("Autentificarea cu Google nu este configurata!");
         }
         GoogleTokenVerifier.GoogleProfile profile = googleTokenVerifier.verify(credential);
-        User user = userRepository.findByEmail(profile.email()).orElseGet(() -> {
+        User user = userRepository.findByEmailIgnoreCase(profile.email()).orElseGet(() -> {
             User created = new User();
             created.setUsername(uniqueUsername(profile.email()));
             created.setEmail(profile.email());

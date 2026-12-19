@@ -64,6 +64,6 @@ public class EmailVerificationService {
         if (!loginGuard.allowEmail(email)) {
             return;
         }
-        userRepository.findByEmail(email.trim()).filter(user -> !user.isEmailVerified()).ifPresent(this::sendLink);
+        userRepository.findByEmailIgnoreCase(email.trim()).filter(user -> !user.isEmailVerified()).ifPresent(this::sendLink);
     }
 }

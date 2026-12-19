@@ -79,6 +79,19 @@ class PasswordResetApiTest {
                 .andExpect(jsonPath("$.eroare").value("Parola trebuie sa aiba minim 6 caractere!"));
     }
 
+    @Test
+    void theAddressMayBeTypedInOtherLetterCase() throws Exception {
+        User user = createUser();
+        post("/api/auth/forgot-password", "{\"email\": \"" + user.getEmail().toUpperCase() + "\"}")
+                .andExpect(status().isOk());
+        verify(emailService).send(eq(user.getEmail()), anyString(), any(EmailLetter.class));
+        // and the same inbox can't open a second account
+        post("/api/auth/register", "{\"username\": \"alt_" + UUID.randomUUID().toString().substring(0, 8)
+                + "\", \"email\": \"" + user.getEmail().toUpperCase() + "\", \"password\": \"parola123\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.eroare").value("Acest email este deja inregistrat!"));
+    }
+
     private ResultActions post(String url, String json) throws Exception {
         return mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(url)
                 .contentType(MediaType.APPLICATION_JSON).content(json));

@@ -30,6 +30,9 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     boolean existsByEmail(String email);
 
+    // Mail providers ignore letter case, so "Ana@x.ro" and "ana@x.ro" are the same inbox
+    boolean existsByEmailIgnoreCase(String email);
+
     // New accounts in a time window (site-wide registration ceiling in AuthService)
     long countByCreatedAtAfterAndEmailNotLike(java.time.LocalDateTime since, String emailPattern);
 }

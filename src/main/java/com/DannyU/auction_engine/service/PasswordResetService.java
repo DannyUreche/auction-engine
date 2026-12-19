@@ -39,7 +39,7 @@ public class PasswordResetService {
         if (!loginGuard.allowEmail(email)) {
             return;
         }
-        userRepository.findByEmail(email.trim()).ifPresent(user -> {
+        userRepository.findByEmailIgnoreCase(email.trim()).ifPresent(user -> {
             byte[] bytes = new byte[32];
             RANDOM.nextBytes(bytes);
             String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
