@@ -61,7 +61,7 @@ public class UploadLimiter {
     }
 
     @Scheduled(fixedDelay = 600_000)
-    void forgetIdle() {
+    public void forgetIdle() {
         RateWindows.forgetIdle(perAccount, DAY);
     }
 }

@@ -69,7 +69,7 @@ public class ChatService {
     }
 
     @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 600_000)
-    void forgetIdle() {
+    public void forgetIdle() {
         RateWindows.forgetIdle(sent, 3_600_000L);
         long now = System.currentTimeMillis();
         lastTyping.values().removeIf(at -> now - at > 60_000);

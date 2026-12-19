@@ -54,7 +54,7 @@ public class EmailNotificationListener {
     }
 
     @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 600_000)
-    void forgetIdle() {
+    public void forgetIdle() {
         RateWindows.forgetIdle(outbidSent, HOUR);
         long now = System.currentTimeMillis();
         lastOutbid.values().removeIf(at -> now - at > OUTBID_GAP_MILLIS);
