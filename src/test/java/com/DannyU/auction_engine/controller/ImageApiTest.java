@@ -198,6 +198,30 @@ class ImageApiTest {
     }
 
     @Test
+    void photosStayOnceSomeoneBidAndAfterTheEnd() throws Exception {
+        User seller = createUser("vanzator");
+        User buyer = createUser("cumparator");
+        Item item = createItem(seller);
+        uploadPng(item, seller).andExpect(status().isOk());
+        String photo = item.getImageFilenames().get(0);
+        mockMvc.perform(post("/api/bids").header("Authorization", bearer(buyer))
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"itemId\": " + item.getId() + ", \"amount\": 110}"))
+                .andExpect(status().isOk());
+
+        // the buyer bid on what the photos showed: more photos are fine, taking one away is not
+        uploadPng(item, seller).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/items/" + item.getId() + "/images/" + photo).header("Authorization", bearer(seller)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.eroare").value("Obiectul are deja oferte: poti adauga poze, dar nu le mai poti sterge!"));
+
+        item.setActive(false);
+        itemRepository.save(item);
+        uploadPng(item, seller).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.eroare").value("Licitatia s-a incheiat, pozele nu mai pot fi schimbate!"));
+    }
+
+    @Test
     void oricarePozaPoateDeveniPozaPrincipala() throws Exception {
         User seller = createUser("vanzator");
         Item item = createItem(seller);

@@ -78,6 +78,7 @@ public class ItemController {
                          @RequestParam("image") MultipartFile image,
                          Authentication authentication) {
         Item item = findOwnItem(id, authentication);
+        requireActive(item);
         if (item.getImageFilenames().size() >= Item.MAX_IMAGES) {
             throw new IllegalArgumentException("Un obiect poate avea maxim " + Item.MAX_IMAGES + " poze!");
         }
@@ -98,6 +99,11 @@ public class ItemController {
     @DeleteMapping("/{id}/images/{filename}")
     public Item deleteImage(@PathVariable Integer id, @PathVariable String filename, Authentication authentication) {
         Item item = findOwnItem(id, authentication);
+        requireActive(item);
+        // the bidders bid on what the photos showed: once someone bid, photos can be added but not taken away
+        if (bidRepository.countByItemId(id) > 0) {
+            throw new IllegalArgumentException("Obiectul are deja oferte: poti adauga poze, dar nu le mai poti sterge!");
+        }
         if (!item.getImageFilenames().remove(filename)) {
             throw new IllegalArgumentException("Poza nu a fost gasita!");
         }
@@ -113,6 +119,7 @@ public class ItemController {
     @PostMapping("/{id}/images/{filename}/main")
     public Item setMainImage(@PathVariable Integer id, @PathVariable String filename, Authentication authentication) {
         Item item = findOwnItem(id, authentication);
+        requireActive(item);
         if (!item.getImageFilenames().remove(filename)) {
             throw new IllegalArgumentException("Poza nu a fost gasita!");
         }
@@ -120,6 +127,13 @@ public class ItemController {
         Item saved = itemRepository.save(item);
         SearchCache.listingsChanged();
         return saved;
+    }
+
+    // After the end the photos are what the buyer paid for (and what a dispute looks at): they stay as they are
+    private static void requireActive(Item item) {
+        if (!Boolean.TRUE.equals(item.getActive())) {
+            throw new IllegalArgumentException("Licitatia s-a incheiat, pozele nu mai pot fi schimbate!");
+        }
     }
 
     private Item findOwnItem(Integer id, Authentication authentication) {

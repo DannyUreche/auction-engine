@@ -209,7 +209,7 @@ export default function ItemDetail() {
       {warning && <Alert>{warning}</Alert>}
 
       {isSeller ? (
-        <Gallery item={item} isSeller onChange={setItem} />
+        <Gallery item={item} editable={item.active} canDelete={item.active && bids.length === 0} onChange={setItem} />
       ) : (
         <div className="relative">
           <PhotoStrip item={item} />
@@ -464,7 +464,9 @@ function PhotoStrip({ item }) {
 
 // Galeria de poze: poza mare, sageti si miniaturi.
 // Vanzatorul poate adauga poze (maxim MAX_IMAGES), sterge poza afisata sau o poate face poza principala.
-function Gallery({ item, isSeller, onChange }) {
+// editable: the seller may add photos and pick the main one (while the auction runs); canDelete: also remove
+// them (only before the first bid - the server refuses later)
+function Gallery({ item, editable, canDelete, onChange }) {
   const urls = item.imageUrls ?? []
   const inputRef = useRef(null)
   const [selected, setSelected] = useState(0)
@@ -527,7 +529,7 @@ function Gallery({ item, isSeller, onChange }) {
   }
 
   // Cumparatorii nu vad nimic daca obiectul nu are poze
-  if (urls.length === 0 && !isSeller) return null
+  if (urls.length === 0 && !editable) return null
 
   const go = (step) => setSelected((current + step + urls.length) % urls.length)
 
@@ -562,7 +564,7 @@ function Gallery({ item, isSeller, onChange }) {
           </>
         )}
 
-        {isSeller && (
+        {editable && (
           <>
             <input
               ref={inputRef}
@@ -607,7 +609,7 @@ function Gallery({ item, isSeller, onChange }) {
         </div>
       )}
 
-      {isSeller && urls.length > 0 && (
+      {editable && urls.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           {current === 0 ? (
             <span className="inline-flex items-center gap-1.5 text-slate-500">
@@ -623,14 +625,16 @@ function Gallery({ item, isSeller, onChange }) {
               <Icon name="star" size={16} /> Fa-o poza principala
             </button>
           )}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={removeCurrent}
-            className="font-semibold text-red-600 hover:text-red-500 disabled:opacity-50"
-          >
-            Sterge poza
-          </button>
+          {canDelete && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={removeCurrent}
+              className="font-semibold text-red-600 hover:text-red-500 disabled:opacity-50"
+            >
+              Sterge poza
+            </button>
+          )}
         </div>
       )}
 
