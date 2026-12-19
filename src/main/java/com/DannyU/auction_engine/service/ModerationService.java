@@ -52,6 +52,7 @@ public class ModerationService {
     private final AuditService auditService;
     private final AdminService adminService;
     private final PasswordEncoder passwordEncoder;
+    private final org.springframework.transaction.PlatformTransactionManager transactionManager;
     private final LoginGuard loginGuard;
     private final EntityManager entityManager;
 
@@ -179,9 +180,28 @@ public class ModerationService {
 
     // ---------- Transparency report (public, counts only) ----------
 
-    @Transactional(readOnly = true)
+    // A public page with counts only: kept 10 minutes, and a hit takes no database connection (a checkout alone wakes
+    // the free database); a miss reads only the columns it counts, never the reported listings
+    private static final long TRANSPARENCY_MILLIS = 600_000;
+    private volatile TransparencyReport transparencyCached;
+    private volatile long transparencyAt;
+
     public TransparencyReport transparency() {
-        List<Report> reports = reportRepository.findAll();
+        TransparencyReport cached = transparencyCached;
+        if (cached != null && System.currentTimeMillis() - transparencyAt < TRANSPARENCY_MILLIS) {
+            return cached;
+        }
+        org.springframework.transaction.support.TransactionTemplate readOnly =
+                new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+        readOnly.setReadOnly(true);
+        TransparencyReport fresh = readOnly.execute(status -> buildTransparency());
+        transparencyCached = fresh;
+        transparencyAt = System.currentTimeMillis();
+        return fresh;
+    }
+
+    private TransparencyReport buildTransparency() {
+        List<ReportRepository.Facts> reports = reportRepository.findAllProjectedBy();
         List<ModerationDecision> decisions = decisionRepository.findAllByOrderByCreatedAtDesc();
         Map<String, Long> byReason = new LinkedHashMap<>();
         for (Report.Reason reason : Report.Reason.values()) {
