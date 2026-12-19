@@ -130,3 +130,25 @@ export async function disablePush() {
   await api('/push/unsubscribe', { method: 'POST', body: { endpoint: subscription.endpoint } }).catch(() => {})
   await subscription.unsubscribe()
 }
+
+// Signing out: this device stops getting the account's notifications, so a shared computer doesn't show them to the
+// next person. In the background with the token of the account that is leaving (the logout doesn't wait for it);
+// getRegistration() answers at once even where no service worker was registered (serviceWorker.ready would not).
+export function disablePushOnLogout(token) {
+  if (!pushSupported()) return Promise.resolve()
+  return navigator.serviceWorker
+    .getRegistration()
+    .then((registration) => registration?.pushManager.getSubscription())
+    .then(async (subscription) => {
+      if (!subscription) return
+      if (token) {
+        await fetch('/api/push/unsubscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ endpoint: subscription.endpoint }),
+        }).catch(() => {})
+      }
+      await subscription.unsubscribe()
+    })
+    .catch(() => {})
+}

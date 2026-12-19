@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { installPlatform, launchTarget, urlBase64ToUint8Array } from '../pwa.js'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { disablePushOnLogout, installPlatform, launchTarget, urlBase64ToUint8Array } from '../pwa.js'
 
 describe('urlBase64ToUint8Array', () => {
   it('decodes base64url without padding (VAPID public keys)', () => {
@@ -59,5 +59,36 @@ describe('launchTarget', () => {
     expect(start({ pathname: '/live', search: '?launch=1' })).toBe('/live')
     expect(start({ pathname: '/account', search: '?tab=orders&launch=1' })).toBe('/account?tab=orders')
     expect(start({ standalone: false, pathname: '/items/7', search: '?launch=1' })).toBe('/items/7')
+  })
+})
+
+describe('disablePushOnLogout', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it("tells the server with the leaving account's token and drops this device's subscription", async () => {
+    const subscription = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', unsubscribe: vi.fn(async () => true) }
+    vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => ({ pushManager: { getSubscription: async () => subscription } }) } })
+    vi.stubGlobal('window', { PushManager() {}, Notification() {} })
+    const fetchMock = vi.fn(async () => ({ ok: true }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await disablePushOnLogout('jwt-ana')
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/push/unsubscribe',
+      expect.objectContaining({ method: 'POST', headers: expect.objectContaining({ Authorization: 'Bearer jwt-ana' }), body: JSON.stringify({ endpoint: subscription.endpoint }) }),
+    )
+    expect(subscription.unsubscribe).toHaveBeenCalled()
+  })
+
+  it('does nothing without push or without a subscription', async () => {
+    vi.stubGlobal('navigator', {})
+    await expect(disablePushOnLogout('x')).resolves.toBeUndefined()
+
+    vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => undefined } })
+    vi.stubGlobal('window', { PushManager() {}, Notification() {} })
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    await disablePushOnLogout('x')
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

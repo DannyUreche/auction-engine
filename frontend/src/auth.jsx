@@ -1,6 +1,7 @@
 import { useCallback, createContext, useContext, useEffect, useState } from 'react'
 import { api, clearToken, getToken, setToken } from './api.js'
 import { setEventTicket } from './events.jsx'
+import { disablePushOnLogout } from './pwa.js'
 import { useLanguage } from './i18n.jsx'
 
 const AuthContext = createContext(null)
@@ -118,6 +119,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   function logout() {
+    disablePushOnLogout(getToken())
     clearToken()
     setUser(null)
   }
