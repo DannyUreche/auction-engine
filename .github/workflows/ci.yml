@@ -14,6 +14,10 @@ on:
     branches: [main]
   pull_request:
 
+# The jobs only read the code and upload artifacts: the token gets no write access
+permissions:
+  contents: read
+
 env:
   # Doar pentru teste; secretul real de pe Render nu apare nicaieri in cod
   JWT_SECRET: secret-de-test-pentru-github-actions-minim-32-caractere
