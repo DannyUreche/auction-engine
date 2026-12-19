@@ -43,6 +43,7 @@ public class RecommendationService {
     private final ItemRepository itemRepository;
     private final InterestService interestService;
     private final EntityManager entityManager;
+    private final SearchCache searchCache;
 
     public record FeedItem(Item item, double score, String reason, String kind) {
     }
@@ -64,17 +65,26 @@ public class RecommendationService {
         }
     }
 
-    @SuppressWarnings("unchecked")
+    private record SellerCandidate(Candidate candidate, String seller) {
+    }
+
+    // The same rows for every user (each one only drops their own listings), kept with the search answers: every
+    // listing change empties them
     private List<Candidate> candidates(String username) {
+        List<SellerCandidate> all = searchCache.value("feed-candidates", this::loadCandidates);
+        return all.stream().filter(row -> !row.seller().equals(username)).map(SellerCandidate::candidate).toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<SellerCandidate> loadCandidates() {
         List<Object[]> rows = entityManager.createNativeQuery("""
-                SELECT i.id, i.name, i.category, i.current_price, i.buy_now_price, i.end_time, i.start_time
+                SELECT i.id, i.name, i.category, i.current_price, i.buy_now_price, i.end_time, i.start_time, u.username
                 FROM items i JOIN users u ON u.id = i.seller_id
-                WHERE i.active AND u.username <> :username
+                WHERE i.active
                 ORDER BY i.end_time, i.id""")
-                .setParameter("username", username)
                 .getResultList();
-        return rows.stream().map(r -> new Candidate(((Number) r[0]).intValue(), (String) r[1], Category.valueOf((String) r[2]),
-                (BigDecimal) r[3], (BigDecimal) r[4], time(r[5]), time(r[6]))).toList();
+        return rows.stream().map(r -> new SellerCandidate(new Candidate(((Number) r[0]).intValue(), (String) r[1],
+                Category.valueOf((String) r[2]), (BigDecimal) r[3], (BigDecimal) r[4], time(r[5]), time(r[6])), (String) r[7])).toList();
     }
 
     private static LocalDateTime time(Object value) {
@@ -224,15 +234,19 @@ public class RecommendationService {
         return Math.exp(-(diff * diff) / (2 * 0.4 * 0.4));
     }
 
-    // bids + 2 x watchers, per active item
-    @SuppressWarnings("unchecked")
+    // bids + 2 x watchers, per active item (shared like the candidates; a new watcher shows within the cache time)
     private Map<Integer, Double> popularity() {
+        return searchCache.value("feed-popularity", this::loadPopularity);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<Integer, Double> loadPopularity() {
         Map<Integer, Double> result = new HashMap<>();
         ((List<Object[]>) entityManager.createNativeQuery("""
                 SELECT i.id, (SELECT COUNT(*) FROM bids b WHERE b.item_id = i.id) + 2 * (SELECT COUNT(*) FROM watched_items w WHERE w.item_id = i.id)
                 FROM items i WHERE i.active""").getResultList())
                 .forEach(r -> result.put(((Number) r[0]).intValue(), ((Number) r[1]).doubleValue()));
-        return result;
+        return Map.copyOf(result);
     }
 
     @SuppressWarnings("unchecked")
