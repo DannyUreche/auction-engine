@@ -9,6 +9,7 @@ import com.DannyU.auction_engine.repository.UserRepository;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +18,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.LongSupplier;
 
 // Live auction room: who is watching an item right now (each open page sends a heartbeat every 15 s with a
 // random id of the tab) and the public live chat. Presence is kept in memory (one instance on Render).
@@ -36,10 +39,14 @@ public class LiveRoomService {
     private final EntityManager entityManager;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final com.DannyU.auction_engine.repository.WatchedItemRepository watchedItemRepository;
+    private final InterestService interestService;
 
     // itemId -> (tab id -> last heartbeat)
-    private final InterestService interestService;
     private final Map<Integer, Map<String, Long>> viewers = new ConcurrentHashMap<>();
+    // all tabs counted on every listing (kept up to date as tabs come and go, counted again every 30 s)
+    private final AtomicInteger openTabs = new AtomicInteger();
+    // the clock, replaced in tests
+    LongSupplier clock = System::currentTimeMillis;
     private final Map<String, Long> lastComment = new ConcurrentHashMap<>();
     // item -> its seller's username (a listing's seller never changes) and item -> [watchers, when counted]: every
     // open item page sends a heartbeat every 15 s, which loaded the whole listing and counted its watchers each time
@@ -50,6 +57,9 @@ public class LiveRoomService {
     // Tabs counted per listing: the endpoint is public and every new random session id would otherwise take memory and
     // write a view to the database (keeping the free database awake); past this a new tab is not counted
     static final int MAX_TABS_PER_ITEM = 300;
+    // ... and on all listings together: 300 made-up tabs on each of a few thousand listings would otherwise hold
+    // hundreds of MB (stale tabs were dropped only when that same listing got another heartbeat)
+    static final int MAX_TABS_TOTAL = 20_000;
 
     // Registers a heartbeat and returns how many tabs are watching. The first heartbeat of a tab counts as a
     // view (except the seller's own visits). Not one transaction: opening one takes a database connection, and an
@@ -59,13 +69,16 @@ public class LiveRoomService {
             throw new IllegalArgumentException("Sesiune invalida!");
         }
         String seller = sellerOf(itemId);
-        long now = System.currentTimeMillis();
+        long now = clock.getAsLong();
         Map<String, Long> tabs = viewers.computeIfAbsent(itemId, key -> new ConcurrentHashMap<>());
-        tabs.values().removeIf(seen -> now - seen > PRESENCE_TTL_MS);
-        if (!tabs.containsKey(session) && tabs.size() >= MAX_TABS_PER_ITEM) {
+        dropClosedTabs(tabs, now);
+        if (!tabs.containsKey(session) && (tabs.size() >= MAX_TABS_PER_ITEM || openTabs.get() >= MAX_TABS_TOTAL)) {
             return tabs.size();
         }
         boolean newVisit = tabs.put(session, now) == null;
+        if (newVisit) {
+            openTabs.incrementAndGet();
+        }
         if (newVisit && !seller.equals(username)) {
             jdbc.update("UPDATE items SET view_count = view_count + 1 WHERE id = ?", itemId);
         }
@@ -110,7 +123,10 @@ public class LiveRoomService {
         if ("deleted".equals(event.type()) && event.itemId() != null) {
             sellers.remove(event.itemId());
             watcherCounts.remove(event.itemId());
-            viewers.remove(event.itemId());
+            Map<String, Long> tabs = viewers.remove(event.itemId());
+            if (tabs != null) {
+                openTabs.addAndGet(-tabs.size());
+            }
         }
     }
 
@@ -121,9 +137,32 @@ public class LiveRoomService {
 
     public void leave(Integer itemId, String session) {
         Map<String, Long> tabs = viewers.get(itemId);
-        if (tabs != null && session != null) {
-            tabs.remove(session);
+        if (tabs != null && session != null && tabs.remove(session) != null) {
+            openTabs.decrementAndGet();
         }
+    }
+
+    private void dropClosedTabs(Map<String, Long> tabs, long now) {
+        int before = tabs.size();
+        if (tabs.values().removeIf(seen -> now - seen > PRESENCE_TTL_MS)) {
+            openTabs.addAndGet(tabs.size() - before);
+        }
+    }
+
+    // Tabs that stopped asking go even on listings nobody opens again, and the total is counted again
+    @Scheduled(fixedRate = 30_000)
+    public void forgetClosedTabs() {
+        long now = clock.getAsLong();
+        int total = 0;
+        for (Map<String, Long> tabs : viewers.values()) {
+            tabs.values().removeIf(seen -> now - seen > PRESENCE_TTL_MS);
+            total += tabs.size();
+        }
+        openTabs.set(total);
+    }
+
+    int openTabs() {
+        return openTabs.get();
     }
 
     public List<LiveComment> comments(Integer itemId) {
