@@ -86,13 +86,16 @@ export default function Admin() {
   }, [load])
 
   // A new search or "Arata mai multe": only that table is asked again
-  const loadList = useCallback(
-    (key) =>
-      api(listUrlRef.current(key))
-        .then((list) => setData((current) => (current ? { ...current, [key]: list } : current)))
-        .catch((err) => setError(err.message)),
-    [],
-  )
+  const loadList = useCallback((key) => {
+    const url = listUrlRef.current(key)
+    return api(url)
+      .then((list) => {
+        // typing on: an answer for an older search must not replace the newer one
+        if (listUrlRef.current(key) !== url) return
+        setData((current) => (current ? { ...current, [key]: list } : current))
+      })
+      .catch((err) => setError(err.message))
+  }, [])
   const shown = useRef({ items: null, users: null })
   useEffect(() => {
     for (const key of ['items', 'users']) {
