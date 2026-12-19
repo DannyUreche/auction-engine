@@ -354,6 +354,16 @@ class ApiTest {
         return "Bearer " + jwtService.generateToken(user.getUsername());
     }
 
+    @Test
+    void descriereaUnuiAnuntAreOLimita() throws Exception {
+        String token = "Bearer " + jwtService.generateToken(createUser("descriere").getUsername());
+        String json = "{\"name\": \"Lampa veche\", \"startPrice\": 50, \"description\": \"" + "a".repeat(5001) + "\"}";
+
+        mockMvc.perform(post("/api/items").header("Authorization", token).contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.eroare").value("Descrierea poate avea maxim 5000 de caractere!"));
+    }
+
     private User createUser(String prefix) {
         String unic = prefix + "_" + UUID.randomUUID().toString().substring(0, 8);
         User user = new User();

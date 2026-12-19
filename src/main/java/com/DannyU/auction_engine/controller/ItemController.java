@@ -41,6 +41,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ItemController {
 
+    // A listing's description is stored twice (the text and the search document with its index) and sent with every list
+    // that shows the listing: without a limit one seller could fill the 1 GB database in days
+    public static final int MAX_DESCRIPTION = 5000;
     // Like the search: page * size must stay an int (a page far past the end gave a 500)
     private static final int MAX_PAGE = 100_000;
 
@@ -438,7 +441,7 @@ public class ItemController {
         private String name;
 
         @io.swagger.v3.oas.annotations.media.Schema(example = "Functioneaza, are o zgarietura pe capac.")
-
+        @Size(max = MAX_DESCRIPTION, message = "Descrierea poate avea maxim " + MAX_DESCRIPTION + " de caractere!")
         private String description;
 
         @NotNull(message = "Pretul de pornire este obligatoriu!")
@@ -476,6 +479,7 @@ public class ItemController {
         @Size(max = 100, message = "Numele obiectului poate avea maxim 100 de caractere!")
         private String name;
 
+        @Size(max = MAX_DESCRIPTION, message = "Descrierea poate avea maxim " + MAX_DESCRIPTION + " de caractere!")
         private String description;
 
         @NotNull(message = "Pretul de pornire este obligatoriu!")

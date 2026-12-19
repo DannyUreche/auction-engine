@@ -68,7 +68,7 @@ export default function EditItemForm({ item, onSaved, onCancel }) {
         </Field>
 
         <Field label="Descriere">
-          <Textarea value={form.description} onChange={update('description')} />
+          <Textarea value={form.description} onChange={update('description')} maxLength={5000} />
         </Field>
 
         <div>

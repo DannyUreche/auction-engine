@@ -164,6 +164,7 @@ export default function NewItem() {
             <Textarea
               value={form.description}
               onChange={update('description')}
+              maxLength={5000}
               placeholder="Starea obiectului, detalii importante..."
             />
           </Field>
