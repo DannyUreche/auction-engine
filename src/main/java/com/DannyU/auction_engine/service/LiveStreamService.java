@@ -29,6 +29,10 @@ public class LiveStreamService {
     static final int MAX_DATA = 20_000;
     static final long MESSAGE_TTL_MS = 120_000;
     static final long HOST_TIMEOUT_MS = 45_000;
+    // A viewer's browser checks the stream status every 8 s (about once a minute in a background tab): a place nobody
+    // asked about for this long is freed. A closed laptop or a lost network never sent "leave", and a script could
+    // otherwise fill all the places with made-up viewers for the whole show.
+    public static final long VIEWER_TIMEOUT_MS = 180_000;
     private static final Set<String> KINDS = Set.of("offer", "answer", "ice");
 
     private final LiveShowRepository showRepository;
@@ -44,7 +48,7 @@ public class LiveStreamService {
     }
 
     private static final class Stream {
-        final Set<String> viewers = ConcurrentHashMap.newKeySet();
+        final Map<String, Long> viewers = new ConcurrentHashMap<>(); // peer -> last time its browser asked
         volatile long hostSeen = System.currentTimeMillis();
         // the organizer, checked once when the stream starts: the host's browser polls every 3 s and a database
         // read each time kept the free database busy for the whole show
@@ -58,6 +62,15 @@ public class LiveStreamService {
     public Status status(Integer showId) {
         Stream stream = streams.get(showId);
         return new Status(stream != null, stream == null ? 0 : stream.viewers.size(), MAX_VIEWERS);
+    }
+
+    // The viewer's periodic status check (with its id) keeps its place
+    public Status status(Integer showId, String peer) {
+        Stream stream = streams.get(showId);
+        if (stream != null && peer != null) {
+            stream.viewers.computeIfPresent(peer, (key, seen) -> System.currentTimeMillis());
+        }
+        return status(showId);
     }
 
     public Status start(Integer showId, String username) {
@@ -78,17 +91,18 @@ public class LiveStreamService {
     public Status join(Integer showId, String peer) {
         Stream stream = live(showId);
         checkPeer(peer);
-        if (!stream.viewers.contains(peer) && stream.viewers.size() >= MAX_VIEWERS) {
+        dropStale(showId, stream, System.currentTimeMillis());
+        if (!stream.viewers.containsKey(peer) && stream.viewers.size() >= MAX_VIEWERS) {
             throw new IllegalArgumentException("Transmisiunea video are deja numarul maxim de " + MAX_VIEWERS + " privitori. Poti licita in continuare.");
         }
-        stream.viewers.add(peer);
+        stream.viewers.put(peer, System.currentTimeMillis());
         deliver(showId, hostPeer(showId), new Signal(peer, "join", null, System.currentTimeMillis()));
         return status(showId);
     }
 
     public void leave(Integer showId, String peer) {
         Stream stream = streams.get(showId);
-        if (stream != null && peer != null && stream.viewers.remove(peer)) {
+        if (stream != null && peer != null && stream.viewers.remove(peer) != null) {
             inboxes.remove(peer);
             deliver(showId, hostPeer(showId), new Signal(peer, "leave", null, System.currentTimeMillis()));
         }
@@ -106,10 +120,10 @@ public class LiveStreamService {
         String host = hostPeer(showId);
         if (host.equals(from)) {
             requireHost(stream, showId, username);
-            if (!stream.viewers.contains(to)) {
+            if (!stream.viewers.containsKey(to)) {
                 throw new IllegalArgumentException("Privitorul nu mai este conectat.");
             }
-        } else if (!stream.viewers.contains(from) || !host.equals(to)) {
+        } else if (!stream.viewers.containsKey(from) || !host.equals(to)) {
             throw new IllegalArgumentException("Nu esti conectat la aceasta transmisiune.");
         }
         deliver(showId, to, new Signal(from, kind, data, System.currentTimeMillis()));
@@ -145,6 +159,7 @@ public class LiveStreamService {
                 end(entry.getKey());
             }
         }
+        dropStaleViewers(now);
         inboxes.values().removeIf(inbox -> {
             synchronized (inbox) {
                 return inbox.isEmpty() || now - inbox.peekLast().at() > MESSAGE_TTL_MS;
@@ -152,10 +167,24 @@ public class LiveStreamService {
         });
     }
 
+    // Frees the places of viewers whose browser stopped checking in; the host's browser closes their connection on "leave"
+    public void dropStaleViewers(long now) {
+        streams.forEach((showId, stream) -> dropStale(showId, stream, now));
+    }
+
+    private void dropStale(Integer showId, Stream stream, long now) {
+        stream.viewers.forEach((peer, seen) -> {
+            if (now - seen > VIEWER_TIMEOUT_MS && stream.viewers.remove(peer, seen)) {
+                inboxes.remove(peer);
+                deliver(showId, hostPeer(showId), new Signal(peer, "leave", null, now));
+            }
+        });
+    }
+
     private void end(Integer showId) {
         Stream stream = streams.remove(showId);
         if (stream != null) {
-            stream.viewers.forEach(inboxes::remove);
+            stream.viewers.keySet().forEach(inboxes::remove);
             inboxes.remove(hostPeer(showId));
             eventPublisher.publishEvent(AuctionEvent.stream(showId, false));
         }

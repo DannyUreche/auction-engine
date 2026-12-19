@@ -65,8 +65,10 @@ public class LiveShowController {
 
     @io.swagger.v3.oas.annotations.Operation(summary = "Transmite vanzatorul video acum? Cati privitori are?")
     @GetMapping("/{id}/stream")
-    public com.DannyU.auction_engine.service.LiveStreamService.Status streamStatus(@PathVariable Integer id) {
-        return liveStreamService.status(id);
+    public com.DannyU.auction_engine.service.LiveStreamService.Status streamStatus(@PathVariable Integer id,
+                                                                                @RequestParam(required = false) String peer) {
+        // a watching viewer sends its id: that keeps its place (LiveStreamService.VIEWER_TIMEOUT_MS)
+        return liveStreamService.status(id, peer);
     }
 
     @io.swagger.v3.oas.annotations.Operation(summary = "Organizatorul porneste camera")

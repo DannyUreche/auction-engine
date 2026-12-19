@@ -145,7 +145,8 @@ export function useViewerVideo(showId, enabled) {
   // The "stream" live event can be missed (e.g. while the event connection is still opening): check now and then
   useEffect(() => {
     const check = () =>
-      api(`/shows/${showId}/stream`, { auth: false })
+      // with our id: a viewer that stops asking loses its place after a few minutes (see LiveStreamService)
+      api(`/shows/${showId}/stream?peer=${peer.current}`, { auth: false })
         .then((status) => setLive(status.live))
         .catch(() => {})
     check()

@@ -44,6 +44,8 @@ class LiveStreamApiTest {
     private LiveShowRepository showRepository;
     @Autowired
     private ApplicationEvents events;
+    @Autowired
+    private com.DannyU.auction_engine.service.LiveStreamService liveStreamService;
 
     @Test
     void signalingGoesOnlyToTheRecipient() throws Exception {
@@ -99,6 +101,14 @@ class LiveStreamApiTest {
             send(post(base + "/join"), null, "{\"peer\": \"" + UUID.randomUUID() + "\"}").andExpect(status().isOk());
         }
         send(post(base + "/join"), null, "{\"peer\": \"" + UUID.randomUUID() + "\"}").andExpect(status().isBadRequest());
+
+        // A place whose browser stopped checking in is freed (a closed laptop never sends "leave")
+        long now = System.currentTimeMillis();
+        liveStreamService.dropStaleViewers(now + com.DannyU.auction_engine.service.LiveStreamService.VIEWER_TIMEOUT_MS / 2);
+        mockMvc.perform(get(base).param("peer", viewer)).andExpect(jsonPath("$.viewers").value(8));
+        liveStreamService.dropStaleViewers(System.currentTimeMillis() + com.DannyU.auction_engine.service.LiveStreamService.VIEWER_TIMEOUT_MS + 1_000);
+        mockMvc.perform(get(base)).andExpect(jsonPath("$.viewers").value(0));
+        send(post(base + "/join"), null, "{\"peer\": \"" + UUID.randomUUID() + "\"}").andExpect(jsonPath("$.viewers").value(1));
 
         send(post(base + "/stop"), seller, "{}").andExpect(status().isNoContent());
         mockMvc.perform(get(base)).andExpect(jsonPath("$.live").value(false));
