@@ -13,8 +13,13 @@ import java.util.Optional;
 @Repository
 public interface BidRepository extends JpaRepository<Bid, Integer> {
 
-    // Pentru ruta GET /api/bids/{itemId}
     List<Bid> findByItemIdOrderByAmountDesc(Integer itemId);
+
+    // GET /api/bids/{itemId}: only the columns the listing's history shows (not the listing, not the bidders' accounts)
+    @Query("""
+            SELECT b.id, b.item.id, b.bidder.id, b.bidder.username, b.amount, b.automatic, b.createdAt, b.prevHash, b.hash
+            FROM Bid b WHERE b.item.id = :itemId ORDER BY b.amount DESC, b.id DESC""")
+    List<Object[]> historyRows(@Param("itemId") Integer itemId);
 
     // The bid chain of an item, oldest first (see BidChainService)
     List<Bid> findByItemIdOrderByIdAsc(Integer itemId);

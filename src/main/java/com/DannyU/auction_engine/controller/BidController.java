@@ -75,8 +75,8 @@ public class BidController {
 
     @io.swagger.v3.oas.annotations.Operation(summary = "Istoricul ofertelor unui obiect")
     @GetMapping("/{itemId}")
-    public List<Bid> getItemBids(@PathVariable Integer itemId) {
+    public List<BidService.HistoryBid> getItemBids(@PathVariable Integer itemId) {
         // not limited by the economy mode: the item page loads it together with the listing and would fail whole
-        return bidService.getBidsForItem(itemId);
+        return bidService.historyOf(itemId);
     }
 }

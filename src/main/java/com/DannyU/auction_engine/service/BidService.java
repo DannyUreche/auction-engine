@@ -161,6 +161,23 @@ public class BidService {
         return bidRepository.findByItemIdOrderByAmountDesc(itemId);
     }
 
+    // A bid as the listing's own history shows it. The page already has the listing: every bid used to repeat it
+    // whole, description included, so a busy auction's history weighed hundreds of KB. Of the bidder only the id and
+    // username (the bid chain check needs the id).
+    public record HistoryBid(Integer id, Integer itemId, HistoryBidder bidder, BigDecimal amount, boolean automatic,
+                             LocalDateTime createdAt, String prevHash, String hash) {
+    }
+
+    public record HistoryBidder(Integer id, String username) {
+    }
+
+    public List<HistoryBid> historyOf(Integer itemId) {
+        return bidRepository.historyRows(itemId).stream()
+                .map(row -> new HistoryBid((Integer) row[0], (Integer) row[1], new HistoryBidder((Integer) row[2], (String) row[3]),
+                        (BigDecimal) row[4], Boolean.TRUE.equals(row[5]), (LocalDateTime) row[6], (String) row[7], (String) row[8]))
+                .toList();
+    }
+
     public List<Bid> getBidsForUser(String bidderUsername) {
         return bidRepository.findTop300ByBidder_UsernameOrderByCreatedAtDescIdDesc(bidderUsername);
     }
