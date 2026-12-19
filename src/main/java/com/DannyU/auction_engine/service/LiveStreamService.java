@@ -27,6 +27,10 @@ public class LiveStreamService {
     static final int MAX_VIEWERS = 8;
     static final int MAX_INBOX = 200;
     static final int MAX_DATA = 20_000;
+    // and at most this many characters waiting per peer (a real offer is a few KB, a candidate a few hundred bytes):
+    // 200 messages of 20 000 characters in each of a show's 9 inboxes was ~36 MB of memory per show, so a few shows
+    // fed made-up messages could run the 512 MB instance out of memory
+    static final int MAX_INBOX_CHARS = 200_000;
     static final long MESSAGE_TTL_MS = 120_000;
     static final long HOST_TIMEOUT_MS = 45_000;
     // A viewer's browser checks the stream status every 8 s (about once a minute in a background tab): a place nobody
@@ -193,12 +197,22 @@ public class LiveStreamService {
     private void deliver(Integer showId, String to, Signal signal) {
         Deque<Signal> inbox = inboxes.computeIfAbsent(to, key -> new ArrayDeque<>());
         synchronized (inbox) {
-            if (inbox.size() >= MAX_INBOX) {
-                inbox.pollFirst();
-            }
             inbox.addLast(signal);
+            int chars = 0;
+            for (Signal waiting : inbox) {
+                chars += length(waiting);
+            }
+            // the oldest go first; the newest message always stays
+            while (inbox.size() > 1 && (inbox.size() > MAX_INBOX || chars > MAX_INBOX_CHARS)) {
+                chars -= length(inbox.pollFirst());
+            }
         }
         eventPublisher.publishEvent(AuctionEvent.rtc(showId, to));
+    }
+
+    // "join" / "leave" carry no data
+    private static int length(Signal signal) {
+        return signal.data() == null ? 0 : signal.data().length();
     }
 
     private Stream live(Integer showId) {
