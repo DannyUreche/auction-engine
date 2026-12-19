@@ -85,7 +85,7 @@ public class EmailLoginService {
         loginGuard.codeSucceeded(user.getUsername());
         entityManager.createNativeQuery("DELETE FROM email_login_codes WHERE user_id = :user").setParameter("user", user.getId()).executeUpdate();
         // the code reached this inbox, so the address is confirmed
-        user.setEmailVerified(true);
+        authService.confirmEmailOwner(user);
         userRepository.save(user);
         return authService.afterFirstFactor(user);
     }

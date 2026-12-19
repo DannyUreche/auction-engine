@@ -128,10 +128,20 @@ public class AuthService {
             return userRepository.save(created);
         });
         // Google has already checked the address
-        user.setEmailVerified(true);
+        confirmEmailOwner(user);
         checkCanLogIn(user);
         userRepository.save(user);
         return new AuthResponse(jwtService.generateToken(user.getUsername(), user.getPassword()));
+    }
+
+    // The owner of the address just proved it (Google, or a code that reached the inbox). An account nobody had
+    // confirmed may have been opened by someone else with this address and a password they know, waiting for the
+    // owner to sign in this way: that password stops working (forgot-password sets a new one)
+    public void confirmEmailOwner(User user) {
+        if (!user.isEmailVerified()) {
+            user.setPassword(passwordEncoder.encode(java.util.UUID.randomUUID().toString()));
+            user.setEmailVerified(true);
+        }
     }
 
     // A login proven another way (passkey): the same account checks, then a token

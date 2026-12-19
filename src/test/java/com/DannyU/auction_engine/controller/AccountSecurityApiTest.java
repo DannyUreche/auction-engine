@@ -43,6 +43,8 @@ class AccountSecurityApiTest {
     private EmailService emailService;
     @MockitoBean
     private GoogleTokenVerifier googleTokenVerifier;
+    @Autowired
+    private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
 
     @Test
     void newAccountsMustConfirmTheirEmailBeforeLoggingIn() throws Exception {
@@ -82,6 +84,26 @@ class AccountSecurityApiTest {
             assertThat(user.getUsername()).startsWith("google_");
             assertThat(user.isEmailVerified()).isTrue();
         });
+    }
+
+    @Test
+    void anUnconfirmedAccountWithTheSameEmailLosesItsPasswordWhenTheOwnerSignsIn() throws Exception {
+        // someone opened an account with another person's address and never confirmed it...
+        String email = "preluat_" + UUID.randomUUID().toString().substring(0, 8) + "@gmail.com";
+        com.DannyU.auction_engine.entity.User stranger = new com.DannyU.auction_engine.entity.User();
+        stranger.setUsername("strain_" + UUID.randomUUID().toString().substring(0, 8));
+        stranger.setEmail(email);
+        stranger.setPassword(passwordEncoder.encode("parola-strain"));
+        stranger.setEmailVerified(false);
+        userRepository.save(stranger);
+        when(googleTokenVerifier.isEnabled()).thenReturn(true);
+        when(googleTokenVerifier.verify("token-proprietar")).thenReturn(new GoogleTokenVerifier.GoogleProfile(email, "Proprietar"));
+
+        // ...then the owner of the address signs in with Google and gets that account
+        post("/api/auth/google", "{\"credential\": \"token-proprietar\"}").andExpect(status().isOk());
+        // the stranger's password must not open it any more
+        post("/api/auth/login", "{\"username\": \"" + stranger.getUsername() + "\", \"password\": \"parola-strain\"}")
+                .andExpect(status().is4xxClientError());
     }
 
     private ResultActions post(String url, String json) throws Exception {
