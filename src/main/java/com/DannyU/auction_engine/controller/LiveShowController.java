@@ -21,6 +21,7 @@ public class LiveShowController {
 
     private final LiveShowService liveShowService;
     private final com.DannyU.auction_engine.service.LiveStreamService liveStreamService;
+    private final com.DannyU.auction_engine.service.SearchCache searchCache;
 
     public record PeerRequest(String peer) {
     }
@@ -37,7 +38,9 @@ public class LiveShowController {
     @io.swagger.v3.oas.annotations.Operation(summary = "Licitatiile live (programate, in desfasurare, incheiate)")
     @GetMapping
     public List<LiveShowService.ShowSummary> list() {
-        return liveShowService.list();
+        // Every open home page asks every 30 s (the "LIVE ACUM" strip): kept like the search answers, which are
+        // emptied by every listing change - a show starting or a lot closing changes its listings too
+        return searchCache.value("shows", liveShowService::list);
     }
 
     @io.swagger.v3.oas.annotations.Operation(summary = "O licitatie live cu loturile ei")
