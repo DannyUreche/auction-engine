@@ -172,12 +172,19 @@ public class PasskeyService {
         return origin;
     }
 
+    int openChallenges() {
+        return challenges.size();
+    }
+
     private String newChallenge(String username) {
         long now = System.currentTimeMillis();
         challenges.values().removeIf(challenge -> challenge.expiresAt() < now);
-        // Login options are public: cap the open challenges so nobody can fill the memory with them
-        if (challenges.size() >= MAX_OPEN_CHALLENGES) {
-            throw new IllegalArgumentException("Prea multe cereri de autentificare chiar acum. Incearca din nou peste un minut.");
+        // Login options are public: cap the open challenges so nobody can fill the memory with them. When full the
+        // oldest gives way (refusing new ones let anyone asking ~17 times a second block every passkey sign-in; this
+        // way a sign-in that just asked still finishes unless the flood is far bigger)
+        while (challenges.size() >= MAX_OPEN_CHALLENGES) {
+            challenges.entrySet().stream().min(java.util.Comparator.comparingLong(entry -> entry.getValue().expiresAt()))
+                    .ifPresent(oldest -> challenges.remove(oldest.getKey()));
         }
         byte[] value = new byte[32];
         RANDOM.nextBytes(value);
