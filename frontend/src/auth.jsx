@@ -1,5 +1,6 @@
 import { useCallback, createContext, useContext, useEffect, useState } from 'react'
 import { api, clearToken, getToken, setToken } from './api.js'
+import { setEventTicket } from './events.jsx'
 import { useLanguage } from './i18n.jsx'
 
 const AuthContext = createContext(null)
@@ -30,6 +31,13 @@ export function AuthProvider({ children }) {
     setUser(updated)
     return updated
   }
+
+  // The live stream carries the user's own notification and message pings only with their ticket; it is reopened only
+  // when the user changes (a new copy of the same user, e.g. after saving the preferences, keeps the stream)
+  const username = user?.username
+  useEffect(() => {
+    setEventTicket(user?.eventTicket ?? null)
+  }, [username]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // La pornire: daca avem un token salvat, verificam daca mai e valid
   useEffect(() => {

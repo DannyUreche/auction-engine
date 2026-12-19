@@ -91,6 +91,32 @@ public class JwtService {
         }
     }
 
+    // A tab's live event stream (/api/events?me=...) can't send the Authorization header (EventSource), so /users/me
+    // hands out this ticket: with it the stream also carries the user's own pings (notification, message, typing,
+    // read), which go to nobody else. It has a purpose, so it is never accepted as a login token
+    public String generateEventTicket(String username) {
+        return Jwts.builder()
+                .subject(username)
+                .claim("purpose", "events")
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + expirationMs))
+                .signWith(key)
+                .compact();
+    }
+
+    // The username in a valid, unexpired event ticket, else null (the stream then carries only the public events)
+    public String usernameFromEventTicket(String ticket) {
+        if (ticket == null || ticket.isBlank() || ticket.length() > 2000) {
+            return null;
+        }
+        try {
+            Claims claims = extractAllClaims(ticket);
+            return "events".equals(claims.get("purpose")) && claims.getExpiration().after(new Date()) ? claims.getSubject() : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     public String extractUsername(String token) {
         return extractAllClaims(token).getSubject();
     }

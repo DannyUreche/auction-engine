@@ -7,6 +7,9 @@ const listeners = new Set()
 const statusListeners = new Set()
 let source = null
 let connected = false
+// The signed-in user's ticket from /users/me: with it the stream also carries that user's own pings (notification,
+// message, typing, read), which the server sends to nobody else
+let ticket = null
 
 function setConnected(value) {
   connected = value
@@ -17,16 +20,7 @@ function subscribe(listener, onStatus) {
   listeners.add(listener)
   if (onStatus) statusListeners.add(onStatus)
 
-  if (!source) {
-    source = new EventSource('/api/events')
-    const forward = (type) => (message) => {
-      const event = { type, ...JSON.parse(message.data) }
-      listeners.forEach((l) => l(event))
-    }
-    source.addEventListener('connected', () => setConnected(true))
-    for (const type of ['bid', 'closed', 'deleted', 'notification', 'message', 'update', 'comment', 'typing', 'read', 'rtc', 'stream']) source.addEventListener(type, forward(type))
-    source.onerror = () => setConnected(false)
-  }
+  if (!source) open()
   onStatus?.(connected)
 
   return () => {
@@ -38,6 +32,27 @@ function subscribe(listener, onStatus) {
       source = null
       connected = false
     }
+  }
+}
+
+function open() {
+  source = new EventSource(ticket ? `/api/events?me=${encodeURIComponent(ticket)}` : '/api/events')
+  const forward = (type) => (message) => {
+    const event = { type, ...JSON.parse(message.data) }
+    listeners.forEach((l) => l(event))
+  }
+  source.addEventListener('connected', () => setConnected(true))
+  for (const type of ['bid', 'closed', 'deleted', 'notification', 'message', 'update', 'comment', 'typing', 'read', 'rtc', 'stream']) source.addEventListener(type, forward(type))
+  source.onerror = () => setConnected(false)
+}
+
+// Called by AuthProvider when someone signs in or out (null = a visitor): an open stream is reopened with the new ticket
+export function setEventTicket(value) {
+  if (value === ticket) return
+  ticket = value
+  if (source) {
+    source.close()
+    open()
   }
 }
 

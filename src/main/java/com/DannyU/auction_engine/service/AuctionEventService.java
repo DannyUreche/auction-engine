@@ -8,6 +8,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 // Tine evidenta browserelor conectate la /api/events si le trimite evenimentele licitatiilor (Server-Sent Events)
@@ -17,7 +18,16 @@ public class AuctionEventService {
     // Dupa 30 de minute conexiunea se inchide; browserul (EventSource) se reconecteaza singur
     private static final long TIMEOUT_MS = 30 * 60 * 1000L;
 
-    private final List<SseEmitter> emitters = new CopyOnWriteArrayList<>();
+    // An open tab and the user it listens for (null = a visitor, or a tab without a valid ticket: public events only)
+    private record Client(SseEmitter emitter, String username) {
+    }
+
+    private final List<Client> clients = new CopyOnWriteArrayList<>();
+
+    // Pings meant for one user (the client refetches what changed): sent only to the tabs of that user, never to
+    // everyone - the public stream told any listener who got a notification or a message, and when, and who was typing
+    static final Set<String> PERSONAL = Set.of("notification", "message", "typing", "read");
+
     // One thread sends every event, in order: a browser that stops reading can block a write until the socket's write
     // timeout, and that must not hold up the bid that published the event or the scheduler's thread (auctions
     // closing on time)
@@ -31,18 +41,19 @@ public class AuctionEventService {
     // told to come back in a minute (the reconnect delay) instead of growing memory and the fan-out without limit
     static final int MAX_CLIENTS = 1000;
 
-    public SseEmitter subscribe() {
-        if (emitters.size() >= MAX_CLIENTS) {
+    // username = the owner of the tab's event ticket, or null
+    public SseEmitter subscribe(String username) {
+        if (clients.size() >= MAX_CLIENTS) {
             SseEmitter busy = new SseEmitter(1_000L);
             send(busy, SseEmitter.event().reconnectTime(60_000).comment("busy"));
             busy.complete();
             return busy;
         }
         SseEmitter emitter = new SseEmitter(TIMEOUT_MS);
-        emitter.onCompletion(() -> emitters.remove(emitter));
-        emitter.onTimeout(() -> emitters.remove(emitter));
-        emitter.onError(e -> emitters.remove(emitter));
-        emitters.add(emitter);
+        emitter.onCompletion(() -> remove(emitter));
+        emitter.onTimeout(() -> remove(emitter));
+        emitter.onError(e -> remove(emitter));
+        clients.add(new Client(emitter, username));
         // Primul mesaj confirma browserului ca e conectat
         send(emitter, SseEmitter.event().name("connected").data("ok"));
         return emitter;
@@ -53,24 +64,35 @@ public class AuctionEventService {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onAuctionEvent(AuctionEvent event) {
         sender.execute(() -> {
-            for (SseEmitter emitter : emitters) {
-                send(emitter, SseEmitter.event().name(event.type()).data(event));
+            for (Client client : clients) {
+                if (deliversTo(event, client.username())) {
+                    send(client.emitter(), SseEmitter.event().name(event.type()).data(event));
+                }
             }
         });
+    }
+
+    // Public events go to every tab, a personal one only to the tabs of the user it names
+    static boolean deliversTo(AuctionEvent event, String listener) {
+        return !PERSONAL.contains(event.type()) || (event.username() != null && event.username().equals(listener));
     }
 
     // Un mesaj gol la 25 de secunde tine conexiunea deschisa si elimina browserele deconectate
     @Scheduled(fixedRate = 25_000)
     public void heartbeat() {
         sender.execute(() -> {
-            for (SseEmitter emitter : emitters) {
-                send(emitter, SseEmitter.event().comment("ping"));
+            for (Client client : clients) {
+                send(client.emitter(), SseEmitter.event().comment("ping"));
             }
         });
     }
 
     public int connectedClients() {
-        return emitters.size();
+        return clients.size();
+    }
+
+    private void remove(SseEmitter emitter) {
+        clients.removeIf(client -> client.emitter() == emitter);
     }
 
     private void send(SseEmitter emitter, SseEmitter.SseEventBuilder event) {
@@ -78,7 +100,7 @@ public class AuctionEventService {
             emitter.send(event);
         } catch (IOException | IllegalStateException e) {
             // Browserul s-a deconectat
-            emitters.remove(emitter);
+            remove(emitter);
         }
     }
 }

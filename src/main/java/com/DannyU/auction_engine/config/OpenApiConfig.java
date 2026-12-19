@@ -47,7 +47,8 @@ public class OpenApiConfig {
             ### Timp real
             `GET /api/events` este un flux Server-Sent Events. Tipuri: `bid`, `closed`, `deleted`, `update`, `comment`,
             `notification`, `message`, `typing`, `read` (date: `{type, itemId, amount, username}`; la `notification`, `message`,
-            `typing` si `read`, `username` e destinatarul). La 25 s vine un comentariu de mentinere.
+            `typing` si `read`, `username` e destinatarul). Acestea patru ajung doar la destinatar: fluxul le primeste cu
+            `?me=<eventTicket>` (din `GET /api/users/me`). La 25 s vine un comentariu de mentinere.
 
             ### Conventii
             Sume in RON (`BigDecimal`), date in UTC fara fus orar (`2026-11-25T18:00:00`), id-uri intregi.

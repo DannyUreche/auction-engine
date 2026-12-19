@@ -14,6 +14,38 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SecurityRulesTest {
 
     @Test
+    void personalLiveEventsReachOnlyTheirRecipient() {
+        assertThat(AuctionEventService.deliversTo(AuctionEvent.notification("ana"), "ana")).isTrue();
+        assertThat(AuctionEventService.deliversTo(AuctionEvent.notification("ana"), "bob")).isFalse();
+        assertThat(AuctionEventService.deliversTo(AuctionEvent.notification("ana"), null)).isFalse();
+        assertThat(AuctionEventService.deliversTo(AuctionEvent.message(5, "ana"), null)).isFalse();
+        assertThat(AuctionEventService.deliversTo(AuctionEvent.typing(5, "ana"), "bob")).isFalse();
+        assertThat(AuctionEventService.deliversTo(AuctionEvent.read(5, "ana"), "ana")).isTrue();
+        assertThat(AuctionEventService.deliversTo(AuctionEvent.notification(null), null)).isFalse();
+        // the public ones still go to every tab, visitors included
+        assertThat(AuctionEventService.deliversTo(AuctionEvent.deleted(5), null)).isTrue();
+        assertThat(AuctionEventService.deliversTo(AuctionEvent.comment(5, "ana"), "bob")).isTrue();
+    }
+
+    @Test
+    void anEventTicketOpensOnlyTheEventStream() {
+        String secret = "a-test-secret-that-is-long-enough-123456";
+        JwtService jwt = new JwtService(secret, 60_000);
+        String ticket = jwt.generateEventTicket("ana");
+        assertThat(jwt.usernameFromEventTicket(ticket)).isEqualTo("ana");
+        // never a login token, and neither a login token nor a 2FA ticket is an event ticket
+        assertThat(jwt.isTokenValid(ticket, "ana")).isFalse();
+        assertThat(jwt.usernameFromEventTicket(jwt.generateToken("ana"))).isNull();
+        assertThat(jwt.usernameFromEventTicket(jwt.generateTwoFactorTicket("ana"))).isNull();
+        // signed with another secret, expired, or not a token at all
+        assertThat(jwt.usernameFromEventTicket(new JwtService("another-secret-that-is-long-enough-1234", 60_000).generateEventTicket("ana"))).isNull();
+        assertThat(jwt.usernameFromEventTicket(new JwtService(secret, -60_000).generateEventTicket("ana"))).isNull();
+        assertThat(jwt.usernameFromEventTicket("abc")).isNull();
+        assertThat(jwt.usernameFromEventTicket("")).isNull();
+        assertThat(jwt.usernameFromEventTicket(null)).isNull();
+    }
+
+    @Test
     void feedbackKeepsOnlyPathsOnThisSite() {
         assertThat(PilotService.sitePath("/items/12")).isEqualTo("/items/12");
         assertThat(PilotService.sitePath("https://evil.ro/login")).isEqualTo("/");

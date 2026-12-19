@@ -34,6 +34,7 @@ public class UserController {
     private final SellerStatsService sellerStatsService;
     private final BadgeService badgeService;
     private final FollowService followService;
+    private final com.DannyU.auction_engine.service.JwtService jwtService;
 
     public record DeleteRequest(String confirm) {
     }
@@ -74,7 +75,8 @@ public class UserController {
                 .orElseThrow(() -> new IllegalArgumentException("Utilizatorul nu a fost gasit!"));
         return new CurrentUser(user.getId(), user.getUsername(), user.getEmail(), user.getCreatedAt(),
                 adminAccess.isAdmin(user.getUsername()), user.getCountry(), user.getLanguage(),
-                com.DannyU.auction_engine.entity.Markets.of(user.getCountry()).currency());
+                com.DannyU.auction_engine.entity.Markets.of(user.getCountry()).currency(),
+                jwtService.generateEventTicket(user.getUsername()));
     }
 
     public record PreferencesRequest(
@@ -175,7 +177,8 @@ public class UserController {
                                 long activeCount, long soldCount, java.math.BigDecimal soldValue) {
     }
 
+    // eventTicket: passed to the live event stream (/api/events?me=) so it also carries this user's own pings
     public record CurrentUser(Integer id, String username, String email, LocalDateTime createdAt, boolean admin,
-                              String country, String language, String currency) {
+                              String country, String language, String currency, String eventTicket) {
     }
 }
