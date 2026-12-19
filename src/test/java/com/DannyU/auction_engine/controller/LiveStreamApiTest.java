@@ -90,7 +90,9 @@ class LiveStreamApiTest {
         // The public event stream only carries "peer X has mail", never the content
         assertThat(events.stream(AuctionEvent.class).filter(e -> e.type().equals("rtc")))
                 .isNotEmpty()
-                .allSatisfy(e -> assertThat(e.amount()).isNull());
+                .allSatisfy(e -> assertThat(e.amount()).isNull())
+                // and a viewer's id only as a hint: the whole id opens its inbox
+                .noneSatisfy(e -> assertThat(e.username()).isEqualTo(viewer));
 
         // Peer-to-peer: at most 8 viewers
         for (int i = 1; i < 8; i++) {

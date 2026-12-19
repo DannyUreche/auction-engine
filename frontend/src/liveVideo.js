@@ -194,7 +194,8 @@ export function useViewerVideo(showId, enabled) {
   useAuctionEvents((event) => {
     if (event.itemId !== showId) return
     if (event.type === 'stream') setLive(Number(event.amount) === 1)
-    if (event.type === 'rtc' && event.username === peer.current) drain()
+    // the public event names only the first 8 characters of the recipient (the full id opens its inbox)
+    if (event.type === 'rtc' && event.username === peer.current.slice(0, 8)) drain()
   })
 
   // Ask for the video while it is on; leave when it stops or the page closes

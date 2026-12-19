@@ -68,8 +68,15 @@ public record AuctionEvent(String type, Integer itemId, BigDecimal amount, Strin
     }
 
     // Live show video: peer has new signaling messages waiting (itemId = show id; no content, see LiveStreamService)
+    // A viewer's peer id is the key to its inbox (and to sending in its name), so the public event carries only its
+    // first 8 characters: enough for the viewer's browser to know the mail is its own, too little to rebuild the id.
+    // The host's inbox is opened only by the organizer, so its name stays whole.
     public static AuctionEvent rtc(Integer showId, String peer) {
-        return new AuctionEvent("rtc", showId, null, peer);
+        return new AuctionEvent("rtc", showId, null, peerHint(peer));
+    }
+
+    public static String peerHint(String peer) {
+        return peer == null || peer.startsWith("host-") || peer.length() <= 8 ? peer : peer.substring(0, 8);
     }
 
     // Live show video started (amount 1) or stopped (amount 0); itemId = show id
