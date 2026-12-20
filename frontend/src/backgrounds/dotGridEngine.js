@@ -3,9 +3,10 @@
 // and a moving grid doesn't make the browser rebuild the page's frame) or, where workers can't draw, on the main
 // thread with a normal canvas. The component forwards the cursor, clicks, scrolling, resizes, theme and live bids.
 // The rising dust keeps the loop running, so it is only drawn in the worker (options.dust); while nothing but the
-// dust moves the grid is redrawn at 20 frames per second. The colours follow the site's palette (options.palette):
-// the neon one runs from indigo to fuchsia with sky blue for live bids, the yellow one is plain ink - black dots by
-// day, white ones at night.
+// dust moves the grid is redrawn at 20 frames per second. The look follows the site's palette (options.palette):
+// the neon one runs from indigo to fuchsia with sky blue for live bids; the yellow one is a quiet print raster in one
+// muted ink (black by day, yellow at night) whose dots only swell under the cursor and in the waves, in place, with
+// no lines, light, dust or shooting stars over the text.
 
 const WAVE_LIFE = 2.6 // seconds
 const WAVE_SPEED = 430 // px per second
@@ -15,24 +16,18 @@ const FUCHSIA = [217, 70, 239]
 const SKY = [56, 189, 248]
 const BLACK = [0, 0, 0]
 const WHITE = [255, 255, 255]
+const YELLOW = [255, 209, 0]
+
+const rgba = ([r, g, b], a) => `rgba(${r | 0},${g | 0},${b | 0},${a.toFixed(3)})`
+const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
 // The colours of one look: resting dots, the cursor light, the two ends of the lit-dot gradient (left -> right),
-// live-bid waves, dust and shooting stars
+// live-bid waves, dust and shooting stars. The raster has only its ink and how strong it gets at rest and at most.
 const colorsFor = (palette, dark) => {
   if (palette === 'galben') {
-    const ink = dark ? WHITE : BLACK
-    return {
-      rest: dark ? 'rgba(255,255,255,0.17)' : 'rgba(0,0,0,0.2)',
-      light: dark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.3)',
-      lightEnd: 'rgba(255,255,255,0)',
-      left: ink,
-      right: ink,
-      bid: ink,
-      dust: [ink, ink],
-      meteors: [ink],
-      head: ink,
-      strength: dark ? 1.2 : 1,
-    }
+    const ink = dark ? YELLOW : BLACK
+    const restAlpha = dark ? 0.2 : 0.16
+    return { raster: true, ink, restAlpha, peakAlpha: dark ? 0.46 : 0.3, rest: rgba(ink, restAlpha) }
   }
   return {
     rest: dark ? 'rgba(165,180,252,0.2)' : 'rgba(100,116,139,0.26)',
@@ -47,9 +42,6 @@ const colorsFor = (palette, dark) => {
     strength: dark ? 1.3 : 1,
   }
 }
-
-const rgba = ([r, g, b], a) => `rgba(${r | 0},${g | 0},${b | 0},${a.toFixed(3)})`
-const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
 // options: { width, height, ratio, touch, small, reduceMotion, dust, dark, palette, scrollY, makeCanvas(w, h) }
 export function createDotGrid(canvas, options) {
@@ -128,7 +120,7 @@ export function createDotGrid(canvas, options) {
   const waves = []
   const meteors = []
   const launchMeteor = (bright = false) => {
-    if (reduceMotion) return
+    if (reduceMotion || colors.raster) return
     // from somewhere along the top or the right edge, falling down-left
     const fromTop = Math.random() < 0.6
     const angle = Math.PI * (0.72 + Math.random() * 0.12)
@@ -181,6 +173,7 @@ export function createDotGrid(canvas, options) {
     if (!width || !height) return
     const dt = Math.min(0.1, (now - lastTime) / 1000)
     lastTime = now
+    const raster = colors.raster
     if (baseColors !== colors) drawBase()
     // Parallax: the grid scrolls at 25% of the page speed (wrapped to one cell, so it never runs out)
     const shiftY = shiftFor(scrollY)
@@ -222,10 +215,14 @@ export function createDotGrid(canvas, options) {
         if (d2 < LENS_RADIUS * LENS_RADIUS) {
           const d = Math.sqrt(d2) || 1
           const f = 1 - d / LENS_RADIUS
-          const push = f * f * 26
-          tx = (dx / d) * push
-          ty = (dy / d) * push
-          energy = f
+          if (raster) {
+            energy = f * f * (3 - 2 * f) // the raster swells in place, fading out softly towards the edge
+          } else {
+            const push = f * f * 26
+            tx = (dx / d) * push
+            ty = (dy / d) * push
+            energy = f
+          }
         }
       }
       for (const w of waves) {
@@ -236,8 +233,10 @@ export function createDotGrid(canvas, options) {
         const band = Math.abs(wd - age * WAVE_SPEED)
         if (band < 46) {
           const a = (1 - band / 46) * (1 - age / WAVE_LIFE) * w.strength
-          tx += (wx / wd) * a * 11
-          ty += (wy / wd) * a * 11
+          if (!raster) {
+            tx += (wx / wd) * a * 11
+            ty += (wy / wd) * a * 11
+          }
           if (a > energy) {
             energy = a
             tint = w.color
@@ -269,7 +268,7 @@ export function createDotGrid(canvas, options) {
       }
     }
     // Soft light that follows the cursor: after the moved dots' resting copies were cleared, so it covers those holes
-    if (mouse.active) {
+    if (mouse.active && colors.light) {
       const light = ctx.createRadialGradient(mouse.sx, mouse.sy, 0, mouse.sx, mouse.sy, 300)
       light.addColorStop(0, colors.light)
       light.addColorStop(1, colors.lightEnd)
@@ -278,6 +277,20 @@ export function createDotGrid(canvas, options) {
     }
     ctx.fillStyle = colors.rest
     ctx.fill()
+
+    // Raster: each dot grows and darkens with its energy, in the one ink and nothing else
+    if (raster) {
+      ctx.fillStyle = rgba(colors.ink, 1)
+      for (let k = 0; k < lit.length; k += 4) {
+        const g = glow[lit[k]]
+        ctx.globalAlpha = colors.restAlpha + g * (colors.peakAlpha - colors.restAlpha)
+        ctx.beginPath()
+        ctx.arc(lit[k + 1], lit[k + 2], 1.1 + g * 3.2, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
+      lit.length = 0 // drawn, so the neon lines and halos below have nothing to do
+    }
 
     // Constellation: strongly lit neighbours (right and below) are joined by thin lines
     ctx.lineWidth = 1
@@ -313,8 +326,10 @@ export function createDotGrid(canvas, options) {
       ctx.fill()
     }
 
-    // Dust rising
-    for (const speck of dust) {
+    // Dust rising (not in the raster, where nothing drifts over the text)
+    const dusty = dust.length > 0 && !raster
+    for (let s = 0; dusty && s < dust.length; s++) {
+      const speck = dust[s]
       speck.y -= speck.speed * dt
       speck.phase += dt * 0.8
       if (speck.y < -10) {
@@ -359,12 +374,13 @@ export function createDotGrid(canvas, options) {
     // Keep going while something moves; otherwise sleep until the next ambient wave or star (or an event)
     const scrolled = shiftFor(scrollY) !== lastShift
     const moving = mouse.active || waves.length || meteors.length || !calm || scrolled
-    dustOnly = !moving && dust.length > 0
-    if (moving || dust.length) {
+    dustOnly = !moving && dusty
+    if (moving || dusty) {
       frame = raf(draw)
     } else if (!reduceMotion) {
       clearTimeout(wakeTimer)
-      wakeTimer = setTimeout(wake, Math.max(0, Math.min(nextAmbient, nextMeteor) - performance.now()))
+      const next = raster ? nextAmbient : Math.min(nextAmbient, nextMeteor)
+      wakeTimer = setTimeout(wake, Math.max(0, next - performance.now()))
     }
   }
   wake()
@@ -401,6 +417,7 @@ export function createDotGrid(canvas, options) {
     palette(value) {
       palette = value
       colors = colorsFor(palette, isDark)
+      meteors.length = 0 // a star in flight belongs to the old look (the raster has none)
       wake()
     },
     destroy() {

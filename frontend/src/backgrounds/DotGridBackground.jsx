@@ -18,7 +18,9 @@ import { onPageScroll, scrollTop } from '../pageScroll.js'
 // canvas and copied in one call per frame; only the dots that move or glow are drawn on top. With nothing moving (no
 // cursor, waves or stars) the loop stops and waits for the next event. The dust (which never stops) is drawn only in
 // the worker; the main-thread fallback leaves it out. Reduced motion (and economy mode without a worker): a still grid.
-// In the yellow-and-black look the whole grid is plain ink: black dots by day, white ones at night.
+// In the yellow-and-black look it is a quiet print raster instead: one muted ink (black by day, yellow at night), dots
+// that only swell in place under the cursor and in the waves, and nothing else drawn behind the text (no lines,
+// light, dust or shooting stars).
 
 export default function DotGridBackground() {
   const containerRef = useRef(null)
