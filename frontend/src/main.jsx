@@ -6,6 +6,8 @@ import { LanguageProvider } from './i18n.jsx'
 import App from './App.jsx'
 import { WatchlistProvider } from './watchlist.jsx'
 import './index.css'
+// the yellow-and-black look after the base styles, so its rules win over theirs (src/theme.js)
+import './galben.css'
 import { applyLaunchTarget, registerServiceWorker } from './pwa.js'
 import { installErrorReporting } from './errorReporting.js'
 import { installStaleBuildReload } from './staleBuild.js'

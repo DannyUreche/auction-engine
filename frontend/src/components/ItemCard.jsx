@@ -73,7 +73,7 @@ export default function ItemCard({ item, extra, index = 0, priceNote }) {
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{ animationDelay: `${Math.min(index, 11) * 60}ms` }}
-      className="neon-card tilt-card group relative flex min-w-0 animate-fade-up flex-col overflow-hidden rounded-xl sm:rounded-2xl bg-white/90 shadow-sm ring-1 ring-slate-200/80 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-500/10 hover:ring-indigo-300"
+      className="neon-card tilt-card item-card group relative flex min-w-0 animate-fade-up flex-col overflow-hidden rounded-xl sm:rounded-2xl bg-white/90 shadow-sm ring-1 ring-slate-200/80 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-500/10 hover:ring-indigo-300"
     >
       <div className="spotlight pointer-events-none absolute inset-0 z-10 opacity-0 transition duration-300 group-hover:opacity-100" />
       <div aria-hidden="true" className="tilt-holo pointer-events-none absolute inset-0 z-10" />

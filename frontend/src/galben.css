@@ -1,0 +1,122 @@
+@import "./galben-palette.css";
+
+/* The yellow-and-black look (html.galben, picked in ThemeToggle, see src/theme.js; owner 2026-12-20): the same
+   pages as the neon look with other colours. By day a yellow page, white header and panels, black item cards with a
+   white label inside; at night whatever was white turns black and the accents turn yellow. The colour scales are in
+   galben-palette.css (generated). Flat ink on paper: no glows, colour washes or gradient text here.
+   Imported by main.jsx after index.css, so a rule here wins over one of the same weight there. */
+
+/* ---------- Page ---------- */
+html.galben .site-backdrop { background: #ffd100; }
+html.galben.dark .site-backdrop { background: #000; }
+html.galben .backdrop-aurora,
+html.galben .backdrop-blob,
+html.galben .room-aurora { display: none; }
+html.galben::selection, html.galben ::selection { background: #000; color: #ffd100; }
+html.galben.dark ::selection, html.galben .stay-dark ::selection { background: #ffd100; color: #000; }
+
+/* Icons (components/icons.jsx): one ink instead of the neon hues, and no glow */
+html.galben { --icon-ink: #000; }
+html.galben.dark body,
+html.galben .stay-dark,
+html.galben .item-card { --icon-ink: #ffd100; }
+html.galben .icon-neon,
+html.galben.dark .icon-neon,
+html.galben .stay-dark .icon-neon { filter: none; }
+
+/* Headlines that had the moving gradient: plain ink */
+html.galben .text-gradient { background-image: none; color: var(--color-indigo-500); animation: none; }
+
+/* Decorations drawn in indigo/violet/fuchsia in index.css */
+html.galben .bg-grid {
+  background-image:
+    linear-gradient(to right, rgb(0 0 0 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(0 0 0 / 0.06) 1px, transparent 1px);
+}
+html.galben.dark .bg-grid,
+html.galben .stay-dark .bg-grid,
+html.galben .stay-dark.bg-grid {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+}
+html.galben .spotlight { background: none; }
+html.galben .tilt-holo,
+html.galben .tilt-glare { display: none; }
+html.galben .offer-glow { animation: none; box-shadow: 0 0 0 2px var(--color-indigo-500); }
+html.galben .ai-border { background: var(--color-indigo-500); animation: none; }
+html.galben .ai-orb { animation: none; }
+html.galben .order-pulse { animation: none; box-shadow: 0 0 0 3px var(--color-indigo-200); }
+html.galben .county-shape:focus-visible { stroke: var(--color-indigo-600); }
+html.galben .room-spot { display: none; }
+
+/* Coloured shadows (shadow-indigo-500/25...) become plain dark shadows */
+html.galben [class*="shadow-indigo-"],
+html.galben [class*="shadow-violet-"],
+html.galben [class*="shadow-fuchsia-"],
+html.galben [class*="shadow-sky-"],
+html.galben [class*="shadow-pink-"] { --tw-shadow-color: rgb(0 0 0 / 0.18); }
+
+/* ---------- Header and footer: white by day, black at night ---------- */
+html.galben header.sticky { background-color: #fff; border-color: #000; backdrop-filter: none; }
+html.galben footer { background-color: #fff; border-color: #000; backdrop-filter: none; }
+html.galben.dark header.sticky,
+html.galben.dark footer { background-color: #000; border-color: #2b2b2b; }
+
+/* ---------- Surfaces (panels, dialogs, inputs): plain white paper by day, black at night ---------- */
+html.galben:not(.dark) :is(.bg-white\/50, .bg-white\/60, .bg-white\/70, .bg-white\/80, .bg-white\/85, .bg-white\/90, .bg-white\/95):not(.stay-dark, .stay-dark *, .item-card, .item-card *) {
+  background-color: #fff;
+}
+html.galben.dark :is(.bg-white, .bg-white\/50, .bg-white\/60, .bg-white\/70, .bg-white\/80, .bg-white\/85, .bg-white\/90, .bg-white\/95):not(.stay-dark, .stay-dark *) {
+  background-color: #0d0d0d;
+}
+/* the rotating neon outline of the dark mode cards: a still hairline instead */
+html.galben.dark .neon-card::before { display: none; }
+html.galben.dark .neon-card:hover { box-shadow: 0 0 0 1px var(--color-indigo-600); }
+
+/* ---------- Item cards: every listing its own card with a clear contour (owner 2026-12-20, like the neon outline of
+   the purple night look): black with a white contour by day (it keeps the night colours inside, see
+   galben-palette.css), black with a thin yellow contour at night, full yellow on hover ---------- */
+html.galben .item-card:not(.stay-dark, .stay-dark *) {
+  background-color: #000;
+  --tw-ring-shadow: 0 0 0 2px #fff;
+}
+html.galben.dark .item-card:not(.stay-dark, .stay-dark *) { --tw-ring-shadow: 0 0 0 1.5px rgb(255 209 0 / 0.55); }
+html.galben.dark .item-card:hover { --tw-ring-shadow: 0 0 0 1.5px #ffd100; box-shadow: var(--tw-ring-shadow), 0 18px 40px -18px rgb(0 0 0 / 0.9); }
+html.galben:not(.dark) .item-card .text-slate-400 { color: #a3a3a3; }
+html.galben:not(.dark) .item-card .text-slate-500 { color: #999; }
+html.galben:not(.dark) .item-card .text-indigo-500 { color: var(--color-indigo-500); }
+html.galben:not(.dark) .item-card .text-indigo-600 { color: var(--color-indigo-600); }
+
+/* ---------- Text shades (WCAG AA, see the end of index.css): gray, not blue-gray ---------- */
+html.galben:not(.dark) .text-slate-400:not(.stay-dark, .stay-dark *, .item-card *) { color: #595959; }
+html.galben:not(.dark) .text-slate-500:not(.stay-dark, .stay-dark *, .item-card *) { color: #4d4d4d; }
+html.galben:not(.dark) .text-indigo-500:not(.stay-dark, .stay-dark *, .item-card *) { color: var(--color-indigo-500); }
+html.galben.dark .text-slate-500,
+html.galben .stay-dark .text-slate-500 { color: #999; }
+html.galben.dark .text-indigo-600:not(.stay-dark, .stay-dark *) { color: var(--color-indigo-600); }
+html.galben.dark .text-indigo-500:not(.stay-dark, .stay-dark *) { color: var(--color-indigo-500); }
+
+/* ---------- Dark boxes drawn in index.css (margin panels, LIVE dock, discount calendar) ---------- */
+html.galben .margin-panel { background: rgb(0 0 0 / 0.94); box-shadow: 0 20px 50px rgb(0 0 0 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.12); color: #f5f5f5; }
+html.galben .live-dock { background: #000; box-shadow: 0 10px 30px rgb(0 0 0 / 0.35), 0 0 0 1px rgb(255 209 0 / 0.6); }
+html.galben .live-dock-sign { text-shadow: none; }
+html.galben .live-dock-led,
+html.galben .neon-led { color: #ffd100; text-shadow: none; box-shadow: inset 0 0 0 1px rgb(255 209 0 / 0.35); }
+html.galben .live-sheet { background: #000; }
+html.galben .neon-sign { text-shadow: none; color: #ffd100; animation: none; }
+html.galben .neon-gavel { filter: none; }
+html.galben .deal-line::before { background: rgb(255 255 255 / 0.25); }
+html.galben .deal-node { background: #000; box-shadow: none; }
+html.galben .deal-dot { box-shadow: none; }
+html.galben .deal-badge { color: #000; }
+html.galben .deal-count { text-shadow: none; }
+
+/* ---------- Economy mode (no blur): the same solid header and footer ---------- */
+html.galben.lite:not(.dark) header.sticky,
+html.galben.lite:not(.dark) footer { background-color: #fff; }
+html.galben.lite.dark header.sticky,
+html.galben.lite.dark footer { background-color: #000; }
+
+/* Blurred colour blobs behind the dark sections (hero, login panel, page headers): left out, flat black instead */
+html.galben :is(.blur-2xl, .blur-3xl)[class*="rounded"] { display: none; }

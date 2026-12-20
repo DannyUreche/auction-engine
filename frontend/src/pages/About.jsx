@@ -249,7 +249,7 @@ const STACK = [
     title: 'Frontend',
     items: [
       ['React 19 + React Router', 'aplicatie cu o singura pagina'],
-      ['Tailwind CSS v4', 'design, animatii, mod intunecat'],
+      ['Tailwind CSS v4', 'design, animatii, patru teme de culori'],
       ['SVG + Canvas + CSS 3D', 'grafice, grila magnetica, vitrina 3D, iconite proprii (fara biblioteci)'],
       ['EventSource', 'actualizari live de la server'],
       ['Service Worker + Web Push', 'aplicatie instalabila si notificari push'],

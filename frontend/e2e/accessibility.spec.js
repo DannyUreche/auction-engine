@@ -1,14 +1,22 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-// Accessibility (European Accessibility Act, WCAG 2.2 AA): axe-core checks the public pages in light and dark mode.
+// Accessibility (European Accessibility Act, WCAG 2.2 AA): axe-core checks the public pages in light and dark mode,
+// and the main ones in the yellow-and-black look by day and by night (src/theme.js).
 // Any violation fails the build, so a new component with poor contrast or a missing label is caught right away.
 const PAGES = ['/', '/login', '/register', '/live', '/clasament', '/despre', '/accesibilitate', '/transparenta', '/status', '/aplicatie', '/campanii', '/intrebari', '/cauta', '/termeni']
+const MAIN_PAGES = ['/', '/login', '/cauta', '/clasament', '/live', 'first-item']
+const LOOKS = [
+  { name: 'luminos', theme: 'light', paths: [...PAGES, 'first-item'] },
+  { name: 'intunecat', theme: 'dark', paths: [...PAGES, 'first-item'] },
+  { name: 'galben zi', theme: 'light', palette: 'galben', paths: MAIN_PAGES },
+  { name: 'galben noapte', theme: 'dark', palette: 'galben', paths: MAIN_PAGES },
+]
 
 // One test per page and theme (each with its own time limit; one long test ran out of time as pages were added)
-for (const theme of ['light', 'dark']) {
-  for (const path of [...PAGES, 'first-item']) {
-    test(`${path} accesibila (WCAG 2.2 AA) - mod ${theme === 'light' ? 'luminos' : 'intunecat'}`, async ({ page, request }) => {
+for (const { name, theme, palette, paths } of LOOKS) {
+  for (const path of paths) {
+    test(`${path} accesibila (WCAG 2.2 AA) - mod ${name}`, async ({ page, request }) => {
       test.setTimeout(60_000)
       let url = path
       if (path === 'first-item') {
@@ -17,7 +25,11 @@ for (const theme of ['light', 'dark']) {
         url = `/items/${search.items[0].id}`
       }
       await page.emulateMedia({ reducedMotion: 'reduce' })
-      await page.addInitScript((value) => localStorage.setItem('theme', value), theme)
+      await page.addInitScript(([value, look]) => {
+        localStorage.setItem('theme', value)
+        if (look) localStorage.setItem('palette', look)
+        else localStorage.removeItem('palette')
+      }, [theme, palette])
       await page.goto(url)
       // Not "networkidle": the live event stream (SSE) stays open forever. Wait for the data, then for animations.
       await page.waitForLoadState('load')

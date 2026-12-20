@@ -515,19 +515,24 @@ function Shape({ part, ...props }) {
   return <path d={part.d} {...props} />
 }
 
-// Glowing outlines (the glow is a CSS drop-shadow, see .icon-neon in index.css)
+// A hue of the palette, or the plain ink of a look that sets --icon-ink (the yellow-and-black one: black by day,
+// yellow at night; see galben.css)
+const tone = (hue) => `var(--icon-ink, ${PALETTE[hue][500]})`
+
+// Glowing outlines (the glow is a CSS drop-shadow, see .icon-neon in index.css). Colours go through style, not the
+// fill/stroke attributes: SVG attributes can't read CSS variables.
 function NeonIcon({ def, ...svg }) {
   return (
-    <svg {...svg} style={{ color: PALETTE[def.hue][500] }}>
+    <svg {...svg} style={{ color: tone(def.hue) }}>
       {def.parts.map((p, i) => {
-        const stroke = p.hue && p.hue !== 'white' ? PALETTE[p.hue][500] : 'currentColor'
+        const own = p.hue && p.hue !== 'white' ? { color: tone(p.hue) } : undefined
         if (p.t === 'base') {
-          return <Shape key={i} part={p} fill={stroke} fillOpacity={0.12} stroke={stroke} strokeWidth={1.4} strokeLinejoin="round" />
+          return <Shape key={i} part={p} style={own} fill="currentColor" fillOpacity={0.12} stroke="currentColor" strokeWidth={1.4} strokeLinejoin="round" />
         }
         if (p.t === 'accent') {
-          return <Shape key={i} part={p} fill={stroke} fillOpacity={0.35} stroke={stroke} strokeWidth={1.1} strokeLinejoin="round" />
+          return <Shape key={i} part={p} style={own} fill="currentColor" fillOpacity={0.35} stroke="currentColor" strokeWidth={1.1} strokeLinejoin="round" />
         }
-        return <Shape key={i} part={p} fill="none" stroke={stroke} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+        return <Shape key={i} part={p} style={own} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
       })}
     </svg>
   )

@@ -55,14 +55,31 @@ test('navigarea intre pagini merge si cu animatii reduse', async ({ browser }) =
   await context.close()
 })
 
-test('modul intunecat se pastreaza dupa reincarcare', async ({ page }) => {
+test('tema aleasa se pastreaza dupa reincarcare', async ({ page }) => {
   await page.goto('/')
-  await page.evaluate(() => localStorage.setItem('theme', 'light'))
+  await page.evaluate(() => {
+    localStorage.setItem('theme', 'light')
+    localStorage.removeItem('palette')
+  })
   await page.reload()
-  await page.getByRole('button', { name: 'Treci pe modul intunecat' }).click()
-  await expect(page.locator('html')).toHaveClass(/dark/)
+  const html = page.locator('html')
+  await page.getByRole('button', { name: /^Tema:/ }).first().click()
+  const panel = page.getByRole('dialog', { name: 'Tema' })
+  await panel.getByRole('button', { name: 'Mov noapte' }).click()
+  await expect(html).toHaveClass(/\bdark\b/)
   await page.reload()
-  await expect(page.locator('html')).toHaveClass(/dark/)
+  await expect(html).toHaveClass(/\bdark\b/)
+  await expect(html).not.toHaveClass(/galben/)
+
+  await page.getByRole('button', { name: /^Tema:/ }).first().click()
+  await panel.getByRole('button', { name: 'Galben zi' }).click()
+  await expect(html).toHaveClass(/galben/)
+  await expect(html).not.toHaveClass(/\bdark\b/)
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await page.reload()
+  await expect(html).toHaveClass(/galben/)
+  await expect(html).not.toHaveClass(/\bdark\b/)
 })
 
 test('am uitat parola raspunde la fel pentru orice email', async ({ page }) => {

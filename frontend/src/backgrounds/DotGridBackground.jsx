@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useIsDark } from '../useIsDark.js'
+import { usePalette } from '../theme.js'
 import { useAuctionEvents } from '../events.jsx'
 import { isLite, prefersReducedMotion, useLite } from '../perf.js'
 import { createDotGrid } from './dotGridEngine.js'
@@ -17,11 +18,14 @@ import { onPageScroll, scrollTop } from '../pageScroll.js'
 // canvas and copied in one call per frame; only the dots that move or glow are drawn on top. With nothing moving (no
 // cursor, waves or stars) the loop stops and waits for the next event. The dust (which never stops) is drawn only in
 // the worker; the main-thread fallback leaves it out. Reduced motion (and economy mode without a worker): a still grid.
+// In the yellow-and-black look the whole grid is plain ink: black dots by day, white ones at night.
 
 export default function DotGridBackground() {
   const containerRef = useRef(null)
   const dark = useIsDark()
   const darkRef = useRef(dark)
+  const palette = usePalette()
+  const paletteRef = useRef(palette)
   const gridRef = useRef(null)
   const lite = useLite()
 
@@ -30,6 +34,10 @@ export default function DotGridBackground() {
     darkRef.current = dark
     gridRef.current?.dark(dark)
   }, [dark])
+  useEffect(() => {
+    paletteRef.current = palette
+    gridRef.current?.palette(palette)
+  }, [palette])
 
   useAuctionEvents((event) => {
     if (event.type === 'bid') gridRef.current?.wave(Math.random() * window.innerWidth, Math.random() * window.innerHeight, 1, true)
@@ -48,6 +56,7 @@ export default function DotGridBackground() {
       small: window.innerWidth < 640,
       reduceMotion,
       dark: darkRef.current,
+      palette: paletteRef.current,
       // a page starts at the top; reading the scroll position here forced a layout of the whole page while it
       // was still loading. A restored position arrives as a scroll event.
       scrollY: 0,
@@ -70,13 +79,14 @@ export default function DotGridBackground() {
         const offscreen = canvas.transferControlToOffscreen()
         worker.postMessage({ type: 'init', canvas: offscreen, options }, [offscreen])
         const send = (type) => (...args) => worker.postMessage({ type, args })
-        gridRef.current = { pointer: send('pointer'), leave: send('leave'), wave: send('wave'), scroll: send('scroll'), resize: send('resize'), dark: send('dark'), destroy: () => worker.terminate() }
+        gridRef.current = { pointer: send('pointer'), leave: send('leave'), wave: send('wave'), scroll: send('scroll'), resize: send('resize'), dark: send('dark'), palette: send('palette'), destroy: () => worker.terminate() }
         worker.onerror = () => {
           // a transferred canvas can't be drawn here any more: start over with a new one
           worker.terminate()
           canvas.remove()
           canvas = makeCanvas()
           options.dark = darkRef.current
+          options.palette = paletteRef.current
           drawHere()
         }
       } catch {

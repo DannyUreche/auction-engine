@@ -3,7 +3,9 @@
 // and a moving grid doesn't make the browser rebuild the page's frame) or, where workers can't draw, on the main
 // thread with a normal canvas. The component forwards the cursor, clicks, scrolling, resizes, theme and live bids.
 // The rising dust keeps the loop running, so it is only drawn in the worker (options.dust); while nothing but the
-// dust moves the grid is redrawn at 20 frames per second.
+// dust moves the grid is redrawn at 20 frames per second. The colours follow the site's palette (options.palette):
+// the neon one runs from indigo to fuchsia with sky blue for live bids, the yellow one is plain ink - black dots by
+// day, white ones at night.
 
 const WAVE_LIFE = 2.6 // seconds
 const WAVE_SPEED = 430 // px per second
@@ -11,11 +13,45 @@ const LENS_RADIUS = 160
 const INDIGO = [99, 102, 241]
 const FUCHSIA = [217, 70, 239]
 const SKY = [56, 189, 248]
+const BLACK = [0, 0, 0]
+const WHITE = [255, 255, 255]
+
+// The colours of one look: resting dots, the cursor light, the two ends of the lit-dot gradient (left -> right),
+// live-bid waves, dust and shooting stars
+const colorsFor = (palette, dark) => {
+  if (palette === 'galben') {
+    const ink = dark ? WHITE : BLACK
+    return {
+      rest: dark ? 'rgba(255,255,255,0.17)' : 'rgba(0,0,0,0.2)',
+      light: dark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.3)',
+      lightEnd: 'rgba(255,255,255,0)',
+      left: ink,
+      right: ink,
+      bid: ink,
+      dust: [ink, ink],
+      meteors: [ink],
+      head: ink,
+      strength: dark ? 1.2 : 1,
+    }
+  }
+  return {
+    rest: dark ? 'rgba(165,180,252,0.2)' : 'rgba(100,116,139,0.26)',
+    light: dark ? 'rgba(129,140,248,0.16)' : 'rgba(99,102,241,0.09)',
+    lightEnd: 'rgba(99,102,241,0)',
+    left: INDIGO,
+    right: FUCHSIA,
+    bid: SKY,
+    dust: [SKY, FUCHSIA],
+    meteors: [INDIGO, FUCHSIA],
+    head: WHITE,
+    strength: dark ? 1.3 : 1,
+  }
+}
 
 const rgba = ([r, g, b], a) => `rgba(${r | 0},${g | 0},${b | 0},${a.toFixed(3)})`
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
-// options: { width, height, ratio, touch, small, reduceMotion, dust, dark, scrollY, makeCanvas(w, h) }
+// options: { width, height, ratio, touch, small, reduceMotion, dust, dark, palette, scrollY, makeCanvas(w, h) }
 export function createDotGrid(canvas, options) {
   const { ratio, touch, reduceMotion, makeCanvas } = options
   const ctx = canvas.getContext('2d')
@@ -26,10 +62,12 @@ export function createDotGrid(canvas, options) {
   const caf = globalThis.cancelAnimationFrame?.bind(globalThis) ?? clearTimeout
   let lastDraw = 0
   let isDark = options.dark
+  let palette = options.palette
+  let colors = colorsFor(palette, isDark)
   let scrollY = options.scrollY
   const base = makeCanvas(1, 1)
   const baseCtx = base.getContext('2d')
-  let baseDark = null
+  let baseColors = null // the colours the resting grid was drawn in
 
   let width = 0
   let height = 0
@@ -61,7 +99,7 @@ export function createDotGrid(canvas, options) {
         baseY[i] = startY + r * spacing
       }
     }
-    baseDark = null
+    baseColors = null
   }
   setup(options.width, options.height)
   // The resting grid, one spacing taller above and below so the parallax shift never shows an edge
@@ -74,9 +112,9 @@ export function createDotGrid(canvas, options) {
       baseCtx.moveTo(baseX[i] + 1.1, baseY[i])
       baseCtx.arc(baseX[i], baseY[i], 1.1, 0, Math.PI * 2)
     }
-    baseCtx.fillStyle = isDark ? 'rgba(165,180,252,0.2)' : 'rgba(100,116,139,0.26)'
+    baseCtx.fillStyle = colors.rest
     baseCtx.fill()
-    baseDark = isDark
+    baseColors = colors
   }
 
   let frame = 0
@@ -101,13 +139,13 @@ export function createDotGrid(canvas, options) {
       vy: Math.sin(angle) * (bright ? 1100 : 800),
       start: performance.now(),
       life: 1.3,
-      color: bright ? SKY : Math.random() < 0.5 ? INDIGO : FUCHSIA,
+      color: bright ? colors.bid : colors.meteors[Math.floor(Math.random() * colors.meteors.length)],
     })
     if (meteors.length > 4) meteors.shift()
   }
   const wave = (x, y, strength = 1, bid = false) => {
     if (reduceMotion) return
-    waves.push({ x, y, start: performance.now(), strength, color: bid ? SKY : null })
+    waves.push({ x, y, start: performance.now(), strength, color: bid ? colors.bid : null })
     if (waves.length > 6) waves.shift()
     if (bid) launchMeteor(true)
     wake()
@@ -143,7 +181,7 @@ export function createDotGrid(canvas, options) {
     if (!width || !height) return
     const dt = Math.min(0.1, (now - lastTime) / 1000)
     lastTime = now
-    if (baseDark !== isDark) drawBase()
+    if (baseColors !== colors) drawBase()
     // Parallax: the grid scrolls at 25% of the page speed (wrapped to one cell, so it never runs out)
     const shiftY = shiftFor(scrollY)
     ctx.clearRect(0, 0, width, height)
@@ -163,16 +201,8 @@ export function createDotGrid(canvas, options) {
       if ((now - waves[w].start) / 1000 > WAVE_LIFE) waves.splice(w, 1)
     }
 
-    // Soft light that follows the cursor
     mouse.sx += (mouse.x - mouse.sx) * 0.15
     mouse.sy += (mouse.y - mouse.sy) * 0.15
-    if (mouse.active) {
-      const light = ctx.createRadialGradient(mouse.sx, mouse.sy, 0, mouse.sx, mouse.sy, 300)
-      light.addColorStop(0, isDark ? 'rgba(129,140,248,0.16)' : 'rgba(99,102,241,0.09)')
-      light.addColorStop(1, 'rgba(99,102,241,0)')
-      ctx.fillStyle = light
-      ctx.fillRect(mouse.sx - 300, mouse.sy - 300, 600, 600)
-    }
 
     const lit = []
     const busy = mouse.active || waves.length > 0 || !calm
@@ -238,7 +268,15 @@ export function createDotGrid(canvas, options) {
         lit.push(i, x, y, tint)
       }
     }
-    ctx.fillStyle = isDark ? 'rgba(165,180,252,0.2)' : 'rgba(100,116,139,0.26)'
+    // Soft light that follows the cursor: after the moved dots' resting copies were cleared, so it covers those holes
+    if (mouse.active) {
+      const light = ctx.createRadialGradient(mouse.sx, mouse.sy, 0, mouse.sx, mouse.sy, 300)
+      light.addColorStop(0, colors.light)
+      light.addColorStop(1, colors.lightEnd)
+      ctx.fillStyle = light
+      ctx.fillRect(mouse.sx - 300, mouse.sy - 300, 600, 600)
+    }
+    ctx.fillStyle = colors.rest
     ctx.fill()
 
     // Constellation: strongly lit neighbours (right and below) are joined by thin lines
@@ -249,7 +287,7 @@ export function createDotGrid(canvas, options) {
       for (const j of [i + 1, i + cols, i + cols + 1]) {
         if (j >= count || glow[j] < 0.28 || (j === i + 1 && j % cols === 0)) continue
         const alpha = Math.min(glow[i], glow[j]) * (isDark ? 0.55 : 0.4)
-        ctx.strokeStyle = rgba(mix(INDIGO, FUCHSIA, posX[i] / width), alpha)
+        ctx.strokeStyle = rgba(mix(colors.left, colors.right, posX[i] / width), alpha)
         ctx.beginPath()
         ctx.moveTo(posX[i], posY[i])
         ctx.lineTo(posX[j], posY[j])
@@ -257,15 +295,15 @@ export function createDotGrid(canvas, options) {
       }
     }
 
-    // Lit dots: color along the site gradient (left -> right), bigger and with a halo
+    // Lit dots: colour along the site gradient (left -> right), bigger and with a halo
     for (let k = 0; k < lit.length; k += 4) {
       const i = lit[k]
       const x = lit[k + 1]
       const y = lit[k + 2]
       const g = glow[i]
-      const color = lit[k + 3] ?? mix(INDIGO, FUCHSIA, x / width)
+      const color = lit[k + 3] ?? mix(colors.left, colors.right, x / width)
       const size = 1.1 + g * 2.6
-      ctx.fillStyle = rgba(color, (0.12 + g * 0.2) * (isDark ? 1.3 : 1))
+      ctx.fillStyle = rgba(color, (0.12 + g * 0.2) * colors.strength)
       ctx.beginPath()
       ctx.arc(x, y, size * 2.6, 0, Math.PI * 2)
       ctx.fill()
@@ -284,7 +322,7 @@ export function createDotGrid(canvas, options) {
         speck.x = Math.random() * width
       }
       const sx = speck.x + Math.sin(speck.phase) * 12
-      ctx.fillStyle = rgba(mix(SKY, FUCHSIA, speck.hue), isDark ? 0.35 : 0.22)
+      ctx.fillStyle = rgba(mix(colors.dust[0], colors.dust[1], speck.hue), isDark ? 0.35 : 0.22)
       ctx.beginPath()
       ctx.arc(sx, speck.y, speck.r, 0, Math.PI * 2)
       ctx.fill()
@@ -312,7 +350,7 @@ export function createDotGrid(canvas, options) {
       ctx.moveTo(hx, hy)
       ctx.lineTo(hx - meteor.vx * tail, hy - meteor.vy * tail)
       ctx.stroke()
-      ctx.fillStyle = rgba([255, 255, 255], (isDark ? 0.9 : 0.7) * fade)
+      ctx.fillStyle = rgba(colors.head, (isDark ? 0.9 : 0.7) * fade)
       ctx.beginPath()
       ctx.arc(hx, hy, 1.8, 0, Math.PI * 2)
       ctx.fill()
@@ -357,6 +395,12 @@ export function createDotGrid(canvas, options) {
     // A theme change redraws the (otherwise sleeping) grid in the new colours
     dark(value) {
       isDark = value
+      colors = colorsFor(palette, isDark)
+      wake()
+    },
+    palette(value) {
+      palette = value
+      colors = colorsFor(palette, isDark)
       wake()
     },
     destroy() {

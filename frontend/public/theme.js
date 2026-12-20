@@ -5,6 +5,11 @@ try {
   var saved = localStorage.getItem('theme')
   var dark = saved !== 'light'
   if (dark) document.documentElement.classList.add('dark')
+  if (localStorage.getItem('palette') === 'galben') {
+    document.documentElement.classList.add('galben')
+    var bar = document.querySelector('meta[name="theme-color"]')
+    if (bar) bar.setAttribute('content', dark ? '#000000' : '#ffd100')
+  }
 } catch (e) {}
 
 try {

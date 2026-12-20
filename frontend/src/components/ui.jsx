@@ -105,7 +105,7 @@ export function Loading() {
 // Locul unui card cat timp se incarca lista (in loc de spinner)
 export function CardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-xl bg-white/85 ring-1 ring-slate-200/80 sm:rounded-2xl">
+    <div className="item-card overflow-hidden rounded-xl bg-white/85 ring-1 ring-slate-200/80 sm:rounded-2xl">
       <div className="skeleton aspect-[4/5] sm:aspect-[4/3]" />
       <div className="space-y-3 p-2 sm:p-5">
         <div className="skeleton h-3 w-20 rounded" />

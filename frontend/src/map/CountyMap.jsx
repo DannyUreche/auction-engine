@@ -40,7 +40,7 @@ export default function CountyMap({ counties, selected, onSelect, pulses = [] })
         <svg viewBox={VIEW_BOX} className="block h-auto w-full overflow-visible" role="group" aria-label="Harta Romaniei cu licitatiile pe judete">
           <defs>
             <filter id="county-lift" x="-20%" y="-20%" width="140%" height="140%">
-              <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#312e81" floodOpacity="0.35" />
+              <feDropShadow dx="0" dy="3" stdDeviation="3" floodOpacity="0.35" style={{ floodColor: 'var(--orig-indigo-900)' }} />
             </filter>
           </defs>
           {NAMES.map((name, index) => (
@@ -84,7 +84,7 @@ export default function CountyMap({ counties, selected, onSelect, pulses = [] })
               <g key={`badge-${c.county}`} className="pointer-events-none" transform={`translate(${center.x} ${center.y})`}>
                 {/* Fixed colors: the badge must read the same in light and dark mode */}
                 <circle r="9" fill="#ffffff" opacity="0.94" />
-                <text textAnchor="middle" dy="3.5" fontSize="10" fontWeight="700" fill="#3730a3">
+                <text textAnchor="middle" dy="3.5" fontSize="10" fontWeight="700" style={{ fill: 'var(--orig-indigo-800)' }}>
                   {c.items}
                 </text>
               </g>
