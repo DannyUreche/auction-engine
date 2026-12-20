@@ -49,6 +49,8 @@ const NewLiveShow = lazy(() => import('./pages/NewLiveShow.jsx'))
 const ChatPayDemo = lazy(() => import('./demo/ChatPayDemo.jsx'))
 const ItemPageDemo = lazy(() => import('./demo/ItemPageDemo.jsx'))
 const PhoneGridDemo = lazy(() => import('./demo/PhoneGridDemo.jsx'))
+// Yellow-and-black redesign directions for the owner to pick from (2026-12-20), outside the site's Layout
+const DesignDemo = lazy(() => import('./demo/design/DesignDemo.jsx'))
 const MyOffers = lazy(() => import('./pages/MyOffers.jsx'))
 
 // Paginile pentru vanzare si cont cer autentificare; licitatiile se pot vedea si fara cont
@@ -72,6 +74,7 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/demo/design" element={<DesignDemo />} />
         <Route element={<Layout />}>
           {/* Publice */}
           <Route path="/" element={<Home />} />
