@@ -315,7 +315,8 @@ export default function Home() {
             </span>
             <h1 className="mt-5 text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
               {t('Liciteaza')} <span className="text-gradient">{t('in timp real')}</span>
-              <br className="hidden sm:block" /> {t('Castiga ce iti place')}
+              {/* the second half always starts its own line (owner 2026-12-20), on phones too */}
+              <br /> {t('Castiga ce iti place')}
             </h1>
             <p className="mt-4 max-w-xl text-indigo-100/80">
               {t('Ofertele apar instant pe ecranul tuturor. Cronometru live, prelungire automata in ultimele minute si optiunea „Cumpara acum” pentru cei grabiti')}
