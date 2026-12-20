@@ -46,6 +46,20 @@ public class OfferService {
                 : offerRepository.findByItem_IdAndBuyer_UsernameOrderByCreatedAtDesc(itemId, username);
     }
 
+    // One of my offers with its listing ("Ofertele mele")
+    public record MyOffer(Integer id, BigDecimal amount, String message, Offer.Status status, BigDecimal counterAmount,
+                          LocalDateTime createdAt, LocalDateTime respondedAt, Item item) {
+    }
+
+    // My offers on the listings that still run (an accepted offer sold its listing, so it is under my purchases)
+    @Transactional(readOnly = true)
+    public List<MyOffer> mine(String username) {
+        return offerRepository.findTop50ByBuyer_UsernameAndItem_ActiveTrueOrderByCreatedAtDesc(username).stream()
+                .map(offer -> new MyOffer(offer.getId(), offer.getAmount(), offer.getMessage(), offer.getStatus(),
+                        offer.getCounterAmount(), offer.getCreatedAt(), offer.getRespondedAt(), offer.getItem()))
+                .toList();
+    }
+
     @Transactional
     public Offer make(Integer itemId, String username, BigDecimal amount, String message) {
         Item item = findItem(itemId);

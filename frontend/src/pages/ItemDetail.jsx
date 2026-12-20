@@ -68,8 +68,8 @@ export default function ItemDetail() {
   const [bids, setBids] = useState([])
   const [error, setError] = useState('')
   const presence = usePresence(Number(id))
-  // the open sheet: 'details' (mai multe), 'bid', 'buy' or 'offer'
-  const [sheet, setSheet] = useState(null)
+  // the open sheet: 'details' (mai multe), 'bid', 'buy' or 'offer' ("Ofertele mele" opens my private offer here)
+  const [sheet, setSheet] = useState(() => (location.state?.sheet === 'offer' ? 'offer' : null))
   const closeSheet = useCallback(() => setSheet(null), [])
 
   const load = useCallback(async () => {

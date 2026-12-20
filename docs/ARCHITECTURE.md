@@ -5,7 +5,7 @@ system: its parts, the main flows and the data. The second half records the deci
 alternatives that were considered and what the choice costs (ADR format).
 
 - Live: https://auction-engine.onrender.com
-- API reference: `/swagger-ui.html` (188 endpoints)
+- API reference: `/swagger-ui.html` (192 endpoints)
 - Setup and features: [README](../README.md)
 
 ## Contents

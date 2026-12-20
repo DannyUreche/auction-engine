@@ -14,6 +14,9 @@ public interface OfferRepository extends JpaRepository<Offer, Integer> {
 
     List<Offer> findByItem_IdAndBuyer_UsernameOrderByCreatedAtDesc(Integer itemId, String username);
 
+    // "Ofertele mele": a buyer's offers on listings that are still running, newest first
+    List<Offer> findTop50ByBuyer_UsernameAndItem_ActiveTrueOrderByCreatedAtDesc(String username);
+
     // Open offers stop counting once the item gets a bid, sells or closes
     @Modifying
     @Query("UPDATE Offer o SET o.status = com.DannyU.auction_engine.entity.Offer.Status.EXPIRED, o.respondedAt = CURRENT_TIMESTAMP"

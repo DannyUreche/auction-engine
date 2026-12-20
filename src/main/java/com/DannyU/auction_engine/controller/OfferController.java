@@ -38,6 +38,12 @@ public class OfferController {
         return offerService.offersFor(id, authentication.getName());
     }
 
+    @io.swagger.v3.oas.annotations.Operation(summary = "Ofertele mele private la licitatiile care ruleaza")
+    @GetMapping("/api/offers/mine")
+    public List<OfferService.MyOffer> mine(Authentication authentication) {
+        return offerService.mine(authentication.getName());
+    }
+
     @io.swagger.v3.oas.annotations.Operation(summary = "Fa o oferta privata")
     @PostMapping("/api/items/{id}/offers")
     public Offer make(@PathVariable Integer id, @Valid @RequestBody OfferRequest request, Authentication authentication) {

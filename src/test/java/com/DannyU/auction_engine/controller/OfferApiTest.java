@@ -143,6 +143,36 @@ class OfferApiTest {
         reply(offerId, seller, "ACCEPT", null).andExpect(status().isBadRequest());
     }
 
+    @Test
+    void myOffersListTheRunningListingsIOfferedOn() throws Exception {
+        User seller = user("vanzator");
+        User buyer = user("cumparator");
+        User other = user("altul");
+        Item open = item(seller, "500");
+        Item sold = item(seller, "500");
+        post("/api/items/" + open.getId() + "/offers", buyer, "{\"amount\": 300, \"message\": \"Ramburs?\"}").andExpect(status().isOk());
+        String body = post("/api/items/" + sold.getId() + "/offers", buyer, "{\"amount\": 350}")
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        reply(JsonPath.read(body, "$.id"), seller, "ACCEPT", null).andExpect(status().isOk());
+        entityManager.flush();
+        entityManager.clear();
+
+        // the sold listing is a purchase now; only the open offer stays, with its listing
+        mockMvc.perform(get("/api/offers/mine").header("Authorization", bearer(buyer)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].status").value("PENDING"))
+                .andExpect(jsonPath("$[0].amount").value(300))
+                .andExpect(jsonPath("$[0].message").value("Ramburs?"))
+                .andExpect(jsonPath("$[0].item.id").value(open.getId()))
+                .andExpect(jsonPath("$[0].item.seller.username").value(seller.getUsername()))
+                .andExpect(jsonPath("$[0].item.seller.email").doesNotExist());
+        mockMvc.perform(get("/api/offers/mine").header("Authorization", bearer(other)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(get("/api/offers/mine")).andExpect(status().isUnauthorized());
+    }
+
     private ResultActions reply(Integer offerId, User user, String action, String counter) throws Exception {
         return post("/api/offers/" + offerId + "/reply", user,
                 "{\"action\": \"" + action + "\"" + (counter == null ? "" : ", \"counterAmount\": " + counter) + "}");

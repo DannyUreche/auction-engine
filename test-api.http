@@ -129,6 +129,10 @@ Authorization: Bearer {{loginVanzator.response.body.$.token}}
 GET {{baseUrl}}/api/bids/my
 Authorization: Bearer {{loginCumparator.response.body.$.token}}
 
+### Ofertele mele private (la licitatiile care ruleaza)
+GET {{baseUrl}}/api/offers/mine
+Authorization: Bearer {{loginCumparator.response.body.$.token}}
+
 ### Cumparatorul urmareste obiectul (lista de favorite, "Urmaresc")
 POST {{baseUrl}}/api/items/{{creareObiect.response.body.$.id}}/watch
 Authorization: Bearer {{loginCumparator.response.body.$.token}}
