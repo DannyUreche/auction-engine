@@ -131,31 +131,47 @@
   background: radial-gradient(420px circle at var(--x, 50%) var(--y, 50%), rgb(99 102 241 / 0.14), transparent 45%);
 }
 
-/* Contur neon care se roteste in jurul cardurilor (doar in modul intunecat).
-   --angle e declarat cu @property ca sa poata fi animat */
-@property --angle {
-  syntax: '<angle>';
-  initial-value: 0deg;
-  inherits: false;
-}
-@keyframes spin-angle {
-  to { --angle: 360deg; }
-}
-html.dark .neon-card::before {
-  content: '';
+/* Neon outline turning around the item cards (dark mode only; the <span class="neon-ring"><span /></span> in
+   ItemCard). The light arc is a conic gradient on a square that turns with a transform, which the compositor plays
+   without the main thread. It used to turn the gradient's angle through an animated custom property: every card was
+   restyled and repainted on every frame, and on a 4x slower phone CPU the home page's main thread was busy all the
+   time (typing in the search box took seconds to show). The square is as wide as the card's diagonal, so it always
+   covers the corners; the ring keeps only its 1.5 px border (mask). */
+.neon-ring { display: none; }
+html.dark .neon-ring {
+  display: block;
   position: absolute;
   inset: 0;
   z-index: 30;
   border-radius: inherit;
   padding: 1.5px;
-  background: conic-gradient(from var(--angle), transparent 0 55%, #6366f1, #d946ef, #38bdf8, transparent 95%);
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: spin-angle 5s linear infinite;
+  container-type: size;
   opacity: 0.55;
   pointer-events: none;
   transition: opacity 0.3s;
 }
-html.dark .neon-card:hover::before {
+html.dark .neon-ring > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 142cqmax;
+  width: calc(hypot(100cqw, 100cqh) + 8px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(transparent 0 55%, #6366f1, #d946ef, #38bdf8, transparent 95%);
+  animation: neon-spin 5s linear infinite;
+}
+@keyframes neon-spin {
+  to { transform: rotate(1turn); }
+}
+/* Off screen (motion-paused from useRevealObserver, the ring carries data-motion) there is no animation at all, not
+   just a paused one: a running or paused transform animation keeps its own GPU layer, and with 50 cards a page that
+   was ~160 extra layers for the browser to sort on every frame. A ring that comes back starts again from the top. */
+html.dark .neon-ring.motion-paused > span {
+  animation: none;
+}
+html.dark .neon-card:hover .neon-ring {
   opacity: 1;
 }
 html.dark .neon-card:hover {

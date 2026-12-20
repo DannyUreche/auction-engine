@@ -71,7 +71,7 @@ html.galben.dark :is(.bg-white, .bg-white\/50, .bg-white\/60, .bg-white\/70, .bg
   background-color: #0d0d0d;
 }
 /* the rotating neon outline of the dark mode cards: a still hairline instead */
-html.galben.dark .neon-card::before { display: none; }
+html.galben.dark .neon-ring { display: none; }
 html.galben.dark .neon-card:hover { box-shadow: 0 0 0 1px var(--color-indigo-600); }
 
 /* ---------- Item cards: every listing its own card with a clear contour (owner 2026-12-20, like the neon outline of

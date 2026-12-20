@@ -158,6 +158,10 @@ export default function ItemCard({ item, extra, index = 0, priceNote }) {
 
         {extra && <div className="mt-3">{extra}</div>}
       </div>
+      {/* the turning neon outline of dark mode (index.css); data-motion: it stops while the card is off screen */}
+      <span aria-hidden="true" data-motion className="neon-ring">
+        <span />
+      </span>
     </Link>
   )
 }
