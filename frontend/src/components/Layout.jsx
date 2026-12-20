@@ -203,7 +203,10 @@ export default function Layout() {
       {/* key: la schimbarea paginii, continutul apare cu o animatie scurta */}
       <OutageBanner />
       {user?.admin && <DbWarningBar />}
-      <main id="continut" tabIndex={-1} key={location.pathname} className={`mx-auto min-h-svh w-full max-w-6xl flex-1 px-4 py-8 outline-none sm:px-6 ${navigated.current ? 'animate-fade-in' : ''} ${home ? '' : 'pb-40 sm:pb-24'}`}>
+      {/* grow shrink-0, not flex-1: on phones .page-scroll is one screen tall, and with a zero basis and min-h-svh the
+          box was cut to one screen while the page ran on past it - the footer sat over the home page and the bottom
+          padding (room for the bottom bar) ended up mid-page */}
+      <main id="continut" tabIndex={-1} key={location.pathname} className={`mx-auto min-h-svh w-full max-w-6xl grow shrink-0 px-4 py-8 outline-none sm:px-6 ${navigated.current ? 'animate-fade-in' : ''} ${home ? '' : 'pb-40 sm:pb-24'}`}>
         <Outlet />
       </main>
 
