@@ -133,15 +133,6 @@ export default function Home() {
   const place = locateSubcategory(tree, sub)
   const definitions = useAttributes(sub || null).filter((d) => d.kind !== 'TEXT')
 
-  useEffect(() => {
-    const next = new URLSearchParams()
-    for (const [key, value] of Object.entries(filters)) {
-      if (value && !(key === 'sort' && value === 'ending')) next.set(key, value)
-    }
-    // replace: tastarea in cautare nu umple istoricul browserului. Only when it differs: replacing the address with
-    // the same one still made a new location, which re-rendered the whole app right after the page first showed.
-    if (next.toString() !== window.location.search.replace(/^\?/, '')) setParams(next, { replace: true })
-  }, [filters, setParams])
 
   const setFilter = (name, value) => setFilters((current) => ({ ...current, [name]: value }))
   // stable, so the memoized map doesn't re-render with every change of the page
@@ -159,6 +150,18 @@ export default function Home() {
     const id = setTimeout(() => setQuery(filters), typedChange(filters, query) ? 300 : 0)
     return () => clearTimeout(id)
   }, [filters]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The address follows the filters once they are asked for (query), not on every key: a new address is a router
+  // navigation that re-renders the whole app, header included, which on a slow phone delayed each typed letter
+  useEffect(() => {
+    const next = new URLSearchParams()
+    for (const [key, value] of Object.entries(query)) {
+      if (value && !(key === 'sort' && value === 'ending')) next.set(key, value)
+    }
+    // replace: tastarea in cautare nu umple istoricul browserului. Only when it differs: replacing the address with
+    // the same one still made a new location, which re-rendered the whole app right after the page first showed.
+    if (next.toString() !== window.location.search.replace(/^\?/, '')) setParams(next, { replace: true })
+  }, [query, setParams])
 
   // Loads the first `count` pages again (new filters, a live bid, the 30 s refresh)
   const pagesRef = useRef(pages)
@@ -533,11 +536,7 @@ export default function Home() {
           </EmptyState>
         )}
 
-        <div className="grid grid-cols-2 gap-x-2.5 gap-y-4 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {visible.map((item, index) => (
-            <ItemCard key={item.id} item={item} index={index % PAGE_SIZE} />
-          ))}
-        </div>
+        <ItemGrid items={items} />
 
         {/* "Incarca mai multe" once, then the rest keeps loading by itself, 50 at a time while you scroll, until
             every listing is shown (owner, 2026-12-12) */}
@@ -603,6 +602,18 @@ const compactMoney = new Intl.NumberFormat('ro-RO', { notation: 'compact', maxim
 const formatMoneyShort = (n) => (n < 100000 ? `${Math.round(n).toLocaleString('ro-RO')} RON` : `${compactMoney.format(n)} RON`)
 
 // O cifra din partea de sus a paginii; numarul "urca" animat pana la valoarea reala
+// The listing grid, memoized: typing in the filters re-renders the home page on every key, and 50 cards (photos,
+// countdowns, buttons) re-rendering each time made a slow phone lag behind the typing by about a second
+const ItemGrid = memo(function ItemGrid({ items }) {
+  return (
+    <div className="grid grid-cols-2 gap-x-2.5 gap-y-4 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      {(items ?? []).map((item, index) => (
+        <ItemCard key={item.id} item={item} index={index % PAGE_SIZE} />
+      ))}
+    </div>
+  )
+})
+
 function HeroStat({ label, value, format }) {
   return (
     <div className="rounded-2xl bg-white/[0.06] px-4 py-3 ring-1 ring-white/10 backdrop-blur">
