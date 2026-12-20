@@ -131,3 +131,5 @@ html.galben :is(.blur-2xl, .blur-3xl)[class*="rounded"] { display: none; }
 /* Liciteaza is green here: an amber button next to the yellow Cumpara looked like the same one */
 html.galben .act-bid { background-color: #10b981; }
 @media (hover: hover) { html.galben .act-bid:hover { background-color: #34d399; } }
+/* The private offer's header (Offers.jsx) is yellow here: its light lines are dark green instead of white */
+html.galben .offer-head-note { color: #065f46; }

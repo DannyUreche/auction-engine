@@ -176,11 +176,11 @@ function OfferDialog({ item, wallet, onClose, onSent, inline = false, hasBids = 
       >
         <div className="stay-dark relative overflow-hidden bg-gradient-to-br from-violet-600 via-indigo-600 to-fuchsia-600 px-6 py-5 text-white">
           <div aria-hidden="true" className="absolute -top-10 -right-6 h-32 w-32 rounded-full bg-white/15 blur-2xl" />
-          <p className="flex items-center gap-2 text-xs font-semibold tracking-widest text-white/80 uppercase">
+          <p className="offer-head-note flex items-center gap-2 text-xs font-semibold tracking-widest text-white/80 uppercase">
             <Icon name="coins" size={16} mono /> Oferta privata
           </p>
           <p className="mt-1 truncate text-lg font-bold">{item.name}</p>
-          <p className="text-sm text-white/80">
+          <p className="offer-head-note text-sm text-white/80">
             {hasBids ? <>Pret curent {formatPrice(item.currentPrice)}</> : <>Pret de pornire {formatPrice(item.startPrice)}</>}
             {item.buyNowPrice && <> · Cumpara acum {formatPrice(item.buyNowPrice)}</>}
           </p>
