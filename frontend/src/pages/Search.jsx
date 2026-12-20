@@ -747,22 +747,27 @@ function ListRow({ item, note }) {
     <Link
       to={`/items/${item.id}`}
       state={{ preview: item }}
-      className="flex gap-4 rounded-2xl bg-white/85 p-3 shadow-sm ring-1 ring-slate-200/80 transition hover:ring-indigo-300"
+      className="group flex gap-4 rounded-2xl bg-white/85 p-3 shadow-sm ring-1 ring-slate-200/80 transition hover:ring-indigo-300"
     >
       <div className="relative h-24 w-32 shrink-0 overflow-hidden rounded-xl bg-slate-100">
         <ItemImage item={item} className="h-full w-full object-cover" small />
         <ActionDots item={item} className="absolute top-1.5 right-1.5" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        <p className="line-clamp-1 font-semibold text-slate-900">{item.name}</p>
+        <p className="line-clamp-1 font-semibold text-slate-900 transition group-hover:text-indigo-600">{item.name}</p>
         <p className="mt-0.5 line-clamp-1 text-sm text-slate-600">{item.description}</p>
         <div className="mt-auto flex flex-wrap items-end justify-between gap-2">
           <p>
             <span className="text-lg font-bold text-slate-900">{formatPrice(item.currentPrice)}</span>
             {note && <span className="ml-2 text-sm font-semibold text-slate-600">{note}</span>}
           </p>
-          <p className="text-xs text-slate-600">
-            {item.county && `jud. ${item.county} · `}
+          <p className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs text-slate-600">
+            {/* the county with its pin and the title's hover colour, as on the grid cards (owner 2026-12-20) */}
+            {item.county && (
+              <>
+                <Icon name="pin" size={14} /> {item.county} ·
+              </>
+            )}
             {item.active ? <Countdown endTime={item.endTime} startTime={item.startTime} active={item.active} /> : 'Incheiata'}
           </p>
         </div>
