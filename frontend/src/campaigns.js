@@ -4,7 +4,7 @@ import { api } from './api.js'
 // Seasonal discount campaigns (CampaignService): look per theme (neon = glow color on the dark margin calendar), and the running deals shared by every card on the page
 export const THEMES = {
   BLACK_FRIDAY: { neon: '#fbbf24', icon: 'bolt', badge: 'stay-dark from-slate-900 to-slate-700 text-amber-300', hero: 'from-slate-950 via-slate-900 to-amber-900', glow: 'bg-amber-400/30' },
-  CHRISTMAS: { neon: '#f43f5e', icon: 'gift', badge: 'from-rose-600 to-red-600 text-white', hero: 'from-red-900 via-rose-800 to-emerald-900', glow: 'bg-emerald-400/30' },
+  CHRISTMAS: { neon: '#f43f5e', icon: 'gift', badge: 'from-rose-600 to-red-600 text-white', hero: 'from-red-800 via-red-950 to-emerald-900', glow: 'bg-emerald-400/30' },
   EASTER: { neon: '#c084fc', icon: 'sparkles', badge: 'from-violet-500 to-fuchsia-500 text-white', hero: 'from-violet-900 via-fuchsia-800 to-amber-700', glow: 'bg-amber-300/30' },
   VALENTINE: { neon: '#f472b6', icon: 'heart', badge: 'from-rose-500 to-pink-500 text-white', hero: 'from-rose-900 via-pink-800 to-fuchsia-800', glow: 'bg-pink-400/30' },
   WOMEN_DAY: { neon: '#fb7185', icon: 'heart', badge: 'from-pink-500 to-rose-400 text-white', hero: 'from-pink-900 via-rose-800 to-red-800', glow: 'bg-rose-300/30' },

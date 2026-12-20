@@ -4,7 +4,10 @@ import { themeOf, useCampaigns, bannerText } from '../campaigns.js'
 import { useNow } from './Countdown.jsx'
 import { Icon } from './icons.jsx'
 
-// Home page: the running campaign (themed strip with a live countdown) or, within 3 weeks, the next one
+// Home page: the running campaign (themed strip with a live countdown) or, within 3 weeks, the next one. The layout
+// follows the banner's own width (container queries): one row when it is wide, otherwise the countdown moves under
+// the text (lined up with it, or across the whole banner when that is narrow too), so the text is never squeezed
+// into a column of single words next to the clock.
 export default function CampaignBanner() {
   const campaigns = useCampaigns()
   const now = useNow()
@@ -19,24 +22,24 @@ export default function CampaignBanner() {
   return (
     <Link
       to={`/campanii/${campaign.slug}`}
-      className={`stay-dark group relative mt-6 block animate-fade-up overflow-hidden rounded-3xl bg-gradient-to-r ${theme.hero} px-6 py-5 text-white shadow-xl ring-1 ring-white/10 transition hover:-translate-y-0.5 sm:px-8`}
+      className={`@container stay-dark group relative mt-6 block animate-fade-up overflow-hidden rounded-3xl bg-gradient-to-r ${theme.hero} px-5 py-5 text-white shadow-xl ring-1 ring-white/10 transition hover:-translate-y-0.5 sm:px-8`}
     >
       <span className={`pointer-events-none absolute -top-16 -right-10 h-48 w-48 rounded-full blur-3xl ${theme.glow}`} />
       <span className="pointer-events-none absolute -bottom-20 left-1/4 h-40 w-40 rounded-full bg-white/10 blur-3xl" />
-      <div className="relative flex flex-wrap items-center gap-x-8 gap-y-4">
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/20">
-          <Icon name={theme.icon} size={32} />
+      <div className="relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 @md:gap-x-5 @3xl:grid-cols-[auto_minmax(0,1fr)_auto] @3xl:gap-x-8">
+        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/20 @md:h-14 @md:w-14">
+          <Icon name={theme.icon} size={28} />
         </span>
-        <div className="min-w-0 flex-1">
+        <div>
           <p className="text-xs font-semibold tracking-[0.2em] text-white/70 uppercase">{running ? 'Campanie in desfasurare' : 'Urmeaza'}</p>
-          <p className="text-2xl font-black">{campaign.name}</p>
-          <p className="text-sm text-white/80">
+          <p className="text-xl font-black text-balance @md:text-2xl">{campaign.name}</p>
+          <p className="text-sm text-pretty text-white/80">
             {running
               ? `${campaign.items} ${campaign.items === 1 ? 'obiect' : 'obiecte'} cu „Cumpara acum” redus pana la ${campaign.maxDiscount}%`
               : bannerText(campaign.description)}
           </p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="col-span-2 flex flex-wrap items-center gap-4 @md:col-span-1 @md:col-start-2 @3xl:col-start-3">
           <Clock ms={target - now} label={running ? 'se termina in' : 'incepe in'} />
           <span className="hidden items-center gap-1 rounded-xl bg-white px-4 py-2 text-sm font-bold text-slate-900 shadow-lg transition group-hover:gap-2 sm:inline-flex">
             {running ? 'Vezi reducerile' : 'Calendarul campaniilor'} <span aria-hidden="true">→</span>
