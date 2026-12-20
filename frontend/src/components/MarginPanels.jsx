@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router'
-import { formatPrice, parseDate, timeAgo } from '../api.js'
+import { formatPrice, timeAgo } from '../api.js'
 import { useLiveBids } from '../hero/useLiveBids.js'
-import { themeOf, useCampaigns } from '../campaigns.js'
-import { useNow } from './Countdown.jsx'
-import { Icon } from './icons.jsx'
+import { DealCalendar } from './DealCalendar.jsx'
 import { useAuctionEvents } from '../events.jsx'
 import { useMedia } from '../useMedia.js'
 
 // The empty margins of wide screens, from real activity (layout chosen by the owner on 2026-12-03):
 //   left   BidTape       - the latest bids sliding in like a stock-exchange tape, over the whole margin
-//   right  DealCalendar  - the running and next seasonal discount campaigns on a glowing timeline, over the whole margin
+//   right  DealCalendar  - the running and next seasonal discount campaigns like a desk calendar, over the whole margin
 //          (the currency converter is the floating CurrencyButton in the corner under it)
 // Wide screens (>= 1500 px, where the margins are empty) show both panels; every smaller screen (laptops, tablets,
 // phones) gets LiveDock instead: a floating LIVE button with the gavel and the last amount, which opens the same tape
@@ -139,7 +137,7 @@ function LiveDock({ bids, last }) {
               </div>
               <div className="min-h-0 flex-1" role="tabpanel">
                 {tab === 'tape' && <BidTape bids={bids} last={last} focusable />}
-                {tab === 'deals' && <DealCalendar focusable />}
+                {tab === 'deals' && <DealCalendar focusable title={false} />}
               </div>
             </div>
           </div>,
@@ -184,70 +182,6 @@ function BidTape({ bids, last, focusable = false }) {
           )
         })}
       </div>
-    </div>
-  )
-}
-
-// ---------- Seasonal discount calendar ----------
-
-const dayMonth = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'short', timeZone: 'Europe/Bucharest' })
-const pad = (n) => String(n).padStart(2, '0')
-
-// "3z 04h" while days are left, then "04:12:09"
-function span(ms) {
-  const s = Math.max(0, Math.floor(ms / 1000))
-  const days = Math.floor(s / 86400)
-  const hours = Math.floor(s / 3600) % 24
-  return days > 0 ? `${days}z ${pad(hours)}h` : `${pad(hours)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`
-}
-
-// The running and the next campaigns on a vertical line (variant 2 of the demos). Each one is a link to its page.
-// Also opened by the phone header's "-%" button (PhoneShortcuts), since the LIVE dock is hidden on phones
-export function DealCalendar({ focusable = false }) {
-  const campaigns = useCampaigns()
-  const now = useNow()
-  const list = (campaigns ?? []).filter((c) => c.state !== 'ENDED' && parseDate(c.endsAt).getTime() > now).slice(0, 10)
-  return (
-    <div className="flex h-full flex-col">
-      <p className="flex items-center gap-2 px-3 pt-3 pb-1 text-[11px] font-bold tracking-widest text-indigo-200 uppercase">
-        <span className="deal-dot h-2 w-2 rounded-full bg-rose-400" />
-        Calendarul reducerilor
-      </p>
-      {campaigns && list.length === 0 && <p className="px-3 text-xs text-slate-400">Nicio reducere programata acum.</p>}
-      <ol className="deal-line margin-scroll relative min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-2">
-        {list.map((campaign) => {
-          const theme = themeOf(campaign.theme)
-          const start = parseDate(campaign.startsAt).getTime()
-          const end = parseDate(campaign.endsAt).getTime()
-          const running = now >= start
-          return (
-            <li key={campaign.slug} className="relative mb-3 pl-6" style={{ '--deal': theme.neon }}>
-              <span className={`deal-node ${running ? 'deal-node-now' : ''}`} />
-              <Link
-                to={`/campanii/${campaign.slug}`}
-                tabIndex={focusable ? undefined : -1}
-                className="block rounded-lg px-1.5 py-1 transition hover:bg-white/5"
-              >
-                <span className="flex items-start gap-1.5 text-[13px] leading-tight font-extrabold text-white">
-                  <Icon name={theme.icon} size={15} mono className="mt-px shrink-0" />
-                  <span className="line-clamp-2">{campaign.name}</span>
-                </span>
-                <span className="deal-meta block text-[11px] text-indigo-200">
-                  {dayMonth.format(start)} - {dayMonth.format(end)} · pana la -{campaign.maxDiscount}%
-                </span>
-                <span className="deal-count flex items-center gap-1.5 whitespace-nowrap tabular-nums">
-                  {running && <span className="deal-badge">ACUM</span>}
-                  <span>
-                    <span className="deal-prefix">{running ? 'mai sunt ' : 'incepe '}</span>
-                    {running ? '' : 'in '}
-                    {span((running ? end : start) - now)}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          )
-        })}
-      </ol>
     </div>
   )
 }

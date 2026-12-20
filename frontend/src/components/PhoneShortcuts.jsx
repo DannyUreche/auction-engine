@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink, useLocation } from 'react-router'
-import { DealCalendar } from './MarginPanels.jsx'
+import { DealCalendar } from './DealCalendar.jsx'
 import { LanguageToggle, useT } from '../i18n.jsx'
 import { Icon } from '../components/icons.jsx'
 import ThemeToggle from '../components/ThemeToggle.jsx'
@@ -182,7 +182,7 @@ function DealsSheet({ onClose }) {
         <div className="flex items-center gap-3 border-b border-white/10 p-4">
           <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-rose-500 to-orange-500 text-sm font-black text-white">-%</span>
           <span className="text-lg font-bold">{t('Reduceri')}</span>
-          <Link to="/campanii" className="ml-auto text-sm font-semibold text-indigo-200 underline">
+          <Link to="/campanii" className="ml-auto rounded-full bg-white/10 px-3 py-1.5 text-sm font-semibold text-white ring-1 ring-white/15">
             {t('Toate campaniile')}
           </Link>
           <button
@@ -195,7 +195,7 @@ function DealsSheet({ onClose }) {
           </button>
         </div>
         <div className="min-h-0 flex-1">
-          <DealCalendar focusable />
+          <DealCalendar focusable title={false} />
         </div>
       </div>
     </div>

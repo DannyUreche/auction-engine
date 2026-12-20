@@ -1,69 +1,68 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { api, formatDate, parseDate } from '../api.js'
+import { api, parseDate } from '../api.js'
 import { bannerText, themeOf, useCampaigns } from '../campaigns.js'
 import { Clock } from '../components/CampaignBanner.jsx'
 import { useNow } from '../components/Countdown.jsx'
 import ItemCard from '../components/ItemCard.jsx'
 import { Icon } from '../components/icons.jsx'
+import { DatePage, DealProgress } from '../components/DealCalendar.jsx'
+import { calendarLists, startsIn } from '../dealCalendar.js'
 import { Alert, EmptyState, Loading } from '../components/ui.jsx'
 
 const dayFormat = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'long', timeZone: 'Europe/Bucharest' })
 const period = (c) => `${dayFormat.format(parseDate(c.startsAt))} - ${dayFormat.format(parseDate(c.endsAt))}`
 
-// /campanii: the year's discount calendar - the running campaign, the next ones and how sellers take part
+// /campanii: the year's discount calendar, drawn like the desk calendar of the "-%" sheet (owner 2026-12-20: redone) -
+// the running campaign inside the page's dark header, the next ones as dated cards, how it works, the ended ones
 export default function Campaigns() {
   const campaigns = useCampaigns()
   const now = useNow()
   if (!campaigns) return <Loading />
-  const running = campaigns.filter((c) => c.state === 'RUNNING')
-  const upcoming = campaigns.filter((c) => c.state === 'UPCOMING')
+  const { running, next } = calendarLists(campaigns, now)
   const ended = campaigns.filter((c) => c.state === 'ENDED')
 
   return (
-    <div className="space-y-8">
-      <section className="stay-dark relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-violet-900 to-fuchsia-900 px-6 py-10 text-white shadow-xl sm:px-10">
-        <div className="pointer-events-none absolute -top-20 right-0 h-64 w-64 rounded-full bg-amber-400/20 blur-3xl" />
-        <p className="text-xs font-semibold tracking-[0.2em] text-indigo-200 uppercase">Reduceri programate</p>
-        <h1 className="mt-2 text-3xl font-black sm:text-4xl">Calendarul reducerilor</h1>
-        <p className="mt-3 max-w-2xl text-indigo-100">
+    <div className="space-y-10">
+      <section className="stay-dark overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-violet-900 to-fuchsia-900 px-5 py-8 text-white shadow-xl sm:px-10 sm:py-10">
+        <h1 className="text-3xl font-black sm:text-4xl">Calendarul reducerilor</h1>
+        <p className="mt-3 max-w-2xl text-slate-300">
           De Black Friday, Craciun, Paste si alte sarbatori, vanzatorii pun pretul „Cumpara acum” mai jos. Reducerea porneste si se opreste
           singura; licitatia merge mai departe normal, deci poti si licita, si cumpara direct mai ieftin
         </p>
+        {running.map((c) => (
+          <div key={c.id} className="mt-8 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10 sm:p-6">
+            <CampaignFacts campaign={c} now={now} link />
+          </div>
+        ))}
       </section>
-
-      {running.map((c) => (
-        <CampaignHero key={c.id} campaign={c} now={now} link />
-      ))}
 
       <section>
         <h2 className="text-xl font-bold text-slate-900">Urmeaza</h2>
-        {upcoming.length === 0 ? (
+        {next.length === 0 ? (
           <p className="mt-2 text-slate-600">Nicio campanie programata in urmatoarele 12 luni.</p>
         ) : (
-          <ol className="relative mt-4 space-y-3 border-l-2 border-indigo-200 pl-6">
-            {upcoming.map((c, i) => {
+          <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {next.map((c) => {
               const theme = themeOf(c.theme)
-              const days = Math.ceil((parseDate(c.startsAt).getTime() - now) / 86_400_000)
+              const start = parseDate(c.startsAt)
               return (
-                <li key={c.id} className="animate-fade-up relative" style={{ animationDelay: `${i * 50}ms` }}>
-                  <span className={`absolute top-4 -left-[35px] grid h-6 w-6 place-items-center rounded-full bg-gradient-to-br ring-4 ring-white ${theme.badge}`}>
-                    <Icon name={theme.icon} size={13} mono />
-                  </span>
+                <li key={c.id}>
                   <Link
                     to={`/campanii/${c.slug}`}
-                    className="block gap-x-6 rounded-2xl bg-white/85 p-4 sm:flex sm:items-center shadow-sm ring-1 ring-slate-200/80 transition hover:ring-indigo-300"
+                    className="flex h-full gap-4 rounded-2xl bg-white/85 p-4 shadow-sm ring-1 ring-slate-200/80 transition hover:ring-indigo-400"
                   >
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-slate-900">{c.name}</p>
-                      <p className="text-sm text-slate-600">{c.description}</p>
-                    </div>
-                    <div className="mt-2 text-sm sm:mt-0 sm:text-right">
-                      <p className="font-semibold text-slate-800">{period(c)}</p>
-                      <p className="text-slate-600">
-                        {days <= 1 ? 'incepe maine' : `peste ${days} zile`} · pana la -{c.maxDiscount}%{c.items > 0 && ` · ${c.items} inscrise`}
-                      </p>
-                    </div>
+                    <DatePage date={start} color={theme.neon} big />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-start justify-between gap-2">
+                        <span className="font-semibold text-slate-900">{c.name}</span>
+                        <span className="shrink-0 rounded-md bg-rose-600 px-1.5 py-0.5 text-xs font-black text-white tabular-nums">-{c.maxDiscount}%</span>
+                      </span>
+                      <span className="mt-0.5 block text-sm text-slate-600">{period(c)}</span>
+                      <span className="block text-sm font-semibold text-slate-800">{startsIn(start.getTime() - now)}</span>
+                      {c.items > 0 && <span className="block text-sm text-slate-600">{`${c.items} inscrise`}</span>}
+                      <span className="mt-2 line-clamp-2 block text-sm text-slate-600">{c.description}</span>
+                    </span>
                   </Link>
                 </li>
               )
@@ -126,7 +125,9 @@ export function CampaignPage() {
       <Link to="/campanii" className="text-sm font-medium text-slate-600 hover:text-indigo-700">
         ← Calendarul reducerilor
       </Link>
-      <CampaignHero campaign={campaign} now={now} />
+      <section className="stay-dark overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-violet-900 to-fuchsia-900 px-5 py-8 text-white shadow-xl sm:px-10">
+        <CampaignFacts campaign={campaign} now={now} heading="h1" />
+      </section>
       {items.length === 0 ? (
         <EmptyState title={campaign.state === 'ENDED' ? 'Campania s-a incheiat' : 'Niciun obiect inscris inca'}>
           {campaign.state === 'ENDED'
@@ -157,33 +158,42 @@ export function CampaignPage() {
   )
 }
 
-function CampaignHero({ campaign, now, link = false }) {
+// One campaign on a dark surface: its first and last day as calendar pages, the name, how much is off, the clock
+function CampaignFacts({ campaign, now, link = false, heading: Heading = 'h2' }) {
   const theme = themeOf(campaign.theme)
+  const start = parseDate(campaign.startsAt)
+  const end = parseDate(campaign.endsAt)
   const running = campaign.state === 'RUNNING'
-  const target = parseDate(running ? campaign.endsAt : campaign.startsAt).getTime()
   return (
-    <section className={`stay-dark relative overflow-hidden rounded-3xl bg-gradient-to-br ${theme.hero} px-6 py-8 text-white shadow-xl sm:px-10`}>
-      <span className={`pointer-events-none absolute -top-20 -right-16 h-72 w-72 rounded-full blur-3xl ${theme.glow}`} />
-      <div className="relative flex flex-wrap items-center justify-between gap-6">
-        <div className="max-w-xl">
-          <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.2em] text-white/70 uppercase">
-            <Icon name={theme.icon} size={18} />
-            {running ? 'In desfasurare' : campaign.state === 'UPCOMING' ? 'Programata' : 'Incheiata'} · {period(campaign)}
-          </p>
-          <h1 className="mt-2 text-3xl font-black sm:text-4xl">{campaign.name}</h1>
-          <p className="mt-2 text-white/85">{bannerText(campaign.description)}</p>
-          <p className="mt-3 text-sm text-white/75">
-            Pana la -{campaign.maxDiscount}% la „Cumpara acum” · {campaign.items} {campaign.items === 1 ? 'obiect' : 'obiecte'} · se termina pe{' '}
-            {formatDate(campaign.endsAt)}
-          </p>
-          {link && (
-            <Link to={`/campanii/${campaign.slug}`} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 font-bold text-slate-900 shadow-lg">
-              Vezi reducerile <span aria-hidden="true">→</span>
-            </Link>
-          )}
-        </div>
-        {campaign.state !== 'ENDED' && <Clock ms={target - now} label={running ? 'se termina in' : 'incepe in'} />}
+    <div className="flex flex-wrap items-center gap-x-8 gap-y-6">
+      <div className="flex items-center gap-2" role="img" aria-label={period(campaign)}>
+        <DatePage date={start} color={theme.neon} big />
+        <span aria-hidden="true" className="text-xl text-slate-400">–</span>
+        <DatePage date={end} color={theme.neon} big />
       </div>
-    </section>
+      <div className="min-w-0 flex-1 basis-64">
+        <p className="flex items-center gap-2 text-sm font-semibold text-slate-300">
+          <Icon name={theme.icon} size={18} />
+          {running ? 'In desfasurare' : campaign.state === 'UPCOMING' ? 'Programata' : 'Incheiata'}
+        </p>
+        <Heading className="mt-1 text-2xl font-black sm:text-3xl">{campaign.name}</Heading>
+        <p className="mt-1 text-slate-300">{bannerText(campaign.description)}</p>
+        <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-300">
+          <span className="rounded-md bg-rose-600 px-2 py-0.5 font-black text-white tabular-nums">-{campaign.maxDiscount}%</span>
+          la „Cumpara acum” · {campaign.items} {campaign.items === 1 ? 'obiect' : 'obiecte'}
+        </p>
+        {link && (
+          <Link to={`/campanii/${campaign.slug}`} className="mt-5 inline-flex rounded-xl bg-white px-5 py-2.5 font-bold text-slate-900 shadow-lg">
+            Vezi reducerile
+          </Link>
+        )}
+      </div>
+      {campaign.state !== 'ENDED' && (
+        <div className="w-full sm:w-auto">
+          <Clock ms={(running ? end : start) - now} label={running ? 'se termina in' : 'incepe in'} />
+          {running && <DealProgress start={start.getTime()} end={end.getTime()} now={now} className="mt-3" />}
+        </div>
+      )}
+    </div>
   )
 }

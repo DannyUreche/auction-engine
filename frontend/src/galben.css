@@ -115,11 +115,6 @@ html.galben .live-sheet { background: #000; }
 html.galben .neon-sign { text-shadow: none; color: #ffd100; animation: none; }
 html.galben .neon-gavel { filter: none; }
 html.galben .neon-gavel :is(rect, path) { stroke: #ffd100; }
-html.galben .deal-line::before { background: rgb(255 255 255 / 0.25); }
-html.galben .deal-node { background: #000; box-shadow: none; }
-html.galben .deal-dot { box-shadow: none; }
-html.galben .deal-badge { color: #000; }
-html.galben .deal-count { text-shadow: none; }
 
 /* ---------- Economy mode (no blur): the same solid header and footer ---------- */
 html.galben.lite:not(.dark) header.sticky,
