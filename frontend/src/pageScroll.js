@@ -22,8 +22,8 @@ export function scrollMax() {
   return box ? box.scrollHeight - box.clientHeight : document.documentElement.scrollHeight - window.innerHeight
 }
 
-export function scrollPageTo(top) {
-  ;(pageScroller() ?? window).scrollTo({ top })
+export function scrollPageTo(top, behavior = 'auto') {
+  ;(pageScroller() ?? window).scrollTo({ top, behavior })
 }
 
 // Listens to both scrollers (the active one can change when a phone turns sideways); returns the clean-up

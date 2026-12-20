@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { groupCount } from '../categories.js'
+import { useKeepInView } from '../keepInView.js'
 import { CategoryIcon, Icon } from './icons.jsx'
 
 // The categories menu: the main categories on the left (with arrows), the groups and subcategories of the
@@ -125,7 +126,9 @@ export function useDismiss(open, setOpen, holder) {
 export function CategoryMenuButton({ tree, categories, cat, sub, counts, subCounts, onPick, label }) {
   const [open, setOpen] = useState(false)
   const holder = useRef(null)
+  const menu = useRef(null)
   useDismiss(open, setOpen, holder)
+  useKeepInView(menu, open)
   return (
     <div ref={holder} className="relative">
       <button
@@ -139,7 +142,7 @@ export function CategoryMenuButton({ tree, categories, cat, sub, counts, subCoun
         <span aria-hidden="true">{open ? '▴' : '▾'}</span>
       </button>
       {open && (
-        <div className="absolute top-full left-0 z-40 mt-2 w-[min(64rem,calc(100vw-2rem))]">
+        <div ref={menu} className="absolute top-full left-0 z-40 mt-2 w-[min(64rem,calc(100vw-2rem))]">
           <CategoryMegaMenu tree={tree} categories={categories} cat={cat} sub={sub} counts={counts} subCounts={subCounts} onPick={onPick} onClose={() => setOpen(false)} />
         </div>
       )}
@@ -187,7 +190,9 @@ export function CategoryTrail({ place, category, onPick, linkTo }) {
 export function MultiChoiceButton({ title, options, value, onChange, allLabel = 'Toate', t = (text) => text }) {
   const [open, setOpen] = useState(false)
   const holder = useRef(null)
+  const menu = useRef(null)
   useDismiss(open, setOpen, holder)
+  useKeepInView(menu, open)
   const chosen = options.filter(([key]) => value.includes(key))
   const summary = chosen.length === 0 ? t(allLabel) : chosen.length === 1 ? t(chosen[0][1]) : `${chosen.length} ${t('alese')}`
   const toggle = (key) => onChange(value.includes(key) ? value.filter((k) => k !== key) : [...value, key])
@@ -204,7 +209,7 @@ export function MultiChoiceButton({ title, options, value, onChange, allLabel = 
         <span aria-hidden="true">{open ? '▴' : '▾'}</span>
       </button>
       {open && (
-        <div role="group" aria-label={t(title)} className="menu-scroll absolute top-full left-0 z-40 mt-2 max-h-80 w-64 overflow-y-auto rounded-2xl bg-white p-2 shadow-xl ring-1 ring-slate-200">
+        <div ref={menu} role="group" aria-label={t(title)} className="menu-scroll absolute top-full left-0 z-40 mt-2 max-h-80 w-64 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-2xl bg-white p-2 shadow-xl ring-1 ring-slate-200">
           <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-indigo-50">
             <input type="checkbox" checked={value.length === 0} onChange={() => onChange([])} className="h-4 w-4 accent-indigo-600" />
             {t(allLabel)}
@@ -225,7 +230,9 @@ export function MultiChoiceButton({ title, options, value, onChange, allLabel = 
 export function RangeButton({ title, unit, min, max, onChange }) {
   const [open, setOpen] = useState(false)
   const holder = useRef(null)
+  const menu = useRef(null)
   useDismiss(open, setOpen, holder)
+  useKeepInView(menu, open)
   const summary = min || max ? `${min || '…'} - ${max || '…'}${unit ? ` ${unit}` : ''}` : 'Oricare'
   const input =
     'w-full rounded-xl border-0 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none'
@@ -242,7 +249,7 @@ export function RangeButton({ title, unit, min, max, onChange }) {
         <span aria-hidden="true">{open ? '▴' : '▾'}</span>
       </button>
       {open && (
-        <div role="group" aria-label={title} className="absolute top-full left-0 z-40 mt-2 w-64 rounded-2xl bg-white p-3 shadow-xl ring-1 ring-slate-200">
+        <div ref={menu} role="group" aria-label={title} className="absolute top-full left-0 z-40 mt-2 w-64 max-w-[calc(100vw-1rem)] rounded-2xl bg-white p-3 shadow-xl ring-1 ring-slate-200">
           <div className="grid grid-cols-2 gap-2">
             <input value={min} onChange={(event) => onChange(event.target.value, max)} inputMode="decimal" placeholder="de la" aria-label={`${title} minim`} className={input} />
             <input value={max} onChange={(event) => onChange(min, event.target.value)} inputMode="decimal" placeholder="pana la" aria-label={`${title} maxim`} className={input} />

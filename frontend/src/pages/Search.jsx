@@ -7,6 +7,7 @@ import { CategoryMegaMenu, CategoryTrail, useDismiss } from '../components/Categ
 import { COUNTIES } from '../counties.js'
 import { convert, formatAmount, parseAmount, useFx } from '../fx.js'
 import { detectCountry, marketOf } from '../markets.js'
+import { useKeepInView } from '../keepInView.js'
 import ItemCard from '../components/ItemCard.jsx'
 import ItemImage from '../components/ItemImage.jsx'
 import ActionDots from '../components/ActionDots.jsx'
@@ -396,6 +397,8 @@ function SearchBar({ categories, tree, category, sub, counts, subCounts, onCateg
 function Dropdown({ label, icon, options, value, onChange, ariaLabel }) {
   const [open, setOpen] = useState(false)
   const holder = useRef(null)
+  const menu = useRef(null)
+  useKeepInView(menu, open)
   useEffect(() => {
     if (!open) return
     const outside = (event) => !holder.current?.contains(event.target) && setOpen(false)
@@ -415,7 +418,7 @@ function Dropdown({ label, icon, options, value, onChange, ariaLabel }) {
         <Icon name={icon} size={16} mono /> {label} <span aria-hidden="true">{open ? '▴' : '▾'}</span>
       </button>
       {open && (
-        <ul role="listbox" aria-label={ariaLabel} className="absolute right-0 z-30 mt-1 w-56 overflow-hidden rounded-xl bg-white py-1 shadow-xl ring-1 ring-slate-200">
+        <ul ref={menu} role="listbox" aria-label={ariaLabel} className="absolute right-0 z-30 mt-1 w-56 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl bg-white py-1 shadow-xl ring-1 ring-slate-200">
           {options.map(([key, text]) => (
             <li key={key}>
               <button
@@ -443,6 +446,8 @@ function CurrencyPicker({ home, value, rates, onChange }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const holder = useRef(null)
+  const menu = useRef(null)
+  useKeepInView(menu, open)
   useEffect(() => {
     if (!open) return
     const outside = (event) => !holder.current?.contains(event.target) && setOpen(false)
@@ -478,7 +483,7 @@ function CurrencyPicker({ home, value, rates, onChange }) {
         <Icon name="coins" size={16} mono /> {value} <span aria-hidden="true">{open ? '▴' : '▾'}</span>
       </button>
       {open && (
-        <div className="absolute right-0 z-30 mt-1 w-64 rounded-xl bg-white p-2 shadow-xl ring-1 ring-slate-200">
+        <div ref={menu} className="absolute right-0 z-30 mt-1 w-64 max-w-[calc(100vw-1rem)] rounded-xl bg-white p-2 shadow-xl ring-1 ring-slate-200">
           {main
             .filter((code) => code === 'RON' || all.includes(code) || code === home)
             .map((code) => (
