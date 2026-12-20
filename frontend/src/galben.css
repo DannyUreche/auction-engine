@@ -136,3 +136,44 @@ html.galben .act-dot-bid { background: #10b981; }
 html.galben .act-dot-buy { background: #f0c400; }
 /* The private offer's header (Offers.jsx) is yellow here: its light lines are dark green instead of white */
 html.galben .offer-head-note { color: #065f46; }
+
+/* ---------- Native dropdowns (owner 2026-12-20: the open list marked the option under the pointer in the system's
+   blue) ----------
+   Where the browser lets the page draw the open list (appearance: base-select, Chrome 135+): white, or black at night
+   and in the dark boxes, with the option under the pointer in yellow. Other browsers keep their own list, so the
+   option colours stay inside @supports (a light text colour in a native white list would be unreadable). */
+@supports (appearance: base-select) {
+  html.galben select,
+  html.galben ::picker(select) { appearance: base-select; }
+  html.galben select { display: inline-flex; align-items: center; gap: 0.5rem; }
+  html.galben select:is(.block, .w-full) { display: flex; }
+  /* a thin chevron like the native one, instead of the default solid triangle */
+  html.galben select::picker-icon {
+    content: '';
+    width: 0.45rem;
+    height: 0.45rem;
+    margin-inline: auto 0.15rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    rotate: 45deg;
+    translate: 0 -0.15rem;
+    transition: rotate 0.2s, translate 0.2s;
+  }
+  html.galben select:open::picker-icon { rotate: 225deg; translate: 0 0.15rem; }
+  html.galben ::picker(select) {
+    margin-block: 0.25rem;
+    padding: 0.25rem;
+    border: 2px solid #000;
+    border-radius: 0.75rem;
+    background: #fff;
+    color: #000;
+    box-shadow: 0 12px 30px rgb(0 0 0 / 0.25);
+    max-block-size: min(22rem, 60svh);
+  }
+  html.galben.dark ::picker(select),
+  html.galben .stay-dark ::picker(select) { border-color: #ffd100; background: #0d0d0d; color: #f5f5f5; }
+  html.galben option { padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: transparent; color: inherit; }
+  html.galben option:checked { font-weight: 600; }
+  html.galben option:hover,
+  html.galben option:focus-visible { background: #ffd100; color: #000; outline: none; }
+}
