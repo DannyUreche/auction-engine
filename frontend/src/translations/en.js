@@ -2205,4 +2205,7 @@ export default {
   "Mod economic: oprit": "Economy mode: off",
   "Site-ul economiseste acum baza de date si sunt prea multe cautari in acelasi timp. Incearca din nou peste un minut.": "The site is saving its database right now and there are too many searches at once. Please try again in a minute.",
   "Alege modul: AUTO, ON sau OFF.": "Choose the mode: AUTO, ON or OFF.",
+  "Poti face o oferta": "You can make an offer",
+  "Poti licita": "You can bid",
+  "Poti cumpara acum": "You can buy now",
 }

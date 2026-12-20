@@ -9,6 +9,7 @@ import { convert, formatAmount, parseAmount, useFx } from '../fx.js'
 import { detectCountry, marketOf } from '../markets.js'
 import ItemCard from '../components/ItemCard.jsx'
 import ItemImage from '../components/ItemImage.jsx'
+import ActionDots from '../components/ActionDots.jsx'
 import { CategoryIcon, Icon } from '../components/icons.jsx'
 import { EmptyState } from '../components/ui.jsx'
 import Countdown from '../components/Countdown.jsx'
@@ -744,8 +745,9 @@ function ListRow({ item, note }) {
       state={{ preview: item }}
       className="flex gap-4 rounded-2xl bg-white/85 p-3 shadow-sm ring-1 ring-slate-200/80 transition hover:ring-indigo-300"
     >
-      <div className="h-24 w-32 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+      <div className="relative h-24 w-32 shrink-0 overflow-hidden rounded-xl bg-slate-100">
         <ItemImage item={item} className="h-full w-full object-cover" small />
+        <ActionDots item={item} className="absolute top-1.5 right-1.5" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="line-clamp-1 font-semibold text-slate-900">{item.name}</p>

@@ -11,6 +11,7 @@ import RollingPrice from './RollingPrice.jsx'
 import { transitionClick } from '../viewTransition.js'
 import { themeOf, useDeals } from '../campaigns.js'
 import { reducedMotion } from '../perf.js'
+import ActionDots from './ActionDots.jsx'
 
 const tiltAllowed = () =>
   typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reducedMotion()
@@ -91,6 +92,8 @@ export default function ItemCard({ item, extra, index = 0, priceNote }) {
         <div className="absolute bottom-1.5 left-1.5 origin-bottom-left rounded-full shadow-sm max-sm:scale-90 sm:top-3 sm:right-3 sm:bottom-auto sm:left-auto">
           <Countdown endTime={item.endTime} active={item.active} startTime={item.startTime} />
         </div>
+        {/* what you can do here: offer / bid / buy (the countdown has the top-right corner from sm up) */}
+        <ActionDots item={item} className="absolute top-2 right-2 z-20 sm:top-10 sm:right-3" />
         {item.auctionType === 'DUTCH' && item.active && (
           <div className="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-gradient-to-r from-sky-500 to-indigo-500 max-sm:hidden px-2.5 py-0.5 text-xs font-semibold text-white shadow-md">
             <Icon name="trendDown" size={13} mono /> {t('Olandeza · pretul scade')}

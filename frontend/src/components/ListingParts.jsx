@@ -9,6 +9,7 @@ import { locateSubcategory, useCategoryTree } from '../categories.js'
 import { useWatchlist } from '../watchlist.jsx'
 import { pageWatched } from '../pollVisible.js'
 import Countdown from './Countdown.jsx'
+import ActionDots from './ActionDots.jsx'
 import { SwipePhotos } from './ItemImage.jsx'
 import PriceChart from './PriceChart.jsx'
 import ShareButton from './ShareButton.jsx'
@@ -281,8 +282,9 @@ export function MoreItems({ item, linkTo = (other) => `/items/${other.id}` }) {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {shown.map((other) => (
               <Link key={other.id} to={linkTo(other)} className="min-w-0">
-                <div className="overflow-hidden rounded-xl bg-slate-100">
+                <div className="relative overflow-hidden rounded-xl bg-slate-100">
                   <SwipePhotos item={other} aspect="aspect-square" />
+                  <ActionDots item={other} className="absolute top-1.5 right-1.5 z-10" />
                 </div>
                 <p className="mt-1.5 text-sm font-bold text-slate-900">{formatPrice(other.currentPrice)}</p>
                 <p className="truncate text-xs text-slate-600">{other.name}</p>

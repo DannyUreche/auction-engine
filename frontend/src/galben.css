@@ -128,8 +128,11 @@ html.galben.lite.dark footer { background-color: #000; }
 html.galben :is(.blur-2xl, .blur-3xl)[class*="rounded"] { display: none; }
 
 /* ---------- What you can do on a listing (owner 2026-12-20) ---------- */
-/* Liciteaza is green here: an amber button next to the yellow Cumpara looked like the same one */
+/* Liciteaza is green here (an amber button next to the yellow Cumpara looked like the same one); the dots on the
+   cards (ActionDots) follow the buttons: offer white, bid green, buy yellow */
 html.galben .act-bid { background-color: #10b981; }
 @media (hover: hover) { html.galben .act-bid:hover { background-color: #34d399; } }
+html.galben .act-dot-bid { background: #10b981; }
+html.galben .act-dot-buy { background: #f0c400; }
 /* The private offer's header (Offers.jsx) is yellow here: its light lines are dark green instead of white */
 html.galben .offer-head-note { color: #065f46; }

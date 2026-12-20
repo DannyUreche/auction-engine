@@ -395,6 +395,15 @@ html:not(.dark) .bg-white\/95:not(.stay-dark, .stay-dark *) { --surface-alpha: 9
 html:not(.dark) .tilt-holo { mix-blend-mode: soft-light; }
 html:not(.dark) .tilt-card.tilting .tilt-holo { opacity: 0.9; }
 
+/* ---------- What you can do on a listing (ActionDots.jsx; owner 2026-12-20) ----------
+   One dot per action in the colour of its button at the bottom of the listing page (ActionButtons): offer white,
+   bid amber, buy indigo. galben.css makes bid green and buy yellow, like the buttons there. */
+.act-dot { width: 0.5rem; height: 0.5rem; border-radius: 9999px; }
+@media (width >= 40rem) { .act-dot { width: 0.5625rem; height: 0.5625rem; } }
+.act-dot-offer { background: #fff; }
+.act-dot-bid { background: #fbbf24; }
+.act-dot-buy { background: #6366f1; }
+
 /* ---------- Page transitions (viewTransition.js) ---------- */
 ::view-transition-old(root) { animation: vt-out 0.22s ease-in both; }
 ::view-transition-new(root) { animation: vt-in 0.38s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
