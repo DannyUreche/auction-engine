@@ -39,6 +39,8 @@ const EMPTY = { q: '', cat: '', sub: '', min: '', max: '', type: '', county: '',
 // range in the chosen currency, category -> group -> subcategory, auction types (several at once), county, and the
 // characteristics of the chosen group / subcategory: a.<key>=v1,v2 for lists, a.<key>.min / .max for numbers). Prices are stored in RON; the page converts the price range
 // to RON for the server and shows "≈" amounts in the chosen currency (rates from /api/fx). The filters live in the URL.
+// Below lg the filters come first, folded, and the listings (newest first) right after them (owner 2026-12-20: on a
+// phone the listings were above the filters, so a county picked at the bottom changed nothing in sight).
 export default function Search() {
   const [params, setParams] = useSearchParams()
   const { user } = useAuth()
@@ -515,8 +517,8 @@ function FilterPanel({ chips, onReset, filters, set, cur, categories, tree, plac
   const branch = tree.find((c) => c.code === filters.cat)
   const openGroup = place?.group
   return (
-    <aside className="space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto" aria-label="Filtre">
-      <div className="rounded-2xl bg-white/85 p-4 shadow-sm ring-1 ring-slate-200/80">
+    <aside className="space-y-4 max-lg:order-first lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto" aria-label="Filtre">
+      <div className={`rounded-2xl bg-white/85 p-4 shadow-sm ring-1 ring-slate-200/80 ${chips.length === 0 ? 'max-lg:hidden' : ''}`}>
         <p className="font-semibold text-slate-900">Filtrat dupa:</p>
         {chips.length === 0 ? (
           <p className="mt-2 text-sm text-slate-600">Niciun filtru inca</p>
@@ -540,7 +542,7 @@ function FilterPanel({ chips, onReset, filters, set, cur, categories, tree, plac
         )}
       </div>
 
-      <Section title="Pret">
+      <Section title="Pret" active={Boolean(filters.min || filters.max)}>
         <div className="grid grid-cols-2 gap-2">
           <input
             value={filters.min}
@@ -562,7 +564,7 @@ function FilterPanel({ chips, onReset, filters, set, cur, categories, tree, plac
         <p className="mt-1.5 text-xs text-slate-600">in {cur}</p>
       </Section>
 
-      <Section title="Categorie">
+      <Section title="Categorie" active={Boolean(filters.cat)}>
         {branch ? (
           <div className="space-y-1">
             <button type="button" onClick={() => pickCategory('')} className="px-1 py-1 text-sm font-semibold text-indigo-700 hover:underline">
@@ -625,7 +627,7 @@ function FilterPanel({ chips, onReset, filters, set, cur, categories, tree, plac
         )}
       </Section>
 
-      <Section title="Tip licitatie">
+      <Section title="Tip licitatie" active={types.length > 0}>
         <div className="space-y-1">
           {TYPES.map(([key, label]) => (
             <label key={key} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1 text-sm text-slate-700 hover:bg-slate-50">
@@ -647,7 +649,7 @@ function FilterPanel({ chips, onReset, filters, set, cur, categories, tree, plac
           <AttributeFilter key={d.key} definition={d} filters={filters} set={set} counts={attributeCounts[d.key] ?? {}} />
         ))}
 
-      <Section title="Judet">
+      <Section title="Judet" active={Boolean(filters.county)}>
         <select
           value={filters.county}
           onChange={(event) => set({ county: event.target.value })}
@@ -675,7 +677,7 @@ function AttributeFilter({ definition, filters, set, counts }) {
     const input =
       'rounded-xl border-0 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none'
     return (
-      <Section title={definition.unit ? `${definition.label} (${definition.unit})` : definition.label}>
+      <Section title={definition.unit ? `${definition.label} (${definition.unit})` : definition.label} active={Boolean(filters[`${name}.min`] || filters[`${name}.max`])}>
         <div className="grid grid-cols-2 gap-2">
           <input
             value={filters[`${name}.min`] ?? ''}
@@ -702,7 +704,7 @@ function AttributeFilter({ definition, filters, set, counts }) {
   const withListings = definition.options.filter((value) => (counts[value] ?? 0) > 0 || chosen.includes(value))
   const shown = all ? definition.options : withListings
   return (
-    <Section title={definition.label}>
+    <Section title={definition.label} active={chosen.length > 0}>
       <div className="space-y-1">
         {shown.map((value) => (
           <label key={value} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1 text-sm text-slate-700 hover:bg-slate-50">
@@ -722,8 +724,10 @@ function AttributeFilter({ definition, filters, set, counts }) {
   )
 }
 
-function Section({ title, children }) {
-  const [open, setOpen] = useState(true)
+// A filter box that folds; below lg (where the filters stand above the listings) it starts folded unless it holds a
+// chosen filter
+function Section({ title, active = false, children }) {
+  const [open, setOpen] = useState(() => active || window.matchMedia('(min-width: 64rem)').matches)
   return (
     <div className="rounded-2xl bg-white/85 p-4 shadow-sm ring-1 ring-slate-200/80">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center justify-between font-semibold text-slate-900">
