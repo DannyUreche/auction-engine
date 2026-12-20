@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { fetchStats } from '../api.js'
+import { useAuth } from '../auth.jsx'
 import { SplitText, useSeen } from '../reveal.jsx'
 import CountUp from './CountUp.jsx'
 import { Icon } from './icons.jsx'
@@ -71,13 +72,15 @@ export default function HowItWorks() {
     }
   }, [])
 
+  // the sales totals only for admins (owner, 2026-12-20), like in the hero
+  const admin = Boolean(useAuth().user?.admin)
   const numbers = stats
     ? [
         [stats.bids, 'oferte plasate'],
-        [stats.soldItems, 'obiecte vandute'],
+        admin && [stats.soldItems, 'obiecte vandute'],
         [stats.users, 'utilizatori'],
-        [stats.soldValue, 'RON valoare vanduta'],
-      ]
+        admin && [stats.soldValue, 'RON valoare vanduta'],
+      ].filter(Boolean)
     : []
 
   return (
@@ -91,7 +94,7 @@ export default function HowItWorks() {
       </div>
 
       {numbers.length > 0 && (
-        <div ref={statsRef} className="relative mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div ref={statsRef} className={`relative mt-10 grid grid-cols-2 gap-4 ${numbers.length > 2 ? 'lg:grid-cols-4' : 'mx-auto max-w-2xl'}`}>
           {numbers.map(([value, label], i) => (
             <div key={label} data-reveal style={{ '--reveal-delay': `${i * 90}ms` }} className="rounded-2xl bg-white/85 p-5 text-center shadow-sm ring-1 ring-slate-200/80">
               <p className="bg-gradient-to-r from-sky-500 via-indigo-600 to-fuchsia-600 bg-clip-text text-3xl font-black text-transparent sm:text-4xl">

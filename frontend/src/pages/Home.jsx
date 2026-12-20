@@ -2,6 +2,7 @@ import AiSearch from '../components/AiSearch.jsx'
 import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, fetchStats } from '../api.js'
+import { useAuth } from '../auth.jsx'
 import { attributeText, locateSubcategory, useAttributes, useCategories, useCategoryTree } from '../categories.js'
 import { CategoryMenuButton, MultiChoiceButton, RangeButton } from '../components/CategoryMenu.jsx'
 import ItemCard from '../components/ItemCard.jsx'
@@ -92,6 +93,7 @@ const typed = (key) => key === 'q' || key === 'min' || key === 'max' || key.ends
 const typedChange = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].some((key) => typed(key) && (a[key] ?? '') !== (b[key] ?? ''))
 
 export default function Home() {
+  const admin = Boolean(useAuth().user?.admin)
   // Results from the server: { items, total, categoryCounts, allCategories, ... }; pages = how many are loaded
   const [result, setResult] = useState(null)
   const [pages, setPages] = useState(1)
@@ -292,7 +294,7 @@ export default function Home() {
   return (
     <div>
       <section data-motion className="stay-dark relative overflow-hidden rounded-3xl bg-slate-950 ring-1 ring-white/10 px-6 py-10 text-white shadow-2xl shadow-indigo-950/20 sm:px-10 sm:py-12">
-        {/* Auction room: drifting aurora, a spotlight and a ring that follow the mouse, the fine grid */}
+        {/* Auction room: drifting aurora, a spotlight that follows the mouse, the fine grid */}
         <RoomBackdrop />
 
         <div
@@ -331,11 +333,12 @@ export default function Home() {
               </a>
             </div>
 
+            {/* the sales totals only for admins (owner, 2026-12-20); the other two keep their size and place */}
             <dl className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_1fr_1.5fr]">
               <HeroStat label={t('Licitatii active')} value={stats?.activeItems} />
               <HeroStat label={t('Oferte plasate')} value={stats?.bids} />
-              <HeroStat label={t('Obiecte vandute')} value={stats?.soldItems} />
-              <HeroStat label={t('Valoare vanduta')} value={stats?.soldValue} format={formatMoneyShort} />
+              {admin && <HeroStat label={t('Obiecte vandute')} value={stats?.soldItems} />}
+              {admin && <HeroStat label={t('Valoare vanduta')} value={stats?.soldValue} format={formatMoneyShort} />}
             </dl>
           </div>
 
