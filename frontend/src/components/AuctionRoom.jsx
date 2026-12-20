@@ -5,34 +5,21 @@ import { useAuth } from '../auth.jsx'
 import { useAuctionEvents } from '../events.jsx'
 import { reducedMotion } from '../perf.js'
 
-// "Auction room" (demo 7). RoomBackdrop sits behind the home hero: an aurora of three slowly drifting colour fields,
-// a spotlight that follows the mouse and a soft ring that trails the cursor (the real cursor stays visible). It
-// listens on its parent section, so it never blocks clicks.
+// "Auction room" (demo 7). RoomBackdrop sits behind the home hero: an aurora of three slowly drifting colour fields
+// and a soft spotlight that follows the mouse. It listens on its parent section, so it never blocks clicks. (The ring
+// that trailed the cursor was removed on the owner's request, 2026-12-20: the plain cursor only.)
 export function RoomBackdrop() {
   const root = useRef(null)
-  const ring = useRef(null)
 
   useEffect(() => {
     const section = root.current?.parentElement
     const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches
     if (!section || !fine || reducedMotion()) return
-    let target = null
-    let pos = null
-    let frame = 0
-    const follow = () => {
-      // the ring eases towards the pointer, so it trails a little
-      pos = pos ? { x: pos.x + (target.x - pos.x) * 0.18, y: pos.y + (target.y - pos.y) * 0.18 } : { ...target }
-      if (ring.current) ring.current.style.transform = `translate(${pos.x}px, ${pos.y}px) translate(-50%, -50%)`
-      frame = Math.abs(target.x - pos.x) + Math.abs(target.y - pos.y) > 0.5 ? requestAnimationFrame(follow) : 0
-    }
     const move = (event) => {
       const rect = section.getBoundingClientRect()
-      target = { x: event.clientX - rect.left, y: event.clientY - rect.top }
-      root.current.style.setProperty('--spot-x', `${target.x}px`)
-      root.current.style.setProperty('--spot-y', `${target.y}px`)
+      root.current.style.setProperty('--spot-x', `${event.clientX - rect.left}px`)
+      root.current.style.setProperty('--spot-y', `${event.clientY - rect.top}px`)
       root.current.classList.add('room-active')
-      if (ring.current) ring.current.classList.toggle('room-ring-big', Boolean(event.target.closest('a, button')))
-      if (!frame) frame = requestAnimationFrame(follow)
     }
     const leave = () => root.current?.classList.remove('room-active')
     section.addEventListener('pointermove', move)
@@ -40,7 +27,6 @@ export function RoomBackdrop() {
     return () => {
       section.removeEventListener('pointermove', move)
       section.removeEventListener('pointerleave', leave)
-      cancelAnimationFrame(frame)
     }
   }, [])
 
@@ -53,7 +39,6 @@ export function RoomBackdrop() {
       </div>
       <div className="absolute inset-0 bg-[linear-gradient(to_right,rgb(255_255_255/0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.04)_1px,transparent_1px)] bg-[size:40px_40px]" />
       <div className="room-spot absolute inset-0" />
-      <div ref={ring} className="room-ring" />
     </div>
   )
 }
