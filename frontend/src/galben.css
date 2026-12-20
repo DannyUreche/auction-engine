@@ -62,6 +62,9 @@ html.galben header.sticky { background-color: #fff; border-color: #000; backdrop
 html.galben footer { background-color: #fff; border-color: #000; backdrop-filter: none; }
 html.galben.dark header.sticky,
 html.galben.dark footer { background-color: #000; border-color: #2b2b2b; }
+/* the phone's bottom bar (BottomNav) like the header: white with a black edge by day, black at night */
+html.galben [data-bottom-bar] { background-color: #fff; border-color: #000; backdrop-filter: none; }
+html.galben.dark [data-bottom-bar] { background-color: #000; border-color: #2b2b2b; }
 
 /* ---------- Surfaces (panels, dialogs, inputs): plain white paper by day, black at night ---------- */
 html.galben:not(.dark) :is(.bg-white\/50, .bg-white\/60, .bg-white\/70, .bg-white\/80, .bg-white\/85, .bg-white\/90, .bg-white\/95):not(.stay-dark, .stay-dark *, .item-card, .item-card *) {

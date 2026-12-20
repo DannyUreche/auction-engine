@@ -28,6 +28,17 @@ function Glyph({ d }) {
   )
 }
 
+// The icon in its 22 px slot; the current page gets a soft pill behind it (owner 2026-12-20: the bar was hard to read).
+// The pill is absolute, so the slot and the labels stay where they were.
+function Slot({ active, children }) {
+  return (
+    <span className="relative grid h-[22px] w-[22px] place-items-center">
+      {active && <span aria-hidden="true" className="absolute -inset-x-4 -inset-y-1 rounded-full bg-indigo-100" />}
+      <span className="relative grid place-items-center">{children}</span>
+    </span>
+  )
+}
+
 export default function BottomNav() {
   const { user } = useAuth()
   const { pathname, search } = useLocation()
@@ -36,8 +47,9 @@ export default function BottomNav() {
 
   // every tab is 64 px high with its icon in the same 22 px slot, so all labels sit on one line (the big Vinde
   // button rises out of its slot) and the bar is exactly h-16 - the item page's action bar sits on top of it
-  const tab = 'relative flex h-16 w-full flex-col items-center justify-center gap-0.5 text-[11px] font-semibold'
-  const tone = (active) => (active ? 'text-indigo-700' : 'text-slate-500')
+  const tab = 'relative flex h-16 w-full flex-col items-center justify-center gap-1.5 text-[11px]'
+  // slate-700 stays strong in every look (at night it turns light); the current page is bold on its pill
+  const tone = (active) => (active ? 'font-bold text-indigo-700' : 'font-medium text-slate-700')
   const links = [
     { to: '/', label: 'Acasa', icon: paths.home, active: pathname === '/' },
     { to: '/cauta', label: 'Cauta', icon: paths.search, active: pathname === '/cauta' },
@@ -49,6 +61,7 @@ export default function BottomNav() {
   return (
     <>
       <nav
+        data-bottom-bar
         aria-label="Meniu principal"
         // transform-gpu: its own compositor layer, so phone browsers keep it glued to the bottom while the address
         // bar slides in and out during a scroll (painted with the page, a blurred fixed bar lagged and rose)
@@ -65,7 +78,9 @@ export default function BottomNav() {
                     </span>
                   </span>
                 ) : (
-                  <Glyph d={link.icon} />
+                  <Slot active={link.active && !menu}>
+                    <Glyph d={link.icon} />
+                  </Slot>
                 )}
                 {link.label}
                 {link.badge && (
@@ -78,13 +93,15 @@ export default function BottomNav() {
           ))}
           <li>
             <button type="button" onClick={() => setMenu((open) => !open)} aria-expanded={menu} className={`${tab} ${tone(menu || pathname === '/account')}`}>
-              {user ? (
-                <span className="grid h-[22px] w-[22px] place-items-center rounded-full bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-[11px] font-bold text-white">
-                  {user.username[0]?.toUpperCase()}
-                </span>
-              ) : (
-                <Glyph d={paths.user} />
-              )}
+              <Slot active={menu || pathname === '/account'}>
+                {user ? (
+                  <span className="grid h-[22px] w-[22px] place-items-center rounded-full bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-[11px] font-bold text-white">
+                    {user.username[0]?.toUpperCase()}
+                  </span>
+                ) : (
+                  <Glyph d={paths.user} />
+                )}
+              </Slot>
               {user ? 'Profil' : 'Cont'}
             </button>
           </li>
