@@ -13,9 +13,12 @@
 
 [**Live demo**](https://auction-engine.onrender.com) · [API docs](https://auction-engine.onrender.com/swagger-ui.html) · [Architecture and decisions](docs/ARCHITECTURE.md) · [Status page](https://auction-engine.onrender.com/status)
 
-<sub>Free hosting: the first visit can take about a minute while the server wakes up. The interface is in Romanian, with an English toggle.</sub>
+<img src="docs/screenshots/live-bid.gif" width="640" alt="Two phones on the same auction: a bid placed on one appears on the other within a second">
 
-![Home page](docs/screenshots/home.png)
+<sub>Recorded on the real app, no edits: Ana bids on her phone and Radu's screen shows it within a second, then Radu answers.<br>
+The interface is in Romanian, with an English toggle. Free hosting: the first visit can take a minute while the server wakes up.</sub>
+
+[Tour for reviewers](#a-10-minute-tour-for-reviewers) · [How a bid travels](#how-a-bid-travels) · [Problems I ran into](#problems-i-ran-into) · [Features](#features) · [Architecture](#architecture) · [Run it](#running-locally)
 
 </div>
 
@@ -36,6 +39,32 @@ shaped a large part of the engineering, and the most useful lessons came from th
 | **301** backend tests, 224 of them against a real PostgreSQL | **147** frontend unit tests + **9** browser tests (Playwright) |
 | ~**24k** lines of Java, ~**28k** lines of React | **380** commits since 22 November 2026 |
 | **0** chart, animation or 3D libraries: plain SVG, CSS, canvas and a Web Worker | OWASP ZAP, CodeQL, axe-core and Lighthouse on every push |
+
+## How a bid travels
+
+What happens between Ana's tap and Radu's screen in the animation above:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as Ana's phone
+    participant API as Spring Boot
+    participant DB as PostgreSQL
+    participant R as Radu and every other tab
+    A->>API: POST /api/bids {itemId, amount} with her JWT
+    API->>DB: SELECT ... FOR UPDATE on the item row
+    Note over API,DB: under the lock: minimum increment, free money in her wallet,<br/>anti-sniping (a bid in the last 2 minutes adds 2 minutes)
+    API->>DB: INSERT the bid (a trigger chains its SHA-256 hash)
+    API->>DB: proxy bids answer while someone's maximum can still beat her
+    API->>DB: COMMIT
+    API-->>R: SSE "bid" event, sent only after the commit
+    API-->>A: 200 with the bid and its hash, kept by her browser as a receipt
+    R->>R: price rolls, "+25 RON · ana" chip
+    API--)R: Radu was outbid: bell, email and push, in the background
+```
+
+Nothing reaches other screens before the database has committed it, so a bid that fails never flashes on anyone's
+screen, and two identical bids sent at the same moment are serialized by the row lock: exactly one is accepted.
 
 ## A 10-minute tour for reviewers
 
@@ -75,7 +104,8 @@ Real incidents from running the site, and what changed because of them.
   reason. Then it retries every 30 seconds, migrates and opens the API on its own.
 - **Two rivals could spend the same money twice.** An auto-bidder outbid on two listings at the same moment could
   reserve its free balance twice. The fix locks the bidder's wallet row and counts its free money again under the
-  lock; tests with real threads check it.
+  lock; [`ConcurrentFundsTest`](src/test/java/com/DannyU/auction_engine/service/ConcurrentFundsTest.java) races
+  real threads against it.
 - **Private notifications reached every visitor.** "You have a message" pings went out on the shared live stream
   with the recipient's username. Each tab now opens the stream with a short-lived ticket (a JWT that is never
   accepted as a login token), and personal events go only to that user's tabs.
@@ -88,21 +118,21 @@ Real incidents from running the site, and what changed because of them.
 
 ## Screenshots
 
+| Home page | The same page in the yellow-and-black look |
+|---|---|
+| ![Home page](docs/screenshots/home.png) | ![Yellow look](docs/screenshots/home-galben.png) |
+
 | Item page with a live Black Friday discount | Dark mode |
 |---|---|
 | ![Item page](docs/screenshots/item.png) | ![Dark mode](docs/screenshots/home-dark.png) |
-
-| A second look: yellow and black | Phone, at night |
-|---|---|
-| ![Yellow look](docs/screenshots/home-galben.png) | <img src="docs/screenshots/mobile-galben.png" alt="Phone, yellow look at night" width="260"> |
 
 | Seasonal campaign | "For you" feed with the reason for every pick |
 |---|---|
 | ![Campaign](docs/screenshots/campaigns.png) | ![For you](docs/screenshots/for-you.png) |
 
-| Wide screens: live bids and the discount calendar in the margins | Phone |
+| Wide screens: live bids and the discount calendar in the margins | Phones: search in the yellow look, home in the purple one |
 |---|---|
-| ![Wide screen](docs/screenshots/wide.png) | <img src="docs/screenshots/mobile.png" alt="Phone" width="260"> |
+| ![Wide screen](docs/screenshots/wide.png) | <img src="docs/screenshots/mobile-galben.png" alt="Phone, search page at night" width="200"> <img src="docs/screenshots/mobile.png" alt="Phone, home page" width="200"> |
 
 ## Engineering highlights
 
@@ -131,6 +161,26 @@ Real incidents from running the site, and what changed because of them.
   opens a GitHub issue on downtime. Errors from the server and from browsers are grouped for the admins.
   Prometheus metrics, strict security headers (CSP without inline scripts), an OWASP ZAP baseline scan and a
   Lighthouse audit in CI (accessibility, best practices and SEO at 100, layout shift 0) complete it.
+
+### After the hammer falls
+
+The winner's money moves into escrow when the auction closes and reaches the seller only after delivery:
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> PAID: auction won, money held
+    PAID --> SHIPPED: seller ships (courier, AWB)
+    PAID --> REFUNDED: not shipped in 5 days
+    PAID --> COMPLETED: buyer confirms
+    SHIPPED --> COMPLETED: buyer confirms or 7 days pass
+    PAID --> DISPUTED: buyer opens a dispute
+    SHIPPED --> DISPUTED: buyer opens a dispute
+    DISPUTED --> REFUNDED: admin refunds
+    DISPUTED --> COMPLETED: admin releases
+    COMPLETED --> [*]: seller is paid
+    REFUNDED --> [*]
+```
 
 ## Features
 
