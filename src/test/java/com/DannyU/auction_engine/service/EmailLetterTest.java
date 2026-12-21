@@ -31,7 +31,7 @@ class EmailLetterTest {
         String html = letter.html("https://site.ro");
         assertThat(html)
                 .contains("https://site.ro/icon-192.png", "https://site.ro/api/images/x.jpg?size=thumb", "ADJUDECAT", "4.300,00 RON")
-                .contains("linear-gradient(135deg,#312e81", "rgba(15,10,30,0.78)", "#fcd34d", "Consolas")
+                .contains("background:#ffd100", "background:#000000", "border:2px solid #ffffff", "Consolas")
                 .contains("3f9a61c2 b07e4d18 ... 9e55a2c0")
                 .contains("Ceas &lt;script&gt;alert(1)&lt;/script&gt;", "Mesaj &amp; detalii")
                 .doesNotContain("<script>");

@@ -5,10 +5,10 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-// One email of the site, written once and rendered twice: as plain text and as HTML in the owner's chosen design
-// (2026-12-04, "bon de sticla pe aurora"): a narrow dark glass receipt with a thin golden border on the site's aurora
-// gradient, the logo, an optional item photo in a golden frame, a stamp, monospace rows, a golden TOTAL and a golden
-// button. Email clients ignore <style> blocks and most modern CSS, so the HTML is tables with inline styles only.
+// One email of the site, written once and rendered twice: as plain text and as HTML in the site's yellow-and-black look
+// (since 2026-12-21; before it a dark glass receipt on the purple aurora): a narrow black receipt with a white contour
+// on a yellow page, the logo, an optional item photo in a yellow frame, a yellow stamp, monospace rows, a yellow TOTAL
+// and a yellow button with black text. Email clients ignore <style> blocks and most modern CSS, so the HTML is tables with inline styles only.
 // Everything that comes from users (item names, usernames, messages) is HTML-escaped.
 public final class EmailLetter {
 
@@ -17,9 +17,10 @@ public final class EmailLetter {
 
     private static final String SANS = "font-family:'Segoe UI',Inter,Helvetica,Arial,sans-serif;";
     private static final String MONO = "font-family:Consolas,'Courier New',monospace;";
-    private static final String AURORA = "background-color:#4f46e5;background-image:linear-gradient(135deg,#312e81,#6366f1 35%,#c026d3 70%,#0ea5e9);";
-    private static final String GOLD = "background-color:#f59e0b;background-image:linear-gradient(135deg,#fde68a,#f59e0b,#b45309,#fde68a);";
-    private static final String LINE = "rgba(253,230,138,0.45)";
+    private static final String YELLOW = "#ffd100";
+    private static final String INK = "#000000";
+    private static final String MUTED = "#a3a3a3";
+    private static final String LINE = "rgba(255,209,0,0.5)";
 
     private final String greeting;
     private String kicker;
@@ -156,31 +157,31 @@ public final class EmailLetter {
         StringBuilder card = new StringBuilder();
         card.append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:0 auto;\"><tr>")
                 .append("<td style=\"padding-right:10px;\"><img src=\"").append(esc(baseUrl)).append("/icon-192.png\" width=\"38\" height=\"38\" alt=\"\" style=\"display:block;border-radius:10px;\"></td>")
-                .append("<td style=\"").append(SANS).append("font-size:18px;font-weight:800;color:#ffffff;\">Licitatii<span style=\"color:#fcd34d;\">.live</span></td></tr></table>");
-        card.append("<div style=\"").append(MONO).append("font-size:12px;line-height:1.5;color:#c4b5fd;margin-top:12px;\">");
+                .append("<td style=\"").append(SANS).append("font-size:18px;font-weight:800;color:#ffffff;\">Licitatii<span style=\"color:" + YELLOW + ";\">.live</span></td></tr></table>");
+        card.append("<div style=\"").append(MONO).append("font-size:12px;line-height:1.5;color:" + MUTED + ";margin-top:12px;\">");
         if (kicker != null) {
             card.append(esc(kicker)).append("<br>");
         }
         card.append(esc(today())).append("</div>");
         if (photoPath != null) {
-            card.append("<div style=\"padding:4px;border-radius:18px;").append(GOLD).append("width:208px;margin:16px auto 0;\">")
+            card.append("<div style=\"padding:4px;border-radius:16px;background:").append(YELLOW).append(";width:208px;margin:16px auto 0;\">")
                     .append("<img src=\"").append(esc(baseUrl + photoPath)).append("?size=thumb\" width=\"200\" alt=\"\" style=\"display:block;width:200px;border-radius:14px;\"></div>");
         }
         if (stamp != null) {
-            card.append("<div style=\"margin-top:16px;\"><span style=\"display:inline-block;border:2px solid #fcd34d;color:#fcd34d;").append(MONO)
+            card.append("<div style=\"margin-top:16px;\"><span style=\"display:inline-block;background:").append(YELLOW).append(";color:").append(INK).append(";").append(MONO)
                     .append("font-size:14px;font-weight:700;letter-spacing:3px;padding:4px 12px;border-radius:8px;\">").append(esc(stamp)).append("</span></div>");
         }
         if (title != null) {
             card.append("<div style=\"").append(SANS).append("font-size:20px;font-weight:800;line-height:1.3;color:#ffffff;margin-top:14px;\">").append(esc(title)).append("</div>");
         }
         // greeting, then the code (if any), then the text explaining it
-        String paragraph = SANS + "font-size:14px;line-height:1.6;color:#e0e7ff;text-align:left;";
+        String paragraph = SANS + "font-size:14px;line-height:1.6;color:#e5e5e5;text-align:left;";
         if (greeting != null) {
             card.append("<p style=\"").append(paragraph).append("margin:14px 0 0;font-weight:700;color:#ffffff;\">").append(esc(greeting)).append("</p>");
         }
         if (code != null) {
-            card.append("<div style=\"margin:12px 0 4px;padding:14px;border-radius:12px;border:1px solid ").append(LINE).append(";background:rgba(253,230,138,0.08);")
-                    .append(MONO).append("font-size:34px;font-weight:700;letter-spacing:8px;color:#fcd34d;\">").append(esc(code)).append("</div>");
+            card.append("<div style=\"margin:12px 0 4px;padding:14px;border-radius:12px;border:1px solid ").append(LINE).append(";background:rgba(255,209,0,0.08);")
+                    .append(MONO).append("font-size:34px;font-weight:700;letter-spacing:8px;color:").append(YELLOW).append(";\">").append(esc(code)).append("</div>");
         }
         paragraphs.forEach(p -> card.append("<p style=\"").append(paragraph).append("margin:10px 0 0;\">").append(esc(p)).append("</p>"));
         if (!rows.isEmpty() || total != null) {
@@ -188,7 +189,7 @@ public final class EmailLetter {
             if (!rows.isEmpty()) {
                 card.append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">");
                 for (String[] row : rows) {
-                    card.append("<tr><td valign=\"top\" style=\"padding:5px 10px 5px 0;").append(MONO).append("font-size:12px;color:#c4b5fd;text-align:left;white-space:nowrap;\">")
+                    card.append("<tr><td valign=\"top\" style=\"padding:5px 10px 5px 0;").append(MONO).append("font-size:12px;color:" + MUTED + ";text-align:left;white-space:nowrap;\">")
                             .append(esc(row[0].toUpperCase())).append("</td><td align=\"right\" style=\"padding:5px 0;").append(MONO)
                             .append("font-size:13px;font-weight:700;color:#ffffff;text-align:right;\">").append(esc(row[1])).append("</td></tr>");
                 }
@@ -200,7 +201,7 @@ public final class EmailLetter {
                 }
                 card.append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"").append(MONO)
                         .append("font-size:17px;font-weight:700;color:#ffffff;text-align:left;\">").append(esc(total[0].toUpperCase())).append("</td><td align=\"right\" style=\"")
-                        .append(MONO).append("font-size:22px;font-weight:700;color:#fcd34d;text-align:right;\">").append(esc(total[1])).append("</td></tr></table>");
+                        .append(MONO).append("font-size:22px;font-weight:700;color:" + YELLOW + ";text-align:right;\">").append(esc(total[1])).append("</td></tr></table>");
             }
         }
         if (hash != null) {
@@ -208,25 +209,25 @@ public final class EmailLetter {
                     .append("font-size:11px;line-height:1.6;color:#a7f3d0;text-align:left;\">&#10003; Istoric verificat (SHA-256)<br>").append(esc(shortHash(hash))).append("</div>");
         }
         if (!notes.isEmpty()) {
-            card.append("<div style=\"margin-top:12px;").append(MONO).append("font-size:11px;line-height:1.6;color:#c4b5fd;text-align:left;word-break:break-word;overflow-wrap:anywhere;\">");
+            card.append("<div style=\"margin-top:12px;").append(MONO).append("font-size:11px;line-height:1.6;color:" + MUTED + ";text-align:left;word-break:break-word;overflow-wrap:anywhere;\">");
             notes.forEach(n -> card.append(esc(n)).append("<br>"));
             card.append("</div>");
         }
         if (buttonUrl != null) {
             card.append("<div style=\"margin-top:20px;\"><a href=\"").append(esc(buttonUrl)).append("\" style=\"display:inline-block;padding:13px 26px;border-radius:10px;")
-                    .append("background:#fbbf24;color:#1c1917;").append(MONO).append("font-size:15px;font-weight:700;text-decoration:none;\">").append(esc(buttonLabel)).append("</a></div>");
+                    .append("background:").append(YELLOW).append(";color:").append(INK).append(";").append(MONO).append("font-size:15px;font-weight:700;text-decoration:none;\">").append(esc(buttonLabel)).append("</a></div>");
         }
 
         return "<!DOCTYPE html><html lang=\"ro\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\">"
                 + "<meta name=\"color-scheme\" content=\"dark light\"><title>Licitatii.live</title></head>"
-                + "<body style=\"margin:0;padding:0;background:#eef2ff;\">"
-                + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#eef2ff;\"><tr><td align=\"center\" style=\"padding:24px 10px;\">"
+                + "<body style=\"margin:0;padding:0;background:" + YELLOW + ";\">"
+                + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:" + YELLOW + ";\"><tr><td align=\"center\" style=\"padding:28px 10px;\">"
                 + "<table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;max-width:600px;" + SANS + "\">"
-                + "<tr><td align=\"center\" style=\"" + AURORA + "border-radius:26px;padding:30px 16px;\">"
-                + "<table role=\"presentation\" width=\"420\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;max-width:420px;background:#1a1033;background:rgba(15,10,30,0.78);border:1px solid " + LINE + ";border-radius:18px;\">"
+                + "<tr><td align=\"center\" style=\"padding:0 6px;\">"
+                + "<table role=\"presentation\" width=\"440\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;max-width:440px;background:" + INK + ";border:2px solid #ffffff;border-radius:18px;box-shadow:0 0 0 2px " + INK + ";\">"
                 + "<tr><td align=\"center\" style=\"padding:24px 22px;text-align:center;\">" + card + "</td></tr></table></td></tr>"
-                + "<tr><td align=\"center\" style=\"padding:18px 20px 0;font-size:12px;line-height:1.6;color:#64748b;\">" + esc(reason) + "<br>"
-                + "<a href=\"" + esc(baseUrl) + "\" style=\"color:#4f46e5;text-decoration:none;font-weight:600;\">" + esc(baseUrl.replaceFirst("^https?://", "")) + "</a></td></tr>"
+                + "<tr><td align=\"center\" style=\"padding:18px 20px 0;font-size:12px;line-height:1.6;color:rgba(0,0,0,0.72);\">" + esc(reason) + "<br>"
+                + "<a href=\"" + esc(baseUrl) + "\" style=\"color:#000000;text-decoration:underline;font-weight:700;\">" + esc(baseUrl.replaceFirst("^https?://", "")) + "</a></td></tr>"
                 + "</table></td></tr></table></body></html>";
     }
 
