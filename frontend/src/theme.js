@@ -3,7 +3,8 @@ import { useSyncExternalStore } from 'react'
 // The site's four looks: two palettes - the original neon one ("mov") and the yellow-and-black one ("galben",
 // owner 2026-12-20: same layout, other colours) - each by day and by night. public/theme.js puts the classes on
 // <html> before the first paint (.dark = night, .galben = the yellow palette) from localStorage `theme`
-// (light/dark) and `palette` (galben, else the neon one); this module reads and changes them afterwards.
+// (light/dark) and `palette` (mov = the neon one, anything else = galben, the default since 2026-12-21); this
+// module reads and changes them afterwards.
 export const THEMES = [
   { id: 'mov-zi', palette: 'mov', dark: false, label: 'Mov zi' },
   { id: 'mov-noapte', palette: 'mov', dark: true, label: 'Mov noapte' },
@@ -30,8 +31,7 @@ export function applyTheme(id, { root = document.documentElement, storage = glob
   root.classList.toggle('galben', theme.palette === 'galben')
   try {
     storage.setItem('theme', theme.dark ? 'dark' : 'light')
-    if (theme.palette === 'galben') storage.setItem('palette', 'galben')
-    else storage.removeItem('palette')
+    storage.setItem('palette', theme.palette)
   } catch {
     // private mode / storage full: the choice lasts until the page is closed
   }

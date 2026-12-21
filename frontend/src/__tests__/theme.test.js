@@ -48,10 +48,10 @@ describe('applyTheme', () => {
     expect(page.data.get('theme')).toBe('light')
     expect(page.meta.content).toBe('#ffd100')
 
-    // back to the neon look: the palette key goes away, so old visitors keep the original default
+    // the neon look is stored by name: without a saved palette the site starts yellow-and-black
     applyTheme('mov-noapte', page)
     expect([...page.set].sort()).toEqual(['dark', 'lite'])
-    expect(page.data.has('palette')).toBe(false)
+    expect(page.data.get('palette')).toBe('mov')
     expect(page.data.get('theme')).toBe('dark')
     expect(page.meta.content).toBe('#4f46e5')
   })

@@ -63,6 +63,8 @@ test('tema aleasa se pastreaza dupa reincarcare', async ({ page }) => {
   })
   await page.reload()
   const html = page.locator('html')
+  // without a saved palette the site starts yellow-and-black (owner 2026-12-21)
+  await expect(html).toHaveClass(/galben/)
   await page.getByRole('button', { name: /^Tema:/ }).first().click()
   const panel = page.getByRole('dialog', { name: 'Tema' })
   await panel.getByRole('button', { name: 'Mov noapte' }).click()

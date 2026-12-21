@@ -27,8 +27,7 @@ for (const { name, theme, palette, paths } of LOOKS) {
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.addInitScript(([value, look]) => {
         localStorage.setItem('theme', value)
-        if (look) localStorage.setItem('palette', look)
-        else localStorage.removeItem('palette')
+        localStorage.setItem('palette', look || 'mov')
       }, [theme, palette])
       await page.goto(url)
       // Not "networkidle": the live event stream (SSE) stays open forever. Wait for the data, then for animations.
