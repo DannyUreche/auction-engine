@@ -30,6 +30,12 @@ public class AuthService {
     @org.springframework.beans.factory.annotation.Value("${app.rate-limit.auth-per-minute:10}")
     private int authPerMinute;
 
+    // Every new account confirms its address with a code from the email (owner 2026-12-21: no account without a
+    // confirmed email). Without outgoing mail the code is only written to the log (local development). Off in the
+    // tests and the CI browser tests, which register accounts without reading emails.
+    @org.springframework.beans.factory.annotation.Value("${app.auth.require-email-confirmation:true}")
+    private boolean requireEmailConfirmation;
+
     // Compared against when the username doesn't exist, so a wrong username takes as long as a wrong password
     // (otherwise the response time tells which usernames exist)
     private static final String DUMMY_HASH = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().encode("timing-equalizer");
@@ -40,7 +46,7 @@ public class AuthService {
         return name.startsWith("sters_") || name.equals("anonymoususer") || name.startsWith("demo_");
     }
 
-    public record RegisterResponse(String mesaj, boolean verificationRequired) {
+    public record RegisterResponse(String mesaj, boolean verificationRequired, String email) {
     }
 
     public RegisterResponse register(RegisterRequest request) {
@@ -67,15 +73,16 @@ public class AuthService {
         com.DannyU.auction_engine.entity.Markets.Market market = com.DannyU.auction_engine.entity.Markets.of(request.getCountry());
         user.setCountry(market.code());
         user.setLanguage(request.getLanguage() != null && com.DannyU.auction_engine.entity.Markets.LANGUAGES.contains(request.getLanguage()) ? request.getLanguage() : market.language());
-        // With email configured, the account works only after the confirmation link is opened
-        user.setEmailVerified(!emailService.isConfigured());
+        // The account works only after the code from the email is typed
+        user.setEmailVerified(!requireEmailConfirmation);
 
         userRepository.save(user);
         if (!user.isEmailVerified()) {
-            emailVerificationService.sendLink(user);
-            return new RegisterResponse("Cont creat! Ti-am trimis un email ca sa confirmi adresa.", true);
+            loginGuard.allowEmail(user.getEmail());
+            emailVerificationService.sendCode(user);
+            return new RegisterResponse("Ti-am trimis un cod de 6 cifre pe " + user.getEmail() + ".", true, user.getEmail());
         }
-        return new RegisterResponse("Cont creat cu succes pentru utilizatorul: " + user.getUsername(), false);
+        return new RegisterResponse("Cont creat cu succes pentru utilizatorul: " + user.getUsername(), false, null);
     }
 
     // The login field takes the username or the account's email address
@@ -91,7 +98,18 @@ public class AuthService {
             throw new IllegalArgumentException("Username, email sau parola incorecta!");
         }
         loginGuard.passwordSucceeded(key);
+        // the right password of an account whose address is not confirmed: a code by email first
+        if (!user.isEmailVerified() && !user.isBlocked()) {
+            emailVerificationService.sendCodeIfAllowed(user);
+            return AuthResponse.confirmEmail(user.getEmail());
+        }
         return afterFirstFactor(user);
+    }
+
+    // The code from the confirmation email: the address is confirmed and the account logged in
+    // (or the two-factor step, when it is on)
+    public AuthResponse verifyEmailCode(String email, String code) {
+        return afterFirstFactor(emailVerificationService.verifyCode(email, code));
     }
 
     // The first factor was right (password or a code sent by email): a token, or the two-factor step when it is on

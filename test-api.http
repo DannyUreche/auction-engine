@@ -32,6 +32,24 @@ Content-Type: application/json
   "password": "{{parola}}"
 }
 
+### Confirmare email cu codul de 6 cifre (fara MAIL_HOST codul apare in logul serverului;
+### cu REQUIRE_EMAIL_CONFIRMATION=false conturile noi sunt deja confirmate)
+POST {{baseUrl}}/api/auth/verify-email/code
+Content-Type: application/json
+
+{
+  "email": "vanzator_demo@example.com",
+  "code": "123456"
+}
+
+### Cod nou pe email
+POST {{baseUrl}}/api/auth/resend-verification
+Content-Type: application/json
+
+{
+  "email": "vanzator_demo@example.com"
+}
+
 ### Login vanzator (token-ul se salveaza automat)
 # @name loginVanzator
 POST {{baseUrl}}/api/auth/login

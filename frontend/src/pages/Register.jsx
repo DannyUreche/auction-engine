@@ -6,15 +6,18 @@ import GoogleButton from '../components/GoogleButton.jsx'
 import { Alert, Button, Field, Input } from '../components/ui.jsx'
 import { useLanguage, useT } from '../i18n.jsx'
 import { detectCountry, MARKETS, marketOf } from '../markets.js'
+import { EmailConfirm, TwoFactorStep } from './Login.jsx'
 
 export default function Register() {
   const t = useT()
-  const { user, register } = useAuth()
+  const { user, register, confirmEmail, loginTwoFactor } = useAuth()
   const { lang } = useLanguage()
   // The country gives the home currency (converter) and suggests the language; both can be changed later in the settings
   const [form, setForm] = useState(() => ({ username: '', email: '', password: '', country: detectCountry(), language: lang }))
   const [error, setError] = useState('')
+  // the address the confirmation code went to; the account works once the code is typed
   const [pending, setPending] = useState('')
+  const [ticket, setTicket] = useState(null)
   const [submitting, setSubmitting] = useState(false)
 
   // Dupa inregistrare utilizatorul este logat automat si ajunge pe pagina principala
@@ -27,7 +30,7 @@ export default function Register() {
     try {
       const result = await register(form.username, form.email, form.password, { country: form.country, language: form.language })
       if (result?.verificationRequired) {
-        setPending(result.mesaj)
+        setPending(result.email || form.email)
         setSubmitting(false)
       }
     } catch (err) {
@@ -38,13 +41,31 @@ export default function Register() {
 
   const update = (field) => (event) => setForm({ ...form, [field]: event.target.value })
 
+  if (ticket) {
+    return (
+      <AuthShell title={t('Verificare in doi pasi')} subtitle={t('Deschide aplicatia de autentificare si scrie codul de 6 cifre')}>
+        <TwoFactorStep onSubmit={(code) => loginTwoFactor(ticket, code)} onBack={() => setTicket(null)} />
+      </AuthShell>
+    )
+  }
+
+  if (pending) {
+    return (
+      <AuthShell title={t('Confirma adresa de email')} subtitle={t('Ultimul pas: scrie codul primit pe email')}>
+        <EmailConfirm
+          email={pending}
+          onCode={async (code) => {
+            const result = await confirmEmail(pending, code, { username: form.username, password: form.password })
+            if (result.twoFactorTicket) setTicket(result.twoFactorTicket)
+          }}
+          onBack={() => setPending('')}
+        />
+      </AuthShell>
+    )
+  }
+
   return (
     <AuthShell title={t('Creeaza un cont')} subtitle={t('Dureaza mai putin de un minut')}>
-      {pending && (
-        <div className="mb-5">
-          <Alert tone="success">{pending} {t('Deschide link-ul din email, apoi intra in cont.')}</Alert>
-        </div>
-      )}
       <form onSubmit={handleSubmit} className="space-y-5">
         <Alert>{error}</Alert>
         <Field label="Username" hint={t('Intre 3 si 50 de caractere: litere, cifre, punct, minus si underscore')}>

@@ -30,7 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // Email confirmation (with sending emails "configured") and "Sign in with Google" (Google is mocked)
-@SpringBootTest(properties = "spring.mail.host=localhost")
+@SpringBootTest(properties = {"spring.mail.host=localhost", "app.auth.require-email-confirmation=true"})
 @AutoConfigureMockMvc
 @Transactional
 class AccountSecurityApiTest {
@@ -47,26 +47,67 @@ class AccountSecurityApiTest {
     private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
 
     @Test
-    void newAccountsMustConfirmTheirEmailBeforeLoggingIn() throws Exception {
+    void newAccountsMustConfirmTheirEmailWithTheCodeBeforeLoggingIn() throws Exception {
         doNothing().when(emailService).send(anyString(), anyString(), any(EmailLetter.class));
         String username = "confirm_" + UUID.randomUUID().toString().substring(0, 8);
+        String email = username + "@test.ro";
 
-        post("/api/auth/register", "{\"username\": \"" + username + "\", \"email\": \"" + username + "@test.ro\", \"password\": \"parola123\"}")
+        post("/api/auth/register", "{\"username\": \"" + username + "\", \"email\": \"" + email + "\", \"password\": \"parola123\"}")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.verificationRequired").value(true));
+                .andExpect(jsonPath("$.verificationRequired").value(true))
+                .andExpect(jsonPath("$.email").value(email));
+        // the right password is not enough: the code step comes first, and no token
         post("/api/auth/login", "{\"username\": \"" + username + "\", \"password\": \"parola123\"}")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.eroare").value(org.hamcrest.Matchers.startsWith("Confirma adresa de email")));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.emailVerificationRequired").value(true))
+                .andExpect(jsonPath("$.email").value(email))
+                .andExpect(jsonPath("$.token").doesNotExist());
+        // a wrong password says nothing about the account
+        post("/api/auth/login", "{\"username\": \"" + username + "\", \"password\": \"gresita1\"}")
+                .andExpect(status().isBadRequest());
 
-        ArgumentCaptor<EmailLetter> text = ArgumentCaptor.forClass(EmailLetter.class);
-        verify(emailService).send(eq(username + "@test.ro"), anyString(), text.capture());
-        String token = text.getValue().text().replaceAll("(?s).*verify-email[?]token=([A-Za-z0-9_-]+).*", "$1");
+        // the login sent a new code, which replaced the first one
+        ArgumentCaptor<EmailLetter> letters = ArgumentCaptor.forClass(EmailLetter.class);
+        verify(emailService, org.mockito.Mockito.times(2)).send(eq(email), anyString(), letters.capture());
+        String first = codeIn(letters.getAllValues().get(0));
+        String code = codeIn(letters.getAllValues().get(1));
 
-        post("/api/auth/verify-email", "{\"token\": \"" + token + "\"}").andExpect(status().isOk());
+        if (!first.equals(code)) {
+            post("/api/auth/verify-email/code", "{\"email\": \"" + email + "\", \"code\": \"" + first + "\"}").andExpect(status().isBadRequest());
+        }
+        post("/api/auth/verify-email/code", "{\"email\": \"" + email + "\", \"code\": \"" + code + "\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty());
+        assertThat(userRepository.findByEmail(email)).hasValueSatisfying(user -> assertThat(user.isEmailVerified()).isTrue());
+        // single use, and the password still works afterwards
+        post("/api/auth/verify-email/code", "{\"email\": \"" + email + "\", \"code\": \"" + code + "\"}").andExpect(status().isBadRequest());
         post("/api/auth/login", "{\"username\": \"" + username + "\", \"password\": \"parola123\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty());
-        post("/api/auth/verify-email", "{\"token\": \"" + token + "\"}").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void wrongConfirmationCodesAreLimited() throws Exception {
+        doNothing().when(emailService).send(anyString(), anyString(), any(EmailLetter.class));
+        String username = "cod_" + UUID.randomUUID().toString().substring(0, 8);
+        String email = username + "@test.ro";
+        post("/api/auth/register", "{\"username\": \"" + username + "\", \"email\": \"" + email + "\", \"password\": \"parola123\"}")
+                .andExpect(status().isOk());
+        ArgumentCaptor<EmailLetter> letter = ArgumentCaptor.forClass(EmailLetter.class);
+        verify(emailService).send(eq(email), anyString(), letter.capture());
+        String code = codeIn(letter.getValue());
+        String wrong = code.equals("000000") ? "111111" : "000000";
+        for (int i = 0; i < 5; i++) {
+            post("/api/auth/verify-email/code", "{\"email\": \"" + email + "\", \"code\": \"" + wrong + "\"}").andExpect(status().isBadRequest());
+        }
+        // even the right code waits now
+        post("/api/auth/verify-email/code", "{\"email\": \"" + email + "\", \"code\": \"" + code + "\"}").andExpect(status().isTooManyRequests());
+    }
+
+    private static String codeIn(EmailLetter letter) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\b(\\d{6})\\b").matcher(letter.text());
+        assertThat(m.find()).isTrue();
+        return m.group(1);
     }
 
     @Test

@@ -7,8 +7,8 @@
 ```bash
 # 1. Postgres + backend with a raised login limit (the script registers 201 accounts)
 docker compose up -d
-APP_RATE_LIMIT_AUTH_PER_MINUTE=100000 ./mvnw spring-boot:run
-#   PowerShell: $env:APP_RATE_LIMIT_AUTH_PER_MINUTE = "100000"; .\mvnw.cmd spring-boot:run
+APP_RATE_LIMIT_AUTH_PER_MINUTE=100000 REQUIRE_EMAIL_CONFIRMATION=false ./mvnw spring-boot:run
+#   PowerShell: $env:APP_RATE_LIMIT_AUTH_PER_MINUTE = "100000"; $env:REQUIRE_EMAIL_CONFIRMATION = "false"; .\mvnw.cmd spring-boot:run
 
 # 2. the storm (defaults shown)
 node load-test/bid-storm.mjs --bidders 200 --items 5 --seconds 30 --listeners 50

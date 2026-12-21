@@ -11,7 +11,7 @@ import { useT } from '../i18n.jsx'
 
 export default function Login() {
   const t = useT()
-  const { user, login, loginTwoFactor, loginWithEmailCode } = useAuth()
+  const { user, login, loginTwoFactor, loginWithEmailCode, confirmEmail } = useAuth()
   const location = useLocation()
   // a Google sign-in started on another page (Register) arrives here when the account has 2FA
   const [ticket, setTicket] = useState(location.state?.twoFactorTicket ?? null)
@@ -19,6 +19,8 @@ export default function Login() {
   const [mode, setMode] = useState('password')
   const [emailCodes, setEmailCodes] = useState(false)
   const [codeEmail, setCodeEmail] = useState('')
+  // the password was right but the account's address is not confirmed yet: the code we just emailed to it
+  const [confirmAddress, setConfirmAddress] = useState('')
 
   useEffect(() => {
     api('/auth/email-code/config', { auth: false })
@@ -38,7 +40,10 @@ export default function Login() {
     setSubmitting(true)
     try {
       const result = await login(form.username, form.password)
-      if (result.twoFactorTicket) {
+      if (result.confirmEmail) {
+        setConfirmAddress(result.confirmEmail)
+        setSubmitting(false)
+      } else if (result.twoFactorTicket) {
         setTicket(result.twoFactorTicket)
         setSubmitting(false)
       }
@@ -57,6 +62,24 @@ export default function Login() {
           onSubmit={(code) => loginTwoFactor(ticket, code)}
           onBack={() => {
             setTicket(null)
+            setForm({ ...form, password: '' })
+          }}
+        />
+      </AuthShell>
+    )
+  }
+
+  if (confirmAddress) {
+    return (
+      <AuthShell title={t('Confirma adresa de email')} subtitle={t('Contul tau nu e confirmat inca')}>
+        <EmailConfirm
+          email={confirmAddress}
+          onCode={async (code) => {
+            const result = await confirmEmail(confirmAddress, code, { username: form.username, password: form.password })
+            if (result.twoFactorTicket) setTicket(result.twoFactorTicket)
+          }}
+          onBack={() => {
+            setConfirmAddress('')
             setForm({ ...form, password: '' })
           }}
         />
@@ -111,7 +134,6 @@ export default function Login() {
           {t('Intra in cont')}
         </Button>
       </form>
-      {error.startsWith('Confirma adresa de email') && <ResendVerification />}
       {error.includes('a fost blocat') && <BlockedAppeal username={form.username} password={form.password} />}
       {emailCodes && (
         <button
@@ -236,35 +258,48 @@ function BlockedAppeal({ username, password }) {
   )
 }
 
-// "Did not get the email?": sends a new confirmation link
-function ResendVerification() {
+// The code from the confirmation email (new accounts, and the login of an account not confirmed yet): the same digit
+// boxes as the two-factor step, with "send a new code" (at most one a minute here, three an hour on the server)
+export function EmailConfirm({ email, onCode, onBack }) {
   const t = useT()
-  const [email, setEmail] = useState('')
-  const [message, setMessage] = useState('')
-  async function send(event) {
-    event.preventDefault()
+  const [notice, setNotice] = useState('')
+  const [wait, setWait] = useState(60)
+
+  useEffect(() => {
+    if (wait <= 0) return undefined
+    const timer = setTimeout(() => setWait(wait - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [wait])
+
+  async function resend() {
+    setWait(60)
     const data = await api('/auth/resend-verification', { method: 'POST', body: { email }, auth: false }).catch((err) => ({ mesaj: err.message }))
-    setMessage(data.mesaj)
+    setNotice(data.mesaj)
   }
-  if (message) {
-    return (
-      <div className="mt-4">
-        <Alert tone="success">{message}</Alert>
-      </div>
-    )
-  }
+
   return (
-    <form onSubmit={send} className="mt-4 flex gap-2">
-      <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('Emailul contului')} required />
-      <Button type="submit" variant="secondary" className="shrink-0">
-        {t('Retrimite link-ul')}
-      </Button>
-    </form>
+    <div className="space-y-4">
+      <p className="text-center text-sm text-slate-600">
+        {t('Ti-am trimis un cod de 6 cifre pe')} <span className="font-semibold break-all text-slate-900">{email}</span>
+      </p>
+      {notice && <Alert tone="success">{notice}</Alert>}
+      <TwoFactorStep icon="mail" backupCodes={false} onSubmit={onCode} onBack={onBack} />
+      <p className="text-center text-sm text-slate-600">
+        {t('Nu ai primit codul? Verifica si folderul Spam sau')}{' '}
+        {wait > 0 ? (
+          <span className="font-semibold text-slate-500">{t('cere unul nou in')} {wait} s</span>
+        ) : (
+          <button type="button" onClick={resend} className="font-semibold text-indigo-600 hover:text-indigo-500">
+            {t('cere unul nou')}
+          </button>
+        )}
+      </p>
+    </div>
   )
 }
 
 // Second login step: six separate digit boxes (paste works too); "use a backup code" switches to a text field
-function TwoFactorStep({ onSubmit, onBack, icon = 'shield', backupCodes = true }) {
+export function TwoFactorStep({ onSubmit, onBack, icon = 'shield', backupCodes = true }) {
   const t = useT()
   const [digits, setDigits] = useState(['', '', '', '', '', ''])
   const [backup, setBackup] = useState(null)

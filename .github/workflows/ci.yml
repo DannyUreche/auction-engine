@@ -21,6 +21,8 @@ permissions:
 env:
   # Doar pentru teste; secretul real de pe Render nu apare nicaieri in cod
   JWT_SECRET: secret-de-test-pentru-github-actions-minim-32-caractere
+  # The browser tests register fresh accounts and can't read the confirmation emails
+  REQUIRE_EMAIL_CONFIRMATION: "false"
 
 jobs:
   backend:

@@ -66,18 +66,24 @@ public class AuthController {
 
     // ---------- Email confirmation ----------
 
-    @io.swagger.v3.oas.annotations.Operation(summary = "Confirma adresa de email")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Confirma adresa de email cu codul primit si intra in cont")
+    @PostMapping("/verify-email/code")
+    public com.DannyU.auction_engine.dto.AuthResponse confirmEmailWithCode(@Valid @RequestBody EmailCodeVerifyRequest request) {
+        return authService.verifyEmailCode(request.email(), request.code());
+    }
+
+    @io.swagger.v3.oas.annotations.Operation(summary = "Confirma adresa de email (link din emailurile mai vechi)")
     @PostMapping("/verify-email")
     public MessageResponse verifyEmail(@Valid @RequestBody TokenRequest request) {
         emailVerificationService.verify(request.token());
         return new MessageResponse("Adresa de email a fost confirmata. Acum te poti autentifica.");
     }
 
-    @io.swagger.v3.oas.annotations.Operation(summary = "Retrimite emailul de confirmare")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Retrimite codul de confirmare")
     @PostMapping("/resend-verification")
     public MessageResponse resendVerification(@Valid @RequestBody ForgotPasswordRequest request) {
         emailVerificationService.resend(request.email());
-        return new MessageResponse("Daca adresa are un cont neconfirmat, ti-am trimis un link nou.");
+        return new MessageResponse("Daca adresa are un cont neconfirmat, ti-am trimis un cod nou.");
     }
 
     public record TokenRequest(@NotBlank(message = "Link-ul de confirmare este invalid sau a expirat!") String token) {

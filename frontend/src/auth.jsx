@@ -6,6 +6,17 @@ import { useLanguage } from './i18n.jsx'
 
 const AuthContext = createContext(null)
 
+// Asks the browser to save the username and password after a successful login (Chrome and Edge show their "Save
+// password?" bubble; the others rely on the form's autocomplete attributes). Never throws.
+function rememberLogin(id, password) {
+  try {
+    if (!window.PasswordCredential || !navigator.credentials?.store || !id || !password) return
+    navigator.credentials.store(new window.PasswordCredential({ id, password })).catch(() => {})
+  } catch {
+    // not available here
+  }
+}
+
 // Tine minte utilizatorul logat si ofera login / register / logout oriunde in aplicatie
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -62,13 +73,27 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('auth:expired', handleExpired)
   }, [])
 
-  // Returns { twoFactorTicket } when the account has 2FA: then call loginTwoFactor with the code
+  // Returns { twoFactorTicket } when the account has 2FA (then call loginTwoFactor with the code) and
+  // { confirmEmail } when the address is not confirmed yet (then call confirmEmail with the code from the email)
   async function login(username, password) {
     const result = await api('/auth/login', {
       method: 'POST',
       body: { username, password },
       auth: false,
     })
+    if (result.emailVerificationRequired) return { confirmEmail: result.email }
+    rememberLogin(username, password)
+    if (result.twoFactorRequired) return { twoFactorTicket: result.twoFactorTicket }
+    setToken(result.token)
+    setUser(await api('/users/me'))
+    return {}
+  }
+
+  // The 6-digit code from the confirmation email: confirms the address and logs in. With saved = { username, password }
+  // (just typed in the register or login form) the browser is asked to remember them.
+  async function confirmEmail(email, code, saved) {
+    const result = await api('/auth/verify-email/code', { method: 'POST', body: { email, code }, auth: false })
+    if (saved) rememberLogin(saved.username, saved.password)
     if (result.twoFactorRequired) return { twoFactorTicket: result.twoFactorTicket }
     setToken(result.token)
     setUser(await api('/users/me'))
@@ -125,7 +150,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, loginTwoFactor, loginWithEmailCode, register, logout, loginWithGoogle, loginWithPasskey, savePreferences }}>
+    <AuthContext.Provider value={{ user, loading, login, loginTwoFactor, loginWithEmailCode, confirmEmail, register, logout, loginWithGoogle, loginWithPasskey, savePreferences }}>
       {children}
     </AuthContext.Provider>
   )
