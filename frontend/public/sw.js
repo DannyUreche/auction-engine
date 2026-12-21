@@ -1,9 +1,9 @@
 // Service worker: makes the site installable, shows an offline page and receives push notifications.
-const CACHE = 'licitatii-v2'
+const CACHE = 'licitatii-v3'
 const OFFLINE_URL = '/offline.html'
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([OFFLINE_URL, '/icon-192.png'])))
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([OFFLINE_URL])))
   self.skipWaiting()
 })
 
