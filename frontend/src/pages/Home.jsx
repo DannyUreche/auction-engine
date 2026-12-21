@@ -305,7 +305,7 @@ export default function Home() {
         >
           {/* rises without fading in: the headline is the page's largest paint (LCP) and must show at once */}
           <div className="min-w-0 animate-rise-in">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-indigo-100 ring-1 ring-white/15 backdrop-blur">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-indigo-100 ring-1 ring-white/15">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
@@ -615,9 +615,11 @@ const ItemGrid = memo(function ItemGrid({ items }) {
   )
 })
 
+// No backdrop-blur here: on the dark hero it showed nothing, and inside the phone scroller (narrow windows too)
+// Chrome redrew its edges as flashing light lines whenever the dot grid behind repainted (owner 2026-12-21)
 function HeroStat({ label, value, format }) {
   return (
-    <div className="rounded-2xl bg-white/[0.06] px-4 py-3 ring-1 ring-white/10 backdrop-blur">
+    <div className="rounded-2xl bg-white/[0.06] px-4 py-3 ring-1 ring-white/10">
       <dd className="text-lg font-bold tracking-tight whitespace-nowrap sm:text-xl">
         {value == null ? <span className="text-white/40">—</span> : <CountUp value={value} format={format} />}
       </dd>
