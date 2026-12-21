@@ -370,13 +370,16 @@ const STATUS = {
 // an offer is a card in the conversation; once accepted, "Cumpara" at the bottom buys at that price
 function OfferBubble({ offer, at, show }) {
   const [label, tone] = STATUS[offer.status]
+  const refused = offer.status === 'REJECTED'
+  // offer-note / offer-pill: the card turns yellow in the yellow look, where galben.css darkens these
+  const note = refused ? '' : 'offer-note'
   return (
     <div className="flex justify-end">
-      <div className={`stay-dark w-60 rounded-3xl rounded-br-md p-4 text-white shadow-md ${offer.status === 'REJECTED' ? 'bg-slate-500' : 'bg-gradient-to-br from-indigo-600 to-violet-600'}`}>
-        <p className="text-xs text-indigo-100">Oferta ta · {at}</p>
-        <p className={`mt-0.5 text-2xl font-extrabold ${offer.status === 'REJECTED' ? 'line-through opacity-80' : ''}`}>{show(offer.ron)}</p>
-        {offer.typedIn !== 'RON' && <p className="text-xs text-indigo-100">= {formatPrice(offer.ron)}</p>}
-        <span className={`mt-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>{label}</span>
+      <div className={`stay-dark w-60 rounded-3xl rounded-br-md p-4 text-white shadow-md ${refused ? 'bg-slate-500' : 'bg-gradient-to-br from-indigo-600 to-violet-600'}`}>
+        <p className={`text-xs text-indigo-100 ${note}`}>Oferta ta · {at}</p>
+        <p className={`mt-0.5 text-2xl font-extrabold ${refused ? 'line-through opacity-80' : ''}`}>{show(offer.ron)}</p>
+        {offer.typedIn !== 'RON' && <p className={`text-xs text-indigo-100 ${note}`}>= {formatPrice(offer.ron)}</p>}
+        <span className={`mt-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${tone} ${offer.status === 'PENDING' ? 'offer-pill' : ''}`}>{label}</span>
       </div>
     </div>
   )

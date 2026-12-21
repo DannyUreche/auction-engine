@@ -136,6 +136,10 @@ html.galben .act-dot-buy { background: #f0c400; }
 html.galben .offer-head-note { color: #065f46; }
 /* At night the Cumpara button of "Ofertele mele" is yellow: its price is dark green instead of white */
 html.galben.dark .buy-price { color: #065f46; }
+/* The offer cards of the chat demo (ChatPayDemo.jsx) are yellow: their small lines dark green, the waiting pill
+   dark green with white text */
+html.galben .offer-note { color: #065f46; }
+html.galben .offer-pill { background: #065f46; color: #fff; }
 
 /* ---------- Native dropdowns (owner 2026-12-20: the open list marked the option under the pointer in the system's
    blue) ----------
