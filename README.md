@@ -18,7 +18,7 @@
 <sub>Recorded on the real app, no edits: Ana bids on her phone and Radu's screen shows it within a second, then Radu answers.<br>
 The interface is in Romanian, with an English toggle. Free hosting: the first visit can take a minute while the server wakes up.</sub>
 
-[Tour for reviewers](#a-10-minute-tour-for-reviewers) · [How a bid travels](#how-a-bid-travels) · [Problems I ran into](#problems-i-ran-into) · [Features](#features) · [Architecture](#architecture) · [Run it](#running-locally)
+[Tour for reviewers](#a-10-minute-tour-for-reviewers) · [Screen by screen](#the-whole-app-screen-by-screen) · [How a bid travels](#how-a-bid-travels) · [Problems I ran into](#problems-i-ran-into) · [Features](#features) · [Architecture](#architecture) · [Run it](#running-locally)
 
 </div>
 
@@ -133,6 +133,94 @@ Real incidents from running the site, and what changed because of them.
 | Wide screens: live bids and the discount calendar in the margins | Phones: search in the yellow look, home in the purple one |
 |---|---|
 | ![Wide screen](docs/screenshots/wide.png) | <img src="docs/screenshots/mobile-galben.png" alt="Phone, search page at night" width="200"> <img src="docs/screenshots/mobile.png" alt="Phone, home page" width="200"> |
+
+## The whole app, screen by screen
+
+Everything below is the real app in its default look ("Galben noapte", yellow on black), captured with Playwright
+on my machine with the demo catalog. The chat with the seller and the checkout after it are the in-browser preview of
+the next feature ([docs/IDEI.md](docs/IDEI.md)): the seller answers automatically and nothing is paid.
+
+### Buying something on a phone, from login to a confirmed parcel
+
+<table>
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-01-login.png" width="200" alt="Sign in with a username or email (or a passkey, Google, a code by email)"><br><sub><b>1.</b> Sign in with a username or email (or a passkey, Google, a code by email)</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-02-home.png" width="200" alt="Home after signing in: live counters and the latest bid"><br><sub><b>2.</b> Home after signing in: live counters and the latest bid</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-03-listings.png" width="200" alt="Listings, two per row. The dots on a photo say what you can do now: offer, bid, buy"><br><sub><b>3.</b> Listings, two per row. The dots on a photo say what you can do now: offer, bid, buy</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-04-listing.png" width="200" alt="The listing: photos, condition and size tags, price, and the three actions at the bottom"><br><sub><b>4.</b> The listing: photos, condition and size tags, price, and the three actions at the bottom</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-05-listing-more.png" width="200" alt="Price estimate, bid history, public questions, live room, the seller with &quot;Intreaba&quot;"><br><sub><b>5.</b> Price estimate, bid history, public questions, live room, the seller with &quot;Intreaba&quot;</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-06-bid.png" width="200" alt="Liciteaza: quick amounts above the minimum increment, or an automatic bid up to a maximum"><br><sub><b>6.</b> Liciteaza: quick amounts above the minimum increment, or an automatic bid up to a maximum</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-07-offer.png" width="200" alt="Fa o oferta: a private offer to the seller while nobody else has bid"><br><sub><b>7.</b> Fa o oferta: a private offer to the seller while nobody else has bid</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-08-chat.png" width="200" alt="Intreaba opens a chat with the seller (simulated: the seller answers automatically)"><br><sub><b>8.</b> Intreaba opens a chat with the seller (simulated: the seller answers automatically)</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-09-available.png" width="200" alt="&quot;Mai e disponibil?&quot; - and the answer a moment later"><br><sub><b>9.</b> &quot;Mai e disponibil?&quot; - and the answer a moment later</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-10-offer-panel.png" width="200" alt="An offer from the chat: suggested amounts or any sum"><br><sub><b>10.</b> An offer from the chat: suggested amounts or any sum</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-11-refused.png" width="200" alt="Too low: the offer is refused and the seller says how low they would go"><br><sub><b>11.</b> Too low: the offer is refused and the seller says how low they would go</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-12-accepted.png" width="200" alt="A fair offer is accepted - now Cumpara buys at that price"><br><sub><b>12.</b> A fair offer is accepted - now Cumpara buys at that price</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-13-checkout.png" width="200" alt="Cumpara: the agreed price, delivery by courier, locker or in person, the address"><br><sub><b>13.</b> Cumpara: the agreed price, delivery by courier, locker or in person, the address</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-14-checkout-pay.png" width="200" alt="Payment by card, from the balance or both, and the summary with buyer protection"><br><sub><b>14.</b> Payment by card, from the balance or both, and the summary with buyer protection</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-15-paid.png" width="200" alt="Paid: the money waits with the site until the buyer confirms the parcel"><br><sub><b>15.</b> Paid: the money waits with the site until the buyer confirms the parcel</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-16-order.png" width="200" alt="The order: paid, and the seller sees the amount &quot;In asteptare&quot;"><br><sub><b>16.</b> The order: paid, and the seller sees the amount &quot;In asteptare&quot;</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-17-shipped.png" width="200" alt="Shipped: courier and AWB number"><br><sub><b>17.</b> Shipped: courier and AWB number</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-18-problem.png" width="200" alt="The 48 h check: &quot;Am o problema&quot; keeps the money blocked until it is solved"><br><sub><b>18.</b> The 48 h check: &quot;Am o problema&quot; keeps the money blocked until it is solved</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-19-check.png" width="200" alt="Or the check runs out: 48 hours to look at the parcel"><br><sub><b>19.</b> Or the check runs out: 48 hours to look at the parcel</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-20-done.png" width="200" alt="Totul e in regula: the order is finished and the seller can use the money"><br><sub><b>20.</b> Totul e in regula: the order is finished and the seller can use the money</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-21-my-offers.png" width="200" alt="Ofertele mele: every auction I bid on or made an offer for, leading or outbid"><br><sub><b>21.</b> Ofertele mele: every auction I bid on or made an offer for, leading or outbid</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/screenshots/tour/phone-22-menu.png" width="200" alt="The Profil menu: account, settings, listings, orders, wallet, collections"><br><sub><b>22.</b> The Profil menu: account, settings, listings, orders, wallet, collections</sub></td>
+</tr>
+</table>
+
+### Every page, on a laptop and on a phone
+
+<table>
+<tr><td colspan="2"><b>Home: live counters, the carousel of running auctions, the latest bid</b></td></tr>
+<tr><td width="76%"><img src="docs/screenshots/tour/desktop-home.png" alt="Home: live counters, the carousel of running auctions, the latest bid (laptop)"></td><td width="24%" align="center"><img src="docs/screenshots/tour/mobile-home.png" width="170" alt="Home: live counters, the carousel of running auctions, the latest bid (phone)"></td></tr>
+<tr><td colspan="2"><b>The filter panel and the listings</b></td></tr>
+<tr><td width="76%"><img src="docs/screenshots/tour/desktop-home-listings.png" alt="The filter panel and the listings (laptop)"></td><td width="24%" align="center"><img src="docs/screenshots/tour/mobile-home-listings.png" width="170" alt="The filter panel and the listings (phone)"></td></tr>
+<tr><td colspan="2"><b>Search: categories, filters per subcategory, list or grid, prices in any currency</b></td></tr>
+<tr><td width="76%"><img src="docs/screenshots/tour/desktop-search.png" alt="Search: categories, filters per subcategory, list or grid, prices in any currency (laptop)"></td><td width="24%" align="center"><img src="docs/screenshots/tour/mobile-search.png" width="170" alt="Search: categories, filters per subcategory, list or grid, prices in any currency (phone)"></td></tr>
+<tr><td colspan="2"><b>A listing</b></td></tr>
+<tr><td width="76%"><img src="docs/screenshots/tour/desktop-listing.png" alt="A listing (laptop)"></td><td width="24%" align="center"><img src="docs/screenshots/tour/mobile-listing.png" width="170" alt="A listing (phone)"></td></tr>
+<tr><td colspan="2"><b>Live shows: a seller auctions several lots one after another, with video</b></td></tr>
+<tr><td width="76%"><img src="docs/screenshots/tour/desktop-live.png" alt="Live shows: a seller auctions several lots one after another, with video (laptop)"></td><td width="24%" align="center"><img src="docs/screenshots/tour/mobile-live.png" width="170" alt="Live shows: a seller auctions several lots one after another, with video (phone)"></td></tr>
+<tr><td colspan="2"><b>Seasonal discount campaigns</b></td></tr>
+<tr><td width="76%"><img src="docs/screenshots/tour/desktop-campaigns.png" alt="Seasonal discount campaigns (laptop)"></td><td width="24%" align="center"><img src="docs/screenshots/tour/mobile-campaigns.png" width="170" alt="Seasonal discount campaigns (phone)"></td></tr>
+<tr><td colspan="2"><b>One campaign with its discounted listings</b></td></tr>
+<tr><td width="76%"><img src="docs/screenshots/tour/desktop-campaign.png" alt="One campaign with its discounted listings (laptop)"></td><td width="24%" align="center"><img src="docs/screenshots/tour/mobile-campaign.png" width="170" alt="One campaign with its discounted listings (phone)"></td></tr>
+<tr><td colspan="2"><b>Monthly leaderboard and challenges</b></td></tr>
+<tr><td width="76%"><img src="docs/screenshots/tour/desktop-leaderboard.png" alt="Monthly leaderboard and challenges (laptop)"></td><td width="24%" align="center"><img src="docs/screenshots/tour/mobile-leaderboard.png" width="170" alt="Monthly leaderboard and challenges (phone)"></td></tr>
+<tr><td colspan="2"><b>A seller's public profile: rating, badges, listings</b></td></tr>
+<tr><td width="76%"><img src="docs/screenshots/tour/desktop-profile.png" alt="A seller's public profile: rating, badges, listings (laptop)"></td><td width="24%" align="center"><img src="docs/screenshots/tour/mobile-profile.png" width="170" alt="A seller's public profile: rating, badges, listings (phone)"></td></tr>
+<tr><td colspan="2"><b>My account</b></td></tr>
+<tr><td width="76%"><img src="docs/screenshots/tour/desktop-account.png" alt="My account (laptop)"></td><td width="24%" align="center"><img src="docs/screenshots/tour/mobile-account.png" width="170" alt="My account (phone)"></td></tr>
+<tr><td colspan="2"><b>Wallet: available money, money held by leading bids, escrow</b></td></tr>
+<tr><td width="76%"><img src="docs/screenshots/tour/desktop-wallet.png" alt="Wallet: available money, money held by leading bids, escrow (laptop)"></td><td width="24%" align="center"><img src="docs/screenshots/tour/mobile-wallet.png" width="170" alt="Wallet: available money, money held by leading bids, escrow (phone)"></td></tr>
+<tr><td colspan="2"><b>Settings: two-factor authentication, passkeys, language and country, data export</b></td></tr>
+<tr><td width="76%"><img src="docs/screenshots/tour/desktop-settings.png" alt="Settings: two-factor authentication, passkeys, language and country, data export (laptop)"></td><td width="24%" align="center"><img src="docs/screenshots/tour/mobile-settings.png" width="170" alt="Settings: two-factor authentication, passkeys, language and country, data export (phone)"></td></tr>
+<tr><td colspan="2"><b>Selling: photos with in-browser AI tools, category, characteristics, auction type</b></td></tr>
+<tr><td width="76%"><img src="docs/screenshots/tour/desktop-sell.png" alt="Selling: photos with in-browser AI tools, category, characteristics, auction type (laptop)"></td><td width="24%" align="center"><img src="docs/screenshots/tour/mobile-sell.png" width="170" alt="Selling: photos with in-browser AI tools, category, characteristics, auction type (phone)"></td></tr>
+<tr><td colspan="2"><b>Compare up to three listings</b></td></tr>
+<tr><td width="76%"><img src="docs/screenshots/tour/desktop-compare.png" alt="Compare up to three listings (laptop)"></td><td width="24%" align="center"><img src="docs/screenshots/tour/mobile-compare.png" width="170" alt="Compare up to three listings (phone)"></td></tr>
+<tr><td colspan="2"><b>How it is built: the architecture page</b></td></tr>
+<tr><td width="76%"><img src="docs/screenshots/tour/desktop-about.png" alt="How it is built: the architecture page (laptop)"></td><td width="24%" align="center"><img src="docs/screenshots/tour/mobile-about.png" width="170" alt="How it is built: the architecture page (phone)"></td></tr>
+<tr><td colspan="2"><b>Contact and help</b></td></tr>
+<tr><td width="76%"><img src="docs/screenshots/tour/desktop-help.png" alt="Contact and help (laptop)"></td><td width="24%" align="center"><img src="docs/screenshots/tour/mobile-help.png" width="170" alt="Contact and help (phone)"></td></tr>
+<tr><td colspan="2"><b>Frequently asked questions</b></td></tr>
+<tr><td width="76%"><img src="docs/screenshots/tour/desktop-faq.png" alt="Frequently asked questions (laptop)"></td><td width="24%" align="center"><img src="docs/screenshots/tour/mobile-faq.png" width="170" alt="Frequently asked questions (phone)"></td></tr>
+<tr><td colspan="2"><b>Install the app: steps per phone, QR code</b></td></tr>
+<tr><td width="76%"><img src="docs/screenshots/tour/desktop-install.png" alt="Install the app: steps per phone, QR code (laptop)"></td><td width="24%" align="center"><img src="docs/screenshots/tour/mobile-install.png" width="170" alt="Install the app: steps per phone, QR code (phone)"></td></tr>
+<tr><td colspan="2"><b>Moderation transparency report (EU Digital Services Act)</b></td></tr>
+<tr><td width="76%"><img src="docs/screenshots/tour/desktop-transparency.png" alt="Moderation transparency report (EU Digital Services Act) (laptop)"></td><td width="24%" align="center"><img src="docs/screenshots/tour/mobile-transparency.png" width="170" alt="Moderation transparency report (EU Digital Services Act) (phone)"></td></tr>
+</table>
 
 ## Engineering highlights
 
