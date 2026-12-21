@@ -2,7 +2,7 @@
 
 # Licitatii.live
 
-**A real-time auction marketplace: every bid appears on every screen instantly.**
+**A real-time auction marketplace, built from scratch: every bid reaches every open screen in the same second.**
 
 [![CI](https://github.com/DannyUreche/auction-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/DannyUreche/auction-engine/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/DannyUreche/auction-engine/actions/workflows/codeql.yml/badge.svg)](https://github.com/DannyUreche/auction-engine/actions/workflows/codeql.yml)
@@ -11,7 +11,7 @@
 ![React 19](https://img.shields.io/badge/React-19-61DAFB)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
 
-[**Live demo**](https://auction-engine.onrender.com) · [API docs](https://auction-engine.onrender.com/swagger-ui.html) · [Status page](https://auction-engine.onrender.com/status) · [Install as an app](https://auction-engine.onrender.com/aplicatie)
+[**Live demo**](https://auction-engine.onrender.com) · [API docs](https://auction-engine.onrender.com/swagger-ui.html) · [Architecture and decisions](docs/ARCHITECTURE.md) · [Status page](https://auction-engine.onrender.com/status)
 
 <sub>Free hosting: the first visit can take about a minute while the server wakes up. The interface is in Romanian, with an English toggle.</sub>
 
@@ -19,24 +19,82 @@
 
 </div>
 
-Licitatii.live is a full-stack auction site built from scratch: classic, Dutch, scheduled and live-video auctions,
-proxy bidding with anti-sniping, a wallet with escrow, seasonal sales, a recommendation feed that learns, passkeys,
-and an animated interface that works as an installable app on phones and laptops. Auctions close by themselves, pick
-the winner and open the order; buyers and sellers hear about everything in the app, by email and by push notification.
+Licitatii.live is a full-stack auction site: classic, Dutch, scheduled and live-video auctions, proxy bidding with
+anti-sniping, a wallet with escrow, seasonal sales, a recommendation feed that learns, passkeys, and an interface that
+installs as an app on phones and laptops. Auctions close by themselves, pick the winner and open the order; buyers
+and sellers hear about it in the app, by email and by push notification.
+
+I built it alone, in about a month, and ran it in production on free hosting the whole time. The free limits
+shaped a large part of the engineering, and the most useful lessons came from them (see
+[Problems I ran into](#problems-i-ran-into)).
 
 ## At a glance
 
 | | |
 |---|---|
-| **192** REST endpoints, all documented in Swagger | **61** Flyway database migrations |
-| **250** backend tests, 209 of them on a real PostgreSQL | **119** frontend unit tests + **9** browser tests (Playwright) |
-| **0** chart, animation or 3D libraries: plain SVG, CSS and canvas | Security scan (OWASP ZAP), CodeQL and Lighthouse on every push |
+| **197** REST endpoints, all documented in Swagger | **61** Flyway migrations, 15 architecture decision records |
+| **301** backend tests, 224 of them against a real PostgreSQL | **147** frontend unit tests + **9** browser tests (Playwright) |
+| ~**24k** lines of Java, ~**28k** lines of React | **380** commits since 22 November 2026 |
+| **0** chart, animation or 3D libraries: plain SVG, CSS, canvas and a Web Worker | OWASP ZAP, CodeQL, axe-core and Lighthouse on every push |
+
+## A 10-minute tour for reviewers
+
+The places in the code where the interesting decisions live:
+
+| What | Where | Why it is worth a look |
+|---|---|---|
+| Placing a bid | [`BidService`](src/main/java/com/DannyU/auction_engine/service/BidService.java), [`ConcurrentBidTest`](src/test/java/com/DannyU/auction_engine/service/ConcurrentBidTest.java) | Row locks on the price and the wallet, proxy bidding, anti-sniping. The test fires 8 identical bids from 8 threads and expects exactly one to win |
+| Tamper-evident bid history | [`V39__bid_hash_chain.sql`](src/main/resources/db/migration/V39__bid_hash_chain.sql), [`BidChainService`](src/main/java/com/DannyU/auction_engine/service/BidChainService.java), [`bidChain.js`](frontend/src/bidChain.js) | A PostgreSQL trigger chains every bid with SHA-256; Java and the browser (WebCrypto) recompute the same chain |
+| Passkeys and 2FA without libraries | [`WebAuthn`](src/main/java/com/DannyU/auction_engine/service/WebAuthn.java), [`Cbor`](src/main/java/com/DannyU/auction_engine/service/Cbor.java), [`Totp`](src/main/java/com/DannyU/auction_engine/service/Totp.java) | WebAuthn and RFC 6238 written from the specs; tests cover phishing origins, replayed challenges and cloned authenticators |
+| Live updates | [`AuctionEventService`](src/main/java/com/DannyU/auction_engine/service/AuctionEventService.java), [`events.jsx`](frontend/src/events.jsx) | Events leave only after the commit; one SSE connection per tab carries bids, chat, typing and WebRTC signaling |
+| Search that forgives | [`SmartSearch`](src/main/java/com/DannyU/auction_engine/service/SmartSearch.java) | Typos, Romanian word forms, synonyms and "did you mean", with an in-memory vocabulary instead of per-row fuzzy SQL (about 30x faster) |
+| Recommendations | [`RecommendationService`](src/main/java/com/DannyU/auction_engine/service/RecommendationService.java) | A profile from views, watches, bids and purchases that fades over a week, mixed with popularity by confidence, with a reason for every pick |
+| Living within a free database | [`CountingSocketFactory`](src/main/java/com/DannyU/auction_engine/config/CountingSocketFactory.java), [`QuietGate`](src/main/java/com/DannyU/auction_engine/service/QuietGate.java), [`DbEconomy`](src/main/java/com/DannyU/auction_engine/service/DbEconomy.java) | Every byte read from the database is counted per route; timers let the database sleep; an economy mode kicks in before the monthly quota runs out |
+| Starting without a database | [`DatabaseStartupCheck`](src/main/java/com/DannyU/auction_engine/config/DatabaseStartupCheck.java) | The app boots, serves the UI and answers 503 with a reason, then migrates and opens by itself when the database is back |
+| Brute-force protection | [`LoginGuard`](src/main/java/com/DannyU/auction_engine/service/LoginGuard.java) | Limits per IP and per target account, a constant-time code check, bounded memory under a flood |
+| Animated background off the main thread | [`dotGridEngine.js`](frontend/src/backgrounds/dotGridEngine.js), [`dotGrid.worker.js`](frontend/src/backgrounds/dotGrid.worker.js) | A canvas drawn in a Web Worker on an OffscreenCanvas, so an idle page costs the main thread almost nothing |
+
+For the reasoning behind each choice (why SSE and not WebSockets, why row locks, why photos live in PostgreSQL,
+...), read the 15 decision records in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Problems I ran into
+
+Real incidents from running the site, and what changed because of them.
+
+- **The database ran out of its monthly transfer and the site went down.** Neon's free plan allows 5 GB of data
+  out per month. On 13 December the site used it up and Neon suspended the database until the next month. Nobody
+  could tell where the bytes had gone, so I added a socket factory that counts every byte read from the database
+  and charges it to the HTTP route or background job that caused it. That found four causes: the host's health check
+  was loading the full list of active auctions every few seconds; a Hibernate `SUBSELECT` fetch loaded the photos of
+  every active item for each page of results; a job reloaded every Dutch auction every 15 seconds; and the admin
+  page reloaded everything on each live event. After the fixes, the admin page shows usage per route with the
+  month's projection, emails at 50/75/90%, and switches the site to an economy mode on its own.
+- **A deploy could not start while the database was suspended.** Spring, Hibernate and Flyway all expect a database
+  at startup, so every deploy failed and the old version kept running. Now a check before the context is built
+  detects a missing database, starts Hibernate without metadata access, holds Flyway back and answers 503 with the
+  reason. Then it retries every 30 seconds, migrates and opens the API on its own.
+- **Two rivals could spend the same money twice.** An auto-bidder outbid on two listings at the same moment could
+  reserve its free balance twice. The fix locks the bidder's wallet row and counts its free money again under the
+  lock; tests with real threads check it.
+- **Private notifications reached every visitor.** "You have a message" pings went out on the shared live stream
+  with the recipient's username. Each tab now opens the stream with a short-lived ticket (a JWT that is never
+  accepted as a login token), and personal events go only to that user's tabs.
+- **Slow phones ran at 100% CPU on an idle page.** On a phone CPU slowed down 4 times, the decorative animations kept the main
+  thread busy all the time. Moving the background into a Web Worker, keeping endless animations on `transform` and
+  `opacity`, pausing them off screen and adding an automatic economy mode brought it to about 8% CPU.
+- **The home page was slow to respond while loading (Lighthouse total blocking time ~820 ms).** Startup work was
+  split into small pieces: React renders in a transition, requests made before `load` start in their own tasks, and
+  sections that are not visible yet load later.
 
 ## Screenshots
 
 | Item page with a live Black Friday discount | Dark mode |
 |---|---|
 | ![Item page](docs/screenshots/item.png) | ![Dark mode](docs/screenshots/home-dark.png) |
+
+| A second look: yellow and black | Phone, at night |
+|---|---|
+| ![Yellow look](docs/screenshots/home-galben.png) | <img src="docs/screenshots/mobile-galben.png" alt="Phone, yellow look at night" width="260"> |
 
 | Seasonal campaign | "For you" feed with the reason for every pick |
 |---|---|
@@ -132,7 +190,7 @@ the winner and open the order; buyers and sellers hear about everything in the a
 <details>
 <summary><b>Accounts, safety and compliance</b></summary>
 
-- JWT sessions, passkeys, two-factor authentication with backup codes, sign-in with Google, email verification,
+- JWT sessions, passkeys, two-factor authentication with backup codes, sign-in with Google, email confirmation with a 6-digit code (no account works before its address is confirmed), login with a code sent by email,
   password reset, rate limiting on authentication.
 - Reports, AI pre-moderation of new listings, shill-bidding detection with explained risk scores, an audit log of
   every admin action.
@@ -167,7 +225,7 @@ the winner and open the order; buyers and sellers hear about everything in the a
 
 ## Architecture
 
-The full design, with the main flows, the data model and 13 decision records (why SSE and not WebSocket, why row
+The full design, with the main flows, the data model and 15 decision records (why SSE and not WebSocket, why row
 locks, why escrow, ...), is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ```mermaid
@@ -181,7 +239,7 @@ flowchart LR
         Jobs["Schedulers<br/>closing, Dutch prices,<br/>campaigns, status checks"]
         SSE["SSE stream<br/>/api/events"]
     end
-    DB[("PostgreSQL on Neon<br/>60 Flyway migrations")]
+    DB[("PostgreSQL on Neon<br/>61 Flyway migrations")]
     UI -- "REST + JWT" --> API --> Services --> DB
     Jobs --> Services
     Services -- "events after commit" --> SSE -- "live updates" --> UI
@@ -208,7 +266,7 @@ src/main/java/.../auction_engine
   service/           business logic: bids, wallet, orders, campaigns, feed, moderation...
   entity/ repository/ JPA model and queries
   config/            security, CSP, OpenAPI
-src/main/resources/db/migration   Flyway migrations V1..V60
+src/main/resources/db/migration   Flyway migrations V1..V61
 src/test/java/                     integration tests (real PostgreSQL)
 frontend/src/
   pages/             one file per route
@@ -325,6 +383,20 @@ pg_restore --no-owner --no-privileges -d "$TARGET" --section=post-data weekly.du
 
 Restore into a new Neon branch or database first and point `DATABASE_URL` at it only after checking it; Neon's own
 point-in-time restore covers the last hours as well.
+
+## Limits and what I would do next
+
+Measured with the [load test](load-test/README.md) on a laptop (200 bidders, 5 auctions, 50 live listeners): every
+total stayed consistent and a bid reached the other screens in ~0.4-0.5 s (p50), under 1 s (p95). The laptop's CPU,
+shared by the clients, the JVM and PostgreSQL, capped it at ~150 requests/s.
+
+- **One instance.** Live connections, rate limiters and presence live in memory. Next: PostgreSQL `LISTEN/NOTIFY`
+  (or Redis) for events and limits, ShedLock for the scheduled jobs, then two instances behind the load balancer.
+- **Photos in the database**, because the free host has no disk. Next: object storage behind a CDN.
+- **Live video for 8 viewers**, peer to peer from the organizer. Next: a media server (SFU).
+- **Payments are a test wallet** (with real Stripe test-mode top-ups). Next: real payouts to sellers through Stripe
+  Connect, and a buyer-seller chat with an offers tab ([docs/IDEI.md](docs/IDEI.md)).
+- **No staging environment.** Next: a second service on a Neon branch, deployed before production.
 
 ## Credits
 

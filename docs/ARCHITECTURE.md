@@ -5,7 +5,7 @@ system: its parts, the main flows and the data. The second half records the deci
 alternatives that were considered and what the choice costs (ADR format).
 
 - Live: https://auction-engine.onrender.com
-- API reference: `/swagger-ui.html` (192 endpoints)
+- API reference: `/swagger-ui.html` (197 endpoints)
 - Setup and features: [README](../README.md)
 
 ## Contents
@@ -195,7 +195,7 @@ says "check your inbox". SDP and IP addresses never reach other visitors.
 
 ## 5. Data model
 
-The core tables (60 migrations in total; the rest are features around these: questions, chat, reviews, alerts,
+The core tables (61 migrations in total; the rest are features around these: questions, chat, reviews, alerts,
 collections, campaigns, moderation, audit log, status checks...).
 
 ```mermaid
@@ -262,7 +262,7 @@ frontend appends `Z`); deleting a user anonymizes instead of deleting, so auctio
 | **Outbound calls** | Only to allow-listed hosts (push services, Stripe, Google): no SSRF through user-supplied URLs. |
 | **Uploads** | Type from magic bytes, 5 MB, decompression-bomb guard on dimensions before decoding; EXIF/GPS, XMP and IPTC removed from every JPEG (in the browser and again on the server), so a photo never reveals where it was taken. |
 | **Observability** | Actuator + Prometheus (admin only), per-minute self-checks for the public `/status` page, grouped server and browser errors in the admin, an external ping that opens a GitHub issue on downtime, a meter of the database's monthly transfer, awake hours and size with warnings to the admins (ADR-014). |
-| **Testing** | 250 backend tests, 209 of them on a real PostgreSQL (no H2, no mocks of the database), Vitest for pure frontend logic, 9 Playwright journeys incl. axe-core accessibility and WebRTC, a load test, Lighthouse and ZAP in CI. |
+| **Testing** | 301 backend tests, 224 of them on a real PostgreSQL (no H2, no mocks of the database), Vitest for pure frontend logic, 9 Playwright journeys incl. axe-core accessibility and WebRTC, a load test, Lighthouse and ZAP in CI. |
 | **Delivery** | Push to `main` -> CI -> Render deploys the Docker image. Encrypted weekly backup with a real restore check. |
 
 ## 7. Architecture decisions
